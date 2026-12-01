@@ -34,6 +34,7 @@ struct FriendsHome: View {
 
 struct FriendsList: View {
     @Environment(FriendsStore.self) private var store
+    @Environment(ActivityStore.self) private var activity
     @State private var adding = false
     @State private var person: PersonRef?
     @State private var notice: String?
@@ -107,6 +108,13 @@ struct FriendsList: View {
     // MARK: The list
 
     private var list: some View {
+        listContent
+            // Pull to refresh reads the activity again: a friend who turned
+            // sharing off leaves at once (TestFlight 2026-11-30).
+            .refreshable { await activity.refresh() }
+    }
+
+    private var listContent: some View {
         List {
             ShowsToConfirmSection(notice: $notice, flow: flow)
 

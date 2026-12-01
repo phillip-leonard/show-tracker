@@ -2,65 +2,9 @@ import Core
 import DesignSystem
 import SwiftUI
 
-// Profile extras (Stage 6, 6-11; the web's Profile page): achievements from
-// the server's counts, Your notes ("My Comments" on the web), the public
-// profile preview, and the guest rescue banner.
-
-/// Up to four achievement tiles (accounts, as on the web).
-struct AchievementsSection: View {
-    @Environment(SessionStore.self) private var session
-    @Environment(ShowsStore.self) private var store
-    @Environment(FriendsStore.self) private var friends
-
-    var body: some View {
-        let stats = store.stats
-        let earned = Achievements.earned(
-            shows: stats?.showCount ?? 0, bands: stats?.bandCount ?? 0, venues: stats?.venueCount ?? 0,
-            friends: friends.friends.count, follows: session.profile?.favoriteArtists.count ?? 0
-        )
-        if !earned.isEmpty {
-            Section("Achievements") {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.x2), GridItem(.flexible(), spacing: Space.x2)], spacing: Space.x2) {
-                    ForEach(earned) { AchievementTile(achievement: $0) }
-                }
-                .padding(.vertical, Space.x1)
-            }
-            .brandRow()
-        }
-    }
-}
-
-private struct AchievementTile: View {
-    let achievement: Achievement
-
-    var body: some View {
-        VStack(spacing: Space.x1) {
-            Image(systemName: achievement.symbol)
-                .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(tint)
-                .accessibilityHidden(true)
-            Text(achievement.name)
-                .font(.jakarta(size: 13, weight: .heavy, relativeTo: .footnote))
-                .foregroundStyle(Color.textPrimary)
-            Text(achievement.description)
-                .font(.caption2).foregroundStyle(Color.textMuted)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, minHeight: 96)
-        .padding(Space.x2)
-        .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var tint: Color {
-        switch achievement.tone {
-        case .green: .brand
-        case .amber: .amber
-        case .purple: .purple
-        case .blue: .blue
-        }
-    }
-}
+// Profile extras (Stage 6, 6-11; the web's Profile page): Your notes ("My
+// Comments" on the web), the public profile preview, and the guest rescue
+// banner. Achievements were removed on 2026-11-30 (DECISIONS.md).
 
 /// Me → Your notes: every note on a show or a song, newest first, each
 /// opening its show.

@@ -38,6 +38,10 @@ public enum FriendsRequest: Encodable, Sendable {
     case activity(before: Int64?)
     /// The "rated" entry for a rating just saved, built from the stored show.
     case rated(showId: String)
+    /// "Show my activity to friends" (5.60.44): the server saves it and
+    /// hides or restores past entries, which builds reading userActivity
+    /// directly would otherwise still show.
+    case shareActivity(on: Bool)
 
     public enum TagTarget: Sendable, Equatable { case show(String), upcoming(String) }
     public enum TagResponse: String, Encodable, Sendable { case accepted, declined }
@@ -56,7 +60,7 @@ public enum FriendsRequest: Encodable, Sendable {
 
     enum Keys: String, CodingKey {
         case action, requestId, ref, email, handle, friendUid, friendUids, showId, toUid, inviteId, targetUid,
-             upcomingId, emails, tagId, response, pendingEmailTagId, suggestionId, before
+             upcomingId, emails, tagId, response, pendingEmailTagId, suggestionId, before, on
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -100,6 +104,7 @@ public enum FriendsRequest: Encodable, Sendable {
             try c.encode("respondSuggestion", forKey: .action); try c.encode(id, forKey: .suggestionId); try c.encode(response, forKey: .response)
         case .activity(let before): try c.encode("activity", forKey: .action); try c.encodeIfPresent(before, forKey: .before)
         case .rated(let showId): try c.encode("rated", forKey: .action); try c.encode(showId, forKey: .showId)
+        case .shareActivity(let on): try c.encode("shareActivity", forKey: .action); try c.encode(on, forKey: .on)
         }
     }
 }

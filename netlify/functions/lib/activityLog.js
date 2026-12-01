@@ -18,6 +18,15 @@
  *     the newest entries of the caller's mutual friends, blocks either way
  *     and opted-out friends left out, deduplicated (below), newest first.
  *
+ *   setActivityVisibility(db, uid, visible)  "Show my activity to friends"
+ *     off moves that person's entries to userActivityHidden (no client
+ *     access); on moves them back. The feed above already leaves an
+ *     opted-out friend out, but Capacitor 3.13.53 and earlier read
+ *     userActivity straight from Firestore and never check the setting
+ *     (TestFlight 2026-11-30), so off has to mean the entries aren't there.
+ *     friends.js `shareActivity` calls it when the toggle changes;
+ *     activity-visibility-sweep catches a toggle written by an old build.
+ *
  * userActivity/{id}
  *   { userId, userName, action, showId, artist, venue, rating?, mediaCategory?,
  *     commentId?, handle, timestamp }
@@ -33,6 +42,9 @@
  * entry also carries its commentId, so two comments on a show minutes apart
  * from the server are both kept.
  */
+
+const HIDDEN = 'userActivityHidden';
+const MOVE_CHUNK = 200;
 
 const ACTIONS = new Set(['added_show', 'rated_show', 'commented', 'shared_media']);
 const MEDIA_CATEGORIES = new Set(['photo', 'poster', 'setlist']);
@@ -162,4 +174,50 @@ async function readFriendActivity(db, uid, { before = null, limit = PAGE } = {})
   return { items: page, next: full ? page[page.length - 1].timestamp : null, friends: friends.length };
 }
 
-module.exports = { recordActivity, readFriendActivity, dedupe, ACTIONS, DEDUPE_MS, PAGE };
+/**
+ * Moves every entry of `uid`'s between userActivity and userActivityHidden,
+ * keeping ids and fields. Returns how many moved. Safe to repeat.
+ */
+async function setActivityVisibility(db, uid, visible) {
+  if (!uid) return 0;
+  const from = visible ? HIDDEN : 'userActivity';
+  const to = visible ? 'userActivity' : HIDDEN;
+  let moved = 0;
+  for (;;) {
+    const snap = await db.collection(from).where('userId', '==', uid).limit(MOVE_CHUNK).get();
+    if (snap.empty) break;
+    const batch = db.batch();
+    for (const doc of snap.docs) {
+      batch.set(db.doc(`${to}/${doc.id}`), doc.data());
+      batch.delete(db.doc(`${from}/${doc.id}`));
+    }
+    await batch.commit();
+    moved += snap.docs.length;
+    if (snap.docs.length < MOVE_CHUNK) break;
+  }
+  return moved;
+}
+
+/**
+ * The hourly safety net: hides the entries of everyone with sharing off,
+ * and brings back the hidden entries of anyone who turned it on from a
+ * build that doesn't call `shareActivity`. Returns counts.
+ */
+async function sweepActivityVisibility(db) {
+  const off = await db.collection('userProfiles').where('shareActivity', '==', false).select().get();
+  const offUids = new Set(off.docs.map((d) => d.id));
+  let hidden = 0;
+  let restored = 0;
+  for (const uid of offUids) hidden += await setActivityVisibility(db, uid, false);
+  const parked = await db.collection('userActivityHidden').select('userId').get();
+  const parkedUids = new Set(parked.docs.map((d) => d.data().userId).filter(Boolean));
+  for (const uid of parkedUids) {
+    if (offUids.has(uid)) continue;
+    const profile = await db.doc(`userProfiles/${uid}`).get();
+    if (profile.exists && profile.data().shareActivity === false) continue;
+    restored += await setActivityVisibility(db, uid, true);
+  }
+  return { optedOut: offUids.size, hidden, restored };
+}
+
+module.exports = { recordActivity, readFriendActivity, setActivityVisibility, sweepActivityVisibility, dedupe, ACTIONS, DEDUPE_MS, PAGE, HIDDEN };

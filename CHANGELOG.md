@@ -4,6 +4,37 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.44] — 2026-11-30
+
+Ships in **iOS 3.13.60** (Capacitor, `MARKETING_VERSION` 3.13.59 → 3.13.60)
+and **native 4.0.59**. Fixes from the first
+TestFlight round of the Stage 6 work.
+
+**Website.** The activity toggle on the profile calls the server (above).
+Achievements are gone from the profile page (decision
+2026-11-30). The tiles were worked out in the page, so nothing on the server
+changes; Year in Review's own Achievements list stays.
+
+**Server (production).** "Show my activity to friends" off now takes that
+person's past entries out of `userActivity` (to `userActivityHidden`, which
+no app can read) and on brings them back. The old Capacitor app reads
+`userActivity` directly and never checked the setting, which is how a friend
+still saw activity. The web and native toggles call `friends.js`
+`shareActivity`; the new hourly `activity-visibility-sweep` catches a toggle
+made from an old build. Tests pin it for every kind of entry, every page and
+direct reads.
+
+**Native app.** Friend activity no longer shows an old copy after a friend
+turns sharing off: the Friends tab reads it again when the app comes back to
+the foreground, on pull to refresh, and on appear after 10 seconds (it was a
+minute, and never while the tab stayed open). Tapping a friend's comment in
+Activity opens your own show of that night at its comments, when you logged
+it. Long-press your own comment to delete it (with the confirmation) or copy
+it. "Take photo" and "Record video" next to the library when adding photos,
+where the device has a camera. Achievements are gone from Me.
+
+---
+
 ## [5.60.43] — 2026-11-20
 
 Ships in **iOS 3.13.59** (Capacitor, `MARKETING_VERSION` 3.13.58 → 3.13.59).

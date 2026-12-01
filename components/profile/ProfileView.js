@@ -6,6 +6,7 @@ import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { updateProfile, signOut } from 'firebase/auth';
 import { db, auth } from '@/lib/firebase';
 import { apiUrl, authedFetch } from '@/lib/api';
+import { applyShareActivity } from '@/lib/activityFeed';
 import { artistColor, parseDate } from '@/lib/utils';
 import { claimHandle, handleFormatError, normalizeHandle, saveDisplayName } from '@/lib/handles';
 import { contentProblem } from '@/lib/contentFilter';
@@ -275,6 +276,7 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
     try {
       await updateDoc(doc(db, 'userProfiles', user.uid), { shareActivity: newValue });
       setShareActivity(newValue);
+      await applyShareActivity(newValue);
     } catch (err) {
       console.error('Failed to update activity sharing setting:', err);
     } finally {

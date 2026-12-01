@@ -196,12 +196,7 @@ private struct CommentRow: View {
                     }
                     Spacer(minLength: 0)
                     Menu {
-                        if mine {
-                            Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
-                        } else {
-                            Button("Report comment", systemImage: "flag", action: onReport)
-                            Button("\(comment.authorName)'s profile", systemImage: "person", action: onPerson)
-                        }
+                        actions
                     } label: {
                         Image(systemName: "ellipsis").frame(width: 32, height: 24).contentShape(Rectangle())
                     }
@@ -210,7 +205,6 @@ private struct CommentRow: View {
                 }
                 Text(comment.text)
                     .font(.brand(.base))
-                    .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Space.x4) {
                     Button(action: onLike) {
@@ -229,9 +223,27 @@ private struct CommentRow: View {
                 .buttonStyle(.borderless)
             }
         }
+        // Long-press anywhere on the comment (TestFlight 2026-11-30: the
+        // "…" alone was easy to miss).
+        .contentShape(Rectangle())
+        .contextMenu { actions }
+        .accessibilityAction(named: mine ? "Delete comment" : "Report comment", mine ? onDelete : onReport)
     }
 
     private var likeCount: Int { comment.likeCount }
+
+    /// The "…" menu and the long press: Delete for your own comment (with
+    /// the confirmation), Report and the profile for anyone else's.
+    @ViewBuilder private var actions: some View {
+        // Copy stands in for text selection, which a long press would fight.
+        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = comment.text }
+        if mine {
+            Button("Delete comment", systemImage: "trash", role: .destructive, action: onDelete)
+        } else {
+            Button("Report comment", systemImage: "flag", action: onReport)
+            Button("\(comment.authorName)'s profile", systemImage: "person", action: onPerson)
+        }
+    }
 }
 
 /// The text box and Post button, with friend suggestions for "@".

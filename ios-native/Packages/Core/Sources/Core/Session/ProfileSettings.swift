@@ -113,9 +113,15 @@ public struct ProfileSettings: Sendable {
 
     /// "Show my activity to friends" (`shareActivity`, on unless turned
     /// off). Off, the server writes no new entries for you and leaves your
-    /// past ones out of your friends' feeds (lib/activityLog.js).
+    /// past ones out of your friends' feeds (lib/activityLog.js). The field
+    /// is written here at once (the toggle shows it), then `friends.js`
+    /// `shareActivity` moves your past entries out of reach of old builds
+    /// that read them directly, or back (TestFlight 2026-11-30). If that
+    /// call fails, the server's hourly sweep does the same.
     public func setShareActivity(_ on: Bool, uid: String) {
         Self.write(.shareActivity(on), uid: uid)
+        let api = self.api
+        Task { try? await api.post(FriendsRequest.function, FriendsRequest.shareActivity(on: on)) }
     }
 
     /// One field. The caller doesn't wait: Firestore applies it to its

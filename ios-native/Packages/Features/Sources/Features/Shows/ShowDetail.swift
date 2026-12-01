@@ -49,6 +49,7 @@ struct ShowDetailScreen: View {
 struct ShowDetailView: View {
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     let show: Show
     let onDelete: () -> Void
@@ -77,6 +78,26 @@ struct ShowDetailView: View {
     private var isGuest: Bool { session.user?.isAnonymous == true }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                // Opened from a friend's comment in the activity feed:
+                // straight to the thread (TestFlight 2026-11-30).
+                .task {
+                    guard router.commentsFor == show.id else { return }
+                    router.commentsFor = nil
+                    // Again once the sections that load (recordings, streaming)
+                    // have pushed the thread further down.
+                    for delay in [350, 900] {
+                        try? await Task.sleep(for: .milliseconds(delay))
+                        withAnimation { proxy.scrollTo(Self.commentsAnchor, anchor: .top) }
+                    }
+                }
+        }
+    }
+
+    static let commentsAnchor = "comments"
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x5) {
                 ShowHeader(date: show.date, tour: show.tour, artist: show.artist, venue: show.venue,
@@ -99,6 +120,7 @@ struct ShowDetailView: View {
                 // and the thread (6-3); guests see a prompt instead (D-1).
                 ShowMediaSection(show: show)
                 CommentsSection(show: show)
+                    .id(Self.commentsAnchor)
             }
             .padding(.horizontal, Space.x5)
             .padding(.top, Space.x2)

@@ -2,20 +2,11 @@ import Foundation
 import Testing
 @testable import Core
 
-/// Profile and help (Stage 6, 6-11): achievements, your notes, the public
+/// Profile and help (Stage 6, 6-11): your notes, the public
 /// preview, the guest banner's rule, feedback's documents, the roadmap, and
 /// How to Use and What's New from the bundled JSON.
 struct ProfileHelpTests {
     // MARK: Profile
-
-    @Test func achievementsInTheWebsOrderAtMostFour() {
-        #expect(Achievements.earned(shows: 0, bands: 0, venues: 0, friends: 0, follows: 0).isEmpty)
-        #expect(Achievements.earned(shows: 1, bands: 1, venues: 1, friends: 0, follows: 1).map(\.id) == ["first-show", "fan-club"])
-        let lots = Achievements.earned(shows: 120, bands: 40, venues: 30, friends: 9, follows: 3)
-        #expect(lots.map(\.id) == ["first-show", "getting-into-it", "dedicated-fan", "centurion"], "the first four earned")
-        #expect(Achievements.earned(shows: 12, bands: 12, venues: 3, friends: 5, follows: 0).map(\.id)
-                == ["first-show", "getting-into-it", "eclectic", "connected"])
-    }
 
     @Test func notesNewestFirstShowNoteThenSongs() throws {
         let old = try ShowListTests.show("a", "Goose", "2024-06-01")

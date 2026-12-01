@@ -337,7 +337,7 @@ Two gaps aren't screens, and both should be fixed whatever else is decided:
 | Item | Web / Capacitor | Native today | Status | Size | Server work | Stage |
 |---|---|---|---|---|---|---|
 | Profile hero: shows, artists, venues, friends | `ProfileHero` | Stats tab | Native #441 | | | |
-| Achievements (First show, Centurion, Venue hopper…) | `app/profile/page.jsx` | `AchievementsSection` in Me, from `userStats` counts, friends and followed bands | **Native 6-11 (4.0.56)** | S | none | 6 |
+| Achievements (First show, Centurion, Venue hopper…) | Removed from the web profile (5.60.44) | Removed from Me (4.0.59) | **Removed (decision 2026-11-30)**: not built anywhere. Year in Review's own "Achievements" (`lib/yearInReviewStats.js`) and every server count stay | | none | — |
 | Average show rating | Yes | "Average show rating" on Stats and "Avg rating" in the Shows header, the server's `avgShowRating` | Native 4-8 | S | none (server stats) | 4 (with Stats) |
 | Display name, photo URL | Yes | Yes | Native #442 | | | |
 | Handle: claim | Yes | Yes | Native #442 | | | |

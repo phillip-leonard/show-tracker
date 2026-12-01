@@ -73,6 +73,12 @@
 [functions."normalize-shows-sweep"]
   schedule = "25 * * * *"
 
+# Hourly (5.60.44): "Show my activity to friends" off hides that person's
+# entries from builds that read userActivity directly (lib/activityLog.js),
+# and on brings them back, for toggles written without friends.js.
+[functions."activity-visibility-sweep"]
+  schedule = "35 * * * *"
+
 # Public band-page snapshot (Netlify Blobs, store "public-artists") — every
 # 6 hours. Phish data refreshes on every run, since phish.net allows showing
 # it for 24 hours at most; everyone else once a day. The scheduled function

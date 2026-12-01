@@ -95,6 +95,8 @@
  *                          friends, blocks and opted-out friends left out:
  *                          { items, next }
  *   rated     { showId }   the "rated" entry for the caller's stored show
+ *   shareActivity { on }   "Show my activity to friends": saves it and
+ *                          hides or restores the caller's past entries
  * The rules still let an account read userActivity and write its own,
  * because iOS 3.13.53 and earlier do; tightening waits for
  * minSupportedIosVersion (docs/ios-native/GATED-CLEANUPS.md).
@@ -115,7 +117,7 @@ const { recordBlockNotice } = require('./lib/blockNotice');
 const showSocialActions = require('./lib/showSocialActions');
 // True if either has blocked the other (userBlocks/{uid}.blockedUserIds).
 const { blockedBetween } = require('./lib/blocks');
-const { recordActivity, readFriendActivity } = require('./lib/activityLog');
+const { recordActivity, readFriendActivity, setActivityVisibility } = require('./lib/activityLog');
 
 const APP_URL = 'https://mysetlists.net';
 // A referral or invite names its inviter on the new account's profile
@@ -135,6 +137,7 @@ const SUGGESTION_SCANS_PER_DAY = 300;
 const REQUESTS_PER_DAY = 100;
 // The activity feed: reads and rating entries per user per UTC day.
 const ACTIVITY_READS_PER_DAY = 600;
+const SHARE_TOGGLES_PER_DAY = 50;
 const RATED_PER_DAY = 1000;
 // The handle rule moderate-content.js claims with (3–20 of a-z, 0-9, _).
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
@@ -694,6 +697,19 @@ const ACTIONS = {
     if (!(await takeDailyQuota(db, `activity_read_${uid}`, ACTIVITY_READS_PER_DAY, { uid })).allowed) refuse(429, 'Too many requests today. Please try again tomorrow.');
     const { items, next } = await readFriendActivity(db, uid, { before: body.before });
     return { items, next };
+  },
+
+  // "Show my activity to friends" (TestFlight 2026-11-30): saves the
+  // setting and moves the caller's past entries out of userActivity (off)
+  // or back (on), so builds that read userActivity directly stop seeing
+  // them too (lib/activityLog.js). The apps also write the field
+  // themselves first; this makes it take effect everywhere.
+  async shareActivity({ db, uid, body }) {
+    if (typeof body.on !== 'boolean') refuse(400, 'On or off?');
+    if (!(await takeDailyQuota(db, `activity_share_${uid}`, SHARE_TOGGLES_PER_DAY, { uid })).allowed) refuse(429, 'Too many changes today. Please try again tomorrow.');
+    await db.doc(`userProfiles/${uid}`).set({ shareActivity: body.on }, { merge: true });
+    const moved = await setActivityVisibility(db, uid, body.on);
+    return { shareActivity: body.on, moved };
   },
 
   // "X rated Phish 9/10": the entry for a rating the caller just saved,

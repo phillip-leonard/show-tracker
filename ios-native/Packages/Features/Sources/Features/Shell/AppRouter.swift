@@ -50,6 +50,16 @@ public final class AppRouter {
     /// `NavigationLink` (a context menu item).
     public func push(_ route: AppRoute) { paths[tab, default: []].append(route) }
 
+    /// A show page to open scrolled to its comments, once (an activity
+    /// entry about a comment). The page clears it when it has scrolled.
+    public var commentsFor: String?
+
+    /// Opens one of your shows with its comments in view.
+    public func openComments(showId: String) {
+        commentsFor = showId
+        push(.show(id: showId))
+    }
+
     /// A different person signed in, or nobody: start from Shows.
     public func reset() {
         tab = .shows

@@ -12,6 +12,7 @@ import SwiftUI
 struct FriendActivitySection: View {
     @Environment(ActivityStore.self) private var activity
     @Environment(FriendsStore.self) private var friends
+    @Environment(\.scenePhase) private var scenePhase
     @Binding var person: PersonRef?
     static let preview = 3
 
@@ -45,6 +46,11 @@ struct FriendActivitySection: View {
         }
         .brandRow()
         .task { await activity.refreshIfStale() }
+        // Back from the background, read again: the Friends tab can stay on
+        // screen for days, and a friend may have turned sharing off since.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await activity.refreshIfStale() } }
+        }
     }
 }
 
@@ -156,14 +162,38 @@ struct ActivityScreen: View {
 /// when they had a public profile then, otherwise their card.
 struct ActivityRow: View {
     @Environment(AppRouter.self) private var router
+    @Environment(ShowsStore.self) private var shows
     let item: ActivityItem
     @Binding var person: PersonRef?
+    @State private var opening = false
 
     private var ref: PersonRef { PersonRef(uid: item.userId, name: item.userName) }
 
+    /// A comment opens your own show of that night at its comments, when
+    /// you logged it; anything else (and a comment on a night you didn't
+    /// log) opens their public page for the show, or their card.
+    private func open() {
+        guard item.action == .commented, let commentId = item.commentId else { return openDefault() }
+        guard !opening else { return }
+        opening = true
+        Task {
+            defer { opening = false }
+            let key = await ActivityCommentTarget.concertKey(commentId: commentId)
+            if let showId = ActivityCommentTarget.ownShow(concertKey: key, in: shows.shows) {
+                router.openComments(showId: showId)
+            } else {
+                openDefault()
+            }
+        }
+    }
+
+    private func openDefault() {
+        if let url = item.publicShowURL { router.show(url) } else { person = ref }
+    }
+
     var body: some View {
         Button {
-            if let url = item.publicShowURL { router.show(url) } else { person = ref }
+            open()
         } label: {
             HStack(alignment: .top, spacing: Space.x3) {
                 PersonAvatar(name: item.userName, size: 36)

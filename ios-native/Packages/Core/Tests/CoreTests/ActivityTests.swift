@@ -81,4 +81,43 @@ struct ActivityTests {
     @Test func shareActivityIsOneField() {
         #expect(ProfileSettings.Field.shareActivity(false).data as NSDictionary == ["shareActivity": false])
     }
+
+    @Test func theToggleAlsoAsksTheServerToHidePastEntries() throws {
+        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(FriendsRequest.shareActivity(on: false))) as? NSDictionary
+        #expect(body == ["action": "shareActivity", "on": false])
+    }
+
+    // MARK: Comment entries open the comments (TestFlight 2026-11-30)
+
+    @Test func aCommentEntryCarriesItsComment() throws {
+        let page = try Self.page(#"""
+        {"items":[
+          {"id":"commented_c1","userId":"ben","userName":"Ben","action":"commented","showId":"s1","artist":"Phish","commentId":"c1","timestamp":1795131311227},
+          {"id":"old","userId":"ben","userName":"Ben","action":"commented","showId":"s1","artist":"Phish","timestamp":1795131000000}
+        ],"next":null}
+        """#)
+        #expect(page.items.map(\.commentId) == ["c1", nil], "an old build's entry has no comment to open")
+    }
+
+    @Test func aCommentOpensYourOwnShowOfThatNight() throws {
+        let mine = try ShowListTests.show("mine", "Phish", "2025-12-31")
+        let other = try ShowListTests.show("other", "Goose", "2024-06-01")
+        let key = ConcertKeys.concertKey(mine)
+        #expect(ActivityCommentTarget.ownShow(concertKey: key, in: [other, mine]) == "mine")
+        #expect(ActivityCommentTarget.ownShow(concertKey: "phish|elsewhere|2025-12-31", in: [other, mine]) == nil,
+                "a night you didn't log keeps the old behavior")
+        #expect(ActivityCommentTarget.ownShow(concertKey: nil, in: [mine]) == nil, "a deleted comment too")
+        #expect(ActivityCommentTarget.ownShow(concertKey: "", in: [mine]) == nil)
+    }
+
+    // MARK: Freshness (TestFlight 2026-11-30: sharing off still showed)
+
+    @Test func theFeedIsReadAgainAfterTenSeconds() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        #expect(ActivityStore.isFresh(loadedAt: now.addingTimeInterval(-5), state: .ready, now: now))
+        #expect(!ActivityStore.isFresh(loadedAt: now.addingTimeInterval(-11), state: .ready, now: now),
+                "a friend who turned sharing off leaves within seconds, not a minute")
+        #expect(!ActivityStore.isFresh(loadedAt: nil, state: .ready, now: now))
+        #expect(!ActivityStore.isFresh(loadedAt: now, state: .failed("x"), now: now))
+    }
 }

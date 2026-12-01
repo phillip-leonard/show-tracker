@@ -2,11 +2,10 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Trophy, Music, Star, Users, Calendar, MapPin, Send, Bell, Activity } from 'lucide-react';
+import { Users, Send, Bell, Activity } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import ProfileView from '@/components/profile/ProfileView';
 import ProfileHero from '@/components/profile/ProfileHero';
-import AchievementCard from '@/components/profile/AchievementCard';
 import { SectionHeader, Card, Button } from '@/components/ui';
 import { formatDate } from '@/lib/utils';
 import { showHref } from '@/lib/showRouting';
@@ -39,19 +38,6 @@ export default function ProfilePage() {
     venues: headlineStats.venueCount,
     friends: friends.length,
   };
-
-  const achievements = [
-    shows.length >= 1   && { icon: Music,    name: 'First show',     description: 'Tracked your first show',   tone: 'green'  },
-    shows.length >= 10  && { icon: Star,      name: 'Getting into it', description: '10+ shows tracked',        tone: 'amber'  },
-    shows.length >= 50  && { icon: Trophy,    name: 'Dedicated fan',  description: '50+ shows tracked',         tone: 'amber'  },
-    shows.length >= 100 && { icon: Trophy,    name: 'Centurion',      description: '100+ shows tracked',        tone: 'amber'  },
-    stats.artists >= 10 && { icon: Music,     name: 'Eclectic',       description: '10+ different artists',     tone: 'green'  },
-    stats.venues >= 10  && { icon: MapPin,    name: 'Venue hopper',   description: '10+ different venues',      tone: 'purple' },
-    friends.length >= 1 && { icon: Users,     name: 'Connected',      description: 'Made a friend on the app',  tone: 'blue'   },
-    friends.length >= 5 && { icon: Users,     name: 'Social butterfly', description: '5+ friends',             tone: 'blue'   },
-    favoriteArtists.length >= 1 && { icon: Star, name: 'Fan club',   description: 'Followed a band', tone: 'amber' },
-  ].filter(Boolean).slice(0, 4);
-
 
   return (
     <>
@@ -100,23 +86,6 @@ export default function ProfilePage() {
           </>
         }
       />
-
-      {achievements.length > 0 && (
-        <>
-          <SectionHeader title="Achievements" className="mt-2 mb-4" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-            {achievements.map((a) => (
-              <AchievementCard
-                key={a.name}
-                icon={a.icon}
-                name={a.name}
-                description={a.description}
-                tone={a.tone}
-              />
-            ))}
-          </div>
-        </>
-      )}
 
       {recentShows.length > 0 && (
         <>

@@ -44,7 +44,7 @@ Each area lists what a tester checks, roughly in the order of the stages that bu
 | **Library** | Tours, Runs, Festivals (create, join, lineup, picks), Wishlist, Bucket List, Setlist Photos; band, song and venue pages; follow a band. |
 | **Friends** | Requests, invites, Shows together, Activity, the bell; block and unblock. |
 | **Push** | Allow push when following a band; a friend tags you (second account) and the push opens the show. |
-| **Me** | Name, handle, photo, public profile and Preview, leaderboard, email preferences, alerts, achievements, Your notes, How to Use, What's new, Send feedback, the roadmap and a vote. |
+| **Me** | Name, handle, photo, public profile and Preview, leaderboard, email preferences, alerts, Your notes, How to Use, What's new, Send feedback, the roadmap and a vote. (Achievements were removed after round 1, 2026-11-30.) |
 | **Imports** | A CSV or Excel file from Files, and a screenshot of past events. |
 | **iPad** | The sidebar at full width; Split View at a third (the phone layout). |
 | **Delete account** (throwaway) | Me → Delete my account, including an Apple account (the Apple sheet). |
