@@ -39,7 +39,6 @@ struct MeView: View {
                 }
                 .brandRow()
             } else {
-                AchievementsSection()
                 ProfileSection()
                 EmailPreferencesSection()
                 BlockedAccountsLink()

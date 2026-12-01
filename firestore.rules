@@ -530,6 +530,8 @@ service cloud.firestore {
     // precedent of "any authenticated user can read/write, the app controls
     // which queries it actually runs." (showTags followed it too until
     // 5.59.1, when it was limited to the two people on each tag.)
+    // Since 5.60.44 the entries of anyone with sharing off are moved to
+    // userActivityHidden (no rule, so no client access) by the server.
     match /userActivity/{docId} {
       allow read: if isAccount();
       allow create: if isAccount()

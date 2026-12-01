@@ -1,38 +1,8 @@
 import Foundation
 
-// Profile extras (Stage 6, 6-11; the web's Profile page): achievements, your
-// notes, the public profile preview and the guest rescue banner's rule.
-
-/// One achievement tile (app/profile/page.jsx's list).
-public struct Achievement: Hashable, Sendable, Identifiable {
-    public enum Tone: String, Sendable { case green, amber, purple, blue }
-    public let id: String
-    public let name: String
-    public let description: String
-    /// An SF Symbol standing in for the web's icon.
-    public let symbol: String
-    public let tone: Tone
-}
-
-public enum Achievements {
-    /// The tiles earned, in the web's order, at most four. The web counts
-    /// shows on the device; native counts the server's `userStats` (CLAUDE.md,
-    /// "the numbers people see"), plus friends and followed bands.
-    public static func earned(shows: Int, bands: Int, venues: Int, friends: Int, follows: Int) -> [Achievement] {
-        let all: [(Bool, Achievement)] = [
-            (shows >= 1, .init(id: "first-show", name: "First show", description: "Tracked your first show", symbol: "music.note", tone: .green)),
-            (shows >= 10, .init(id: "getting-into-it", name: "Getting into it", description: "10+ shows tracked", symbol: "star", tone: .amber)),
-            (shows >= 50, .init(id: "dedicated-fan", name: "Dedicated fan", description: "50+ shows tracked", symbol: "trophy", tone: .amber)),
-            (shows >= 100, .init(id: "centurion", name: "Centurion", description: "100+ shows tracked", symbol: "trophy.fill", tone: .amber)),
-            (bands >= 10, .init(id: "eclectic", name: "Eclectic", description: "10+ different artists", symbol: "music.mic", tone: .green)),
-            (venues >= 10, .init(id: "venue-hopper", name: "Venue hopper", description: "10+ different venues", symbol: "mappin.and.ellipse", tone: .purple)),
-            (friends >= 1, .init(id: "connected", name: "Connected", description: "Made a friend on the app", symbol: "person.2", tone: .blue)),
-            (friends >= 5, .init(id: "social-butterfly", name: "Social butterfly", description: "5+ friends", symbol: "person.3", tone: .blue)),
-            (follows >= 1, .init(id: "fan-club", name: "Fan club", description: "Followed a band", symbol: "bell", tone: .amber)),
-        ]
-        return Array(all.filter(\.0).map(\.1).prefix(4))
-    }
-}
+// Profile extras (Stage 6, 6-11; the web's Profile page): your notes, the
+// public profile preview and the guest rescue banner's rule. Achievements
+// were removed on 2026-11-30 (DECISIONS.md).
 
 /// A note you wrote: on a show (its `comment`) or on a song in its setlist
 /// (ProfileView.js "My Comments").

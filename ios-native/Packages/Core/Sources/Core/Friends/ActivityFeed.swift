@@ -1,4 +1,5 @@
 import FirebaseCrashlytics
+import FirebaseFirestore
 import Foundation
 import Observation
 
@@ -26,11 +27,14 @@ public struct ActivityItem: Identifiable, Hashable, Sendable, Decodable {
     /// The friend's handle when their public profile was on at the time:
     /// the row can open their public show page.
     public var handle: String?
+    /// The comment a `commented` entry is about (entries the server wrote
+    /// since 5.60.38; an old build's have none).
+    public var commentId: String?
     public var timestamp: Date
 
     public init(id: String, userId: String, userName: String = "A friend", action: Action, showId: String? = nil,
                 artist: String = "", venue: String? = nil, rating: Double? = nil, mediaCategory: String? = nil,
-                handle: String? = nil, timestamp: Date) {
+                handle: String? = nil, commentId: String? = nil, timestamp: Date) {
         self.id = id
         self.userId = userId
         self.userName = userName
@@ -41,11 +45,12 @@ public struct ActivityItem: Identifiable, Hashable, Sendable, Decodable {
         self.rating = rating
         self.mediaCategory = mediaCategory
         self.handle = handle
+        self.commentId = commentId
         self.timestamp = timestamp
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, userId, userName, action, showId, artist, venue, rating, mediaCategory, handle, timestamp
+        case id, userId, userName, action, showId, artist, venue, rating, mediaCategory, handle, commentId, timestamp
     }
 
     /// Unknown actions fail to decode, so a page skips them (a newer
@@ -67,6 +72,7 @@ public struct ActivityItem: Identifiable, Hashable, Sendable, Decodable {
         rating = try c.decodeIfPresent(Double.self, forKey: .rating)
         mediaCategory = try c.decodeIfPresent(String.self, forKey: .mediaCategory)
         handle = try c.decodeIfPresent(String.self, forKey: .handle)
+        commentId = try c.decodeIfPresent(String.self, forKey: .commentId)
         let ms = try c.decodeIfPresent(Double.self, forKey: .timestamp) ?? 0
         timestamp = Date(timeIntervalSince1970: ms / 1000)
     }
@@ -102,6 +108,32 @@ public struct ActivityItem: Identifiable, Hashable, Sendable, Decodable {
               let h = handle.lowercased().addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let s = showId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
         return URL(string: "\(DeepLink.webOrigin.absoluteString)/u/\(h)/shows/\(s)/")
+    }
+}
+
+/// Where tapping a comment entry goes (TestFlight 2026-11-30): your own
+/// show of that concert, with its comments in view. The thread belongs to
+/// everyone who logged the night, so it's only reachable from a show of
+/// yours; without one the row does what it always did (the friend's public
+/// page, or their card).
+public enum ActivityCommentTarget {
+    /// Your show whose concert is `concertKey`, if you logged it.
+    public static func ownShow(concertKey: String?, in shows: [Show]) -> String? {
+        guard let concertKey, !concertKey.isEmpty else { return nil }
+        return shows.first { ConcertKeys.concertKey($0) == concertKey }?.id
+    }
+
+    /// The comment's concert, read from `showComments/{id}` (any account
+    /// may read the thread). Nil when it was deleted or can't be read.
+    @MainActor
+    public static func concertKey(commentId: String) async -> String? {
+        guard !commentId.isEmpty, !commentId.contains("/") else { return nil }
+        let db = await Database.ready()
+        let snap = try? await withDeadline(.seconds(8)) {
+            try await db.collection("showComments").document(commentId).getDocument()
+        }
+        guard let snap, snap.exists else { return nil }
+        return snap.data()?["concertKey"] as? String
     }
 }
 
@@ -173,8 +205,11 @@ public enum ActivityFeed {
 
 /// The friend activity feed (Stage 6, 6-6): read through `friends.js`
 /// `activity`, mutual friends who share their activity, newest first, 100
-/// a page. Accounts only. Read when the Friends tab or the feed appears
-/// (not more than once a minute unless asked), and on pull to refresh.
+/// a page. Accounts only. Read when the Friends tab or the feed appears or
+/// the app comes back to the foreground (not more than once every
+/// `freshFor` seconds unless asked), and on pull to refresh. Kept short so
+/// a friend who turns "Show my activity" off leaves the feed promptly: the
+/// server leaves them out, but a copy read earlier would keep showing them.
 @MainActor
 @Observable
 public final class ActivityStore {
@@ -196,7 +231,7 @@ public final class ActivityStore {
     private var uid: String?
     private var loadedAt: Date?
     private var generation = 0
-    static let freshFor: TimeInterval = 60
+    nonisolated static let freshFor: TimeInterval = 10
 
     public init() {}
 
@@ -220,8 +255,14 @@ public final class ActivityStore {
 
     /// Reads the newest page unless one was read in the last minute.
     public func refreshIfStale() async {
-        if let loadedAt, Date().timeIntervalSince(loadedAt) < Self.freshFor, state == .ready { return }
+        if Self.isFresh(loadedAt: loadedAt, state: state, now: Date()) { return }
         await refresh()
+    }
+
+    /// Whether what's showing was read recently enough to skip a read.
+    nonisolated static func isFresh(loadedAt: Date?, state: State, now: Date) -> Bool {
+        guard let loadedAt, state == .ready else { return false }
+        return now.timeIntervalSince(loadedAt) < freshFor
     }
 
     /// Reads the newest page.

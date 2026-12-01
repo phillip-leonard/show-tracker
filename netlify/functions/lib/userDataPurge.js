@@ -44,6 +44,8 @@ const OWNED_DOCUMENTS = [
   { collection: 'showPhotos', fields: ['uploadedBy'], storagePathField: 'storagePath' },
   { collection: 'venuePhotos', fields: ['uploadedBy'], storagePathField: 'storagePath' },
   { collection: 'userActivity', fields: ['userId'] },
+  // Entries hidden while "Show my activity to friends" is off (5.60.44).
+  { collection: 'userActivityHidden', fields: ['userId'] },
 
   // Moderation-hidden content is a full copy of the original document, taken
   // when three reports auto-hid it (report-content.js). The original row is

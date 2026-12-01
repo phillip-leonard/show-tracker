@@ -6,7 +6,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Adding to one gallery (the web's UploadMediaModal): pick up to ten
-/// photos or videos from the library, a caption for each, then upload. A
+/// photos or videos from the library, or take them with the camera
+/// (`MediaCamera`, where there is one), a caption for each, then upload. A
 /// YouTube link too, for Photos & Videos. Posters and setlist photos are
 /// pictures only.
 ///
@@ -36,10 +37,13 @@ struct MediaUploadSheet: View {
     @State private var progress: ShowMediaStore.Progress?
     @State private var sending = false
     @State private var problem: String?
+    @State private var camera: MediaCamera.Kind?
 
     struct Entry: Identifiable {
         var upload: ShowMediaStore.Upload
         let preview: UIImage?
+        /// Taken with the camera: kept when the library picks change.
+        var captured = false
         var id: UUID { upload.id }
     }
 
@@ -79,6 +83,12 @@ struct MediaUploadSheet: View {
             }
             .interactiveDismissDisabled(sending)
             .onChange(of: picks) { Task { await prepare() } }
+            .fullScreenCover(item: $camera) { kind in
+                MediaCameraPicker(kind: kind) { capture in
+                    if let capture { Task { await add(capture) } }
+                }
+                .ignoresSafeArea()
+            }
             .onChange(of: mode) { problem = nil }
         }
     }
@@ -95,6 +105,14 @@ struct MediaUploadSheet: View {
                          preferredItemEncoding: .compatible) {
                 Label(entries.isEmpty ? (category.allowsVideo ? "Choose photos or videos" : "Choose pictures") : "Choose again",
                       systemImage: "photo.on.rectangle.angled")
+            }
+            if MediaCamera.canTakePhotos {
+                Button { camera = .photo } label: { Label("Take photo", systemImage: "camera") }
+                    .disabled(entries.count >= Self.maxPicks)
+            }
+            if category.allowsVideo, MediaCamera.canRecordVideo {
+                Button { camera = .video } label: { Label("Record video", systemImage: "video") }
+                    .disabled(entries.count >= Self.maxPicks)
             }
             if preparing > 0 {
                 HStack(spacing: Space.x2) {
@@ -189,7 +207,7 @@ struct MediaUploadSheet: View {
     private func prepare() async {
         problem = nil
         let chosen = picks
-        preparing = chosen.count
+        preparing += chosen.count
         var ready: [Entry] = []
         var failures: [String] = []
         for pick in chosen {
@@ -200,11 +218,41 @@ struct MediaUploadSheet: View {
                 failures.append(error.message)
             }
         }
-        entries = ready
+        entries = ready + entries.filter(\.captured)
         if let first = failures.first {
             problem = failures.count == 1 ? first : "\(failures.count) files couldn't be added. \(first)"
         } else if let limit = MediaLimits.problem(sizes: ready.map(\.upload.media.size), existing: store.media) {
             problem = limit
+        }
+    }
+
+    /// One photo or video from the camera, added under what's there.
+    private func add(_ capture: MediaCamera.Capture) async {
+        problem = nil
+        preparing += 1
+        defer { preparing -= 1 }
+        do throws(MediaPreparation.Failure) {
+            var entry: Entry
+            switch capture {
+            case .photo(let data):
+                let media = try MediaPreparation.image(data, name: "photo")
+                let preview: UIImage? = if case .data(let bytes) = media.payload {
+                    await UIImage(data: bytes)?.byPreparingThumbnail(ofSize: CGSize(width: 168, height: 168))
+                } else { nil }
+                entry = Entry(upload: .init(media), preview: preview)
+            case .video(let url):
+                defer { try? FileManager.default.removeItem(at: url) }
+                let media = try await MediaPreparation.video(at: url, name: "video")
+                let frame: UIImage? = if case .file(let file) = media.payload { await MediaThumbnail.firstFrame(file) } else { nil }
+                entry = Entry(upload: .init(media), preview: frame)
+            }
+            entry.captured = true
+            entries.append(entry)
+            if let limit = MediaLimits.problem(sizes: entries.map(\.upload.media.size), existing: store.media) {
+                problem = limit
+            }
+        } catch {
+            problem = error.message
         }
     }
 

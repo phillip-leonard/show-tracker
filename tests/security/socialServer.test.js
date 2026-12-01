@@ -46,7 +46,7 @@ const meetups = require('../../netlify/functions/meetups');
 const moderateContent = require('../../netlify/functions/moderate-content');
 const moderateReport = require('../../netlify/functions/moderate-report');
 const reportContent = require('../../netlify/functions/report-content');
-const { dedupe, DEDUPE_MS } = require('../../netlify/functions/lib/activityLog');
+const { dedupe, DEDUPE_MS, sweepActivityVisibility } = require('../../netlify/functions/lib/activityLog');
 const { meetupIdFor, mediaPathSegment } = require('../../lib/concertKeys');
 const { showMatchKey } = require('../../lib/showIdentity');
 const { planMeetupFixes, planCommentFixes } = require('../../scripts/cleanup-meetup-names');
@@ -253,6 +253,78 @@ test('activity: mutual friends only; blocks either way and opt-outs left out; ne
   db._put(`userProfiles/${BOB.uid}`, { displayName: 'Bob', shareActivity: false });
   assert.deepStrictEqual(json(await callFriends('alice', { action: 'activity' })).items, []);
   assert.strictEqual((await callFriends('guest', { action: 'activity' })).statusCode, 403);
+});
+
+// TestFlight 2026-11-30: "Show my activity to friends" off still showed
+// activity. Pins the rule: with sharing off, no entry of that person's, of
+// any kind and however old, from the server or an old build, reaches any
+// friend's feed, on any page. Turning it back on brings the past back.
+test('activity: sharing off means no entries from that user in any friend’s feed, past ones included', async () => {
+  setup();
+  const at = (min) => new Date(Date.UTC(2026, 10, 1, 12, min));
+  const entries = [
+    ['added_show_alice_a1', { action: 'added_show', showId: 'a1', artist: 'Phish' }],
+    ['rated_show_alice_a1', { action: 'rated_show', showId: 'a1', artist: 'Phish', rating: 9 }],
+    ['commented_c1', { action: 'commented', showId: 'a1', artist: 'Phish', commentId: 'c1' }],
+    ['shared_media_m1', { action: 'shared_media', showId: 'a1', artist: 'Phish', mediaCategory: 'poster' }],
+    ['oldBuildRandomId', { action: 'added_show', showId: 'a9', artist: 'Goose', handle: 'alice' }],
+  ];
+  entries.forEach(([id, e], i) => db._put(`userActivity/${id}`, { userId: ALICE.uid, userName: 'Alice', timestamp: at(i), ...e }));
+  const feedIds = async (token, body = {}) => json(await callFriends(token, { action: 'activity', ...body })).items.map((i) => i.id);
+  assert.strictEqual((await feedIds('bob')).length, entries.length, 'shared: Bob sees all of them');
+
+  db._put(`userProfiles/${ALICE.uid}`, { displayName: 'Alice', shareActivity: false });
+  for (const friend of ['bob', 'carol']) {
+    assert.deepStrictEqual(await feedIds(friend), [], `${friend} sees none of Alice's entries`);
+    assert.deepStrictEqual(await feedIds(friend, { before: at(59).getTime() }), [], `nor on an older page (${friend})`);
+  }
+  await callModerate('alice', { target: 'showComment', concertKey: KEY, text: 'Quietly', show: { artist: 'Phish', venue: 'MSG' }, showId: 'a1' });
+  assert.strictEqual(activityOf(ALICE.uid).length, entries.length, 'nothing new is written while it is off');
+
+  db._put(`userProfiles/${ALICE.uid}`, { displayName: 'Alice', shareActivity: true });
+  assert.strictEqual((await feedIds('carol')).length, entries.length, 'on again: the past is back');
+});
+
+// Capacitor 3.13.53 and earlier read userActivity straight from Firestore
+// and never check the setting (that's where the friend saw it), so "off"
+// has to take the entries out of that collection, not just out of the feed.
+test('activity: sharing off takes past entries out of userActivity, where old builds read; on brings them back', async () => {
+  setup();
+  const at = (min) => new Date(Date.UTC(2026, 10, 1, 12, min));
+  db._put('userActivity/aliceOld', { userId: ALICE.uid, action: 'added_show', showId: 'a1', artist: 'Phish', timestamp: at(1) });
+  db._put('userActivity/commented_c2', { userId: ALICE.uid, action: 'commented', showId: 'a1', artist: 'Phish', commentId: 'c2', timestamp: at(2) });
+  db._put('userActivity/bobEntry', { userId: BOB.uid, action: 'added_show', showId: 'b1', artist: 'Phish', timestamp: at(3) });
+  const direct = () => db._list('userActivity').filter((a) => a.userId === ALICE.uid);
+
+  const off = await callFriends('alice', { action: 'shareActivity', on: false });
+  assert.strictEqual(off.statusCode, 200, off.body);
+  assert.strictEqual(json(off).moved, 2);
+  assert.strictEqual(db._get(`userProfiles/${ALICE.uid}`).shareActivity, false, 'the setting is saved');
+  assert.deepStrictEqual(direct(), [], 'an old build’s direct read finds nothing of Alice’s');
+  assert.strictEqual(db._list('userActivity').length, 1, 'Bob’s entry stays');
+  assert.deepStrictEqual(json(await callFriends('bob', { action: 'activity' })).items, []);
+
+  const on = await callFriends('alice', { action: 'shareActivity', on: true });
+  assert.strictEqual(json(on).moved, 2);
+  assert.strictEqual(direct().length, 2, 'on again: back where friends read them');
+  assert.strictEqual(db._get('userActivity/commented_c2').commentId, 'c2', 'ids and fields kept');
+  assert.strictEqual((await callFriends('alice', { action: 'shareActivity', on: 'no' })).statusCode, 400);
+  assert.strictEqual((await callFriends('guest', { action: 'shareActivity', on: false })).statusCode, 403);
+});
+
+test('activity: the hourly sweep hides entries of a toggle an old build wrote, and restores on', async () => {
+  setup();
+  const at = (min) => new Date(Date.UTC(2026, 10, 1, 12, min));
+  db._put('userActivity/x1', { userId: ALICE.uid, action: 'added_show', showId: 'a1', artist: 'Phish', timestamp: at(1) });
+  db._put('userActivity/x2', { userId: BOB.uid, action: 'added_show', showId: 'b1', artist: 'Phish', timestamp: at(2) });
+  db._put(`userProfiles/${ALICE.uid}`, { displayName: 'Alice', shareActivity: false });
+  const first = await sweepActivityVisibility(db);
+  assert.deepStrictEqual(first, { optedOut: 1, hidden: 1, restored: 0 });
+  assert.deepStrictEqual(db._list('userActivity').map((a) => a.userId), [BOB.uid]);
+  assert.deepStrictEqual(await sweepActivityVisibility(db), { optedOut: 1, hidden: 0, restored: 0 }, 'nothing twice');
+  db._put(`userProfiles/${ALICE.uid}`, { displayName: 'Alice', shareActivity: true });
+  assert.deepStrictEqual(await sweepActivityVisibility(db), { optedOut: 0, hidden: 0, restored: 1 });
+  assert.strictEqual(db._list('userActivity').length, 2);
 });
 
 test('activity: an old build’s copy of an entry is one entry; separate comments stay separate', () => {

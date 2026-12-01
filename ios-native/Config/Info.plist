@@ -46,7 +46,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>MySetlists uses the camera so you can scan a concert ticket stub to add the show to your history, or take a photo at a gig to share on that show’s page.</string>
+	<string>MySetlists uses the camera so you can scan a concert ticket stub to add the show to your history, or take a photo or video at a gig to share on that show’s page.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MySetlists uses the microphone only while you record a video at a gig to share on that show’s page.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>MySetlists asks for this only if you choose to keep a copy of an image in your photo library, such as your Year in Review card. The app never saves anything without you asking.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
