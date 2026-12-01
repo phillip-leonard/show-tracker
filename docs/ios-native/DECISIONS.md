@@ -5,7 +5,7 @@ The decisions behind the native iOS app, approved by Phillip. **This file is the
 ## Platform and project
 
 - Native SwiftUI, iPhone-first, minimum **iOS 18**. Liquid Glass comes from standard SwiftUI components on iOS 26+. Use `if #available` only where needed, and build no custom glass for iOS 18.
-- Same bundle ID (`com.mysetlists.app`) and the same App Store record. The native app ships as **4.0.0**.
+- Same bundle ID (`com.mysetlists.app`) and the same App Store record. The native app ~~ships as **4.0.0**~~ started at 4.0.0; **the App Store launch is 4.1.0** (2026-11-30, "Internal TestFlight" below).
 - The project lives in `ios-native/`, next to the Capacitor `ios/`, which stays untouched and buildable until cutover.
 - **Versioning:** a PR that touches `ios-native/` bumps the native `MARKETING_VERSION` (4.0.0, 4.0.1, …). The Capacitor rule for `ios/` and the web version in `package.json` stay as they are (CLAUDE.md).
 - Native builds go to internal TestFlight only until cutover. Nothing is submitted to App Store review from the foundation work.
@@ -449,6 +449,13 @@ From the Stage 6 audit ([`STAGE6-AUDIT.md`](STAGE6-AUDIT.md)), approved with all
   - haptics (F-8): a saved show rating, a song rating picked, a show added, a follow, a vote and sent feedback.
 - **Parity check (6-12, native 4.0.57):** PARITY-AUDIT re-run against `main` after #487. Every row ends native (179), decided not native (7), web by design (4), a decided web link (2) or nothing to build (1). `ParityRoutesTests` pins the pages that open the web on purpose (`/discover`, `/scan-import`, `/venue-dashboard`, `/meetups`, `/release-notes`, the admin pages); `/invite` now opens Friends. Stage 6 is complete; next is internal TestFlight and cutover (Build order item 6), after the Year in Review peak.
 - **PR order:** 6-1 audit → 6-2a → 6-3 comments → 6-4 photos → ~~6-5 meetups~~ (skipped: meetups left out, 2026-11-19) → 6-6 activity → 6-2b → 6-7 imports → 6-8 show extras → 6-2c → 6-9 posters → 6-10 Year in Review → 6-11 profile and help → 6-12 parity check.
+
+## Internal TestFlight (2026-11-20)
+
+- **The plan is [`TESTFLIGHT.md`](TESTFLIGHT.md):** the pipeline as it stands (every `main` merge already reaches internal TestFlight), what to do in App Store Connect before inviting testers, the What to Test text, the test round by area, and the cutover checklist from SCOPING §7.4 with each step's status.
+- **The native launch is 4.1.0** (decided 2026-11-30). TestFlight builds keep the patch bumps until then; the release PR sets `MARKETING_VERSION` to 4.1.0 and adds its What's New entry. Patch bumps resume after it (4.1.1, …).
+- **Open before cutover, for Phillip:** Capacitor guests' shows (Q-02; size it with `scripts/count-capacitor-guests.js`), new App Store screenshots, and the privacy labels against the manifest (Q-08).
+- **No native-only version key:** `minSupportedIosVersion` compares every 4.x above every 3.x, so one key retires Capacitor builds and old native builds alike.
 
 ## TestFlight round 1 fixes (2026-11-30)
 

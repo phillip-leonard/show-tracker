@@ -6,8 +6,8 @@ All notable changes to mysetlists.net are documented here.
 
 ## [5.60.44] — 2026-11-30
 
-Ships in **iOS 3.13.60** (Capacitor, `MARKETING_VERSION` 3.13.58 → 3.13.60;
-#490 takes 5.60.43 and 3.13.59) and **native 4.0.59**. Fixes from the first
+Ships in **iOS 3.13.60** (Capacitor, `MARKETING_VERSION` 3.13.59 → 3.13.60)
+and **native 4.0.59**. Fixes from the first
 TestFlight round of the Stage 6 work.
 
 **Website.** The activity toggle on the profile calls the server (above).
@@ -32,6 +32,22 @@ Activity opens your own show of that night at its comments, when you logged
 it. Long-press your own comment to delete it (with the confirmation) or copy
 it. "Take photo" and "Record video" next to the library when adding photos,
 where the device has a camera. Achievements are gone from Me.
+
+---
+
+## [5.60.43] — 2026-11-20
+
+Ships in **iOS 3.13.59** (Capacitor, `MARKETING_VERSION` 3.13.58 → 3.13.59).
+Native unchanged (4.0.58). Internal TestFlight prep for the native app.
+
+**`scripts/count-capacitor-guests.js`** (new, read-only, counts only): the
+guest sessions that never became an account but added shows in the iOS app.
+Their shows live only in the Capacitor app's storage, so they'd be lost when
+the native app replaces it (Q-02). `tests/native/countCapacitorGuests.test.js`
+covers the counting.
+
+**`docs/ios-native/TESTFLIGHT.md`**: the internal TestFlight round and the
+cutover checklist, with the decisions still open before cutover.
 
 ---
 
