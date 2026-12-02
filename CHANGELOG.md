@@ -4,6 +4,26 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.46] — 2026-12-02
+
+Ships in **iOS 3.13.62** (Capacitor, `MARKETING_VERSION` 3.13.61 → 3.13.62).
+Native unchanged.
+
+**Fix: deleting a second show.** After one successful delete from My Shows or
+Stats, the next show's Delete dialog opened stuck on a disabled "Deleting…",
+with Cancel disabled too, until the page reloaded. Those pages keep
+`DeleteShowModal` mounted between deletes, and its `isDeleting` state was
+cleared only when a delete failed. The dialog's body is now its own component,
+mounted only while open and keyed by the show, so nothing carries over from one
+delete to the next. Deleting from a show's detail page was not affected.
+Nothing was ever deleted by mistake; the stuck dialog sent no request.
+
+**Test.** `e2e/smoke/delete-show.smoke.spec.js` deletes two shows in a row in
+guest mode (no account, nothing written to Firestore). It fails against 5.60.45
+at the second dialog and passes with the fix.
+
+---
+
 ## [5.60.45] — 2026-12-01
 
 Ships in **iOS 3.13.61** (Capacitor, `MARKETING_VERSION` 3.13.60 → 3.13.61).
