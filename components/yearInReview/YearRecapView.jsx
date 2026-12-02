@@ -2,69 +2,84 @@
 
 // components/yearInReview/YearRecapView.jsx
 //
-// The 2026 recap: /year-in-review/?year=2026 from 2026-12-02 (see
-// lib/recapLaunch.js for the gate and the admin preview). Your own review
-// only; a visitor on ?user=<someone else> keeps the old shared page.
+// Your own Year in Review: /year-in-review/?year=<yyyy> once the recap is
+// live (lib/recapLaunch.js has the gate and the admin preview). Every year
+// since 5.60.45; a visitor on ?user=<someone else> keeps the old shared page.
 //
-// Sections, in order: headline numbers, top bands, top songs, rarest catch
-// and bust-outs (archive bands only, hidden when empty), show buddy (hidden
-// without one), highlights, the recap card and its share link, "updated
-// through", and "Missing a show? Add it".
+// The layout is the public share page's (/p/<code>/, renderRecapPage in
+// netlify/functions/lib/yearRecapCard.js), in this order:
 //
-// Everything is computed from the shows already in AppContext
-// (lib/yearRecap.js), so a show added on New Year's Eve moves every number
-// the moment it's saved. Two things load after first paint and appear only
-// if they have something to say: the band archives (lib/yearRecapRarity.js)
-// and the accepted friend tags (both from year-recap for an account, 5.60.41).
+//   eyebrow (with the year picker) · "Your <year> in live music" · summary
+//   line · Shows / Bands / Venues / Songs heard · the recap card with its
+//   Download and Share buttons, and the share link · Top bands · Top songs ·
+//   Rare ones (hidden when there are none) · Highlights
+//
+// then what only you see: show buddy, "N shows have no setlist", "Missing a
+// show? Add it" and who can see the review, and last the share page's
+// data-source note. No "Make your own" and no "Report this page".
+//
+// The words and numbers come from lib/yearRecapDisplay.js, the same payload
+// the share page is stored from, so the two pages agree
+// (tests/public-pages/yearRecapParity.test.js). Everything is computed from
+// the shows already in AppContext (lib/yearRecap.js), so a show added on New
+// Year's Eve moves every number, and "Updated through", the moment it's
+// saved. Two things load after first paint and appear only if they have
+// something to say: the rarity and the show buddy (year-recap for an
+// account, 5.60.41; the band archives in the browser for a guest).
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Music, Users, Gem, Flame, CalendarDays, MapPin, Plus, ChevronDown,
-} from 'lucide-react';
+import { Plus, ChevronDown, Globe, Lock } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { Card, StatTile, Button } from '@/components/ui';
-import { Section, RowList, Row } from '@/components/bands/BandParts';
+import { Card, Button } from '@/components/ui';
 import { PosterImages, PosterShareLink } from '@/components/heard/PosterShare';
 import { SetlistfmCreditFor } from '@/components/shows/SetlistfmAttribution';
 import YearSelector from '@/components/yearInReview/YearSelector';
 import useRunIndex from '@/hooks/useRunIndex';
 import { computeYearRecap, showsInYear } from '@/lib/yearRecap';
+import { recapSharePayload, recapDisplay, shortDate, plural } from '@/lib/yearRecapDisplay';
 import { loadYearRarity } from '@/lib/yearRecapRarity';
+import { getYearInReview, setYearInReviewPrivacy } from '@/lib/yearInReview';
 import { apiUrl, authedFetch } from '@/lib/api';
 import { recapHref } from '@/lib/recapLaunch';
-import { showHref } from '@/lib/showRouting';
-import { formatDate } from '@/lib/utils';
+import { showHref, yearInReviewHref } from '@/lib/showRouting';
 
-const plural = (n, one, many) => `${Number(n).toLocaleString()} ${n === 1 ? one : (many || `${one}s`)}`;
+// The share page's type, on the app's light and dark tokens.
+const H2 = 'text-xl font-bold text-primary mt-8 mb-2';
+const TD = 'py-2 px-1 border-b border-subtle align-top';
+const NUM = `${TD} text-right whitespace-nowrap text-secondary`;
 
-/** What the card and the share link are drawn from: no ids, notes or names. */
-function recapPayload(recap, rarity) {
-  return {
-    year: recap.year,
-    shows: recap.totalShows,
-    bands: recap.totalBands,
-    venues: recap.totalVenues,
-    songsHeard: recap.songsHeard,
-    newBands: recap.newBands,
-    topBands: recap.topBands,
-    topSongs: recap.topSongs,
-    rarest: rarity?.rarest ? { name: rarity.rarest.name, band: rarity.rarest.band, timesPlayed: rarity.rarest.timesPlayed } : null,
-    bustOuts: (rarity?.bustOuts || []).map((b) => ({ name: b.name, band: b.band, gap: b.gap })),
-    busiestMonth: { month: recap.highlights.busiestMonth.month, shows: recap.highlights.busiestMonth.shows },
-    longestRun: recap.highlights.longestRun
-      ? { artist: recap.highlights.longestRun.artist, venue: recap.highlights.longestRun.venue, nights: recap.highlights.longestRun.nights }
-      : null,
-    updatedThrough: recap.updatedThrough,
-  };
+function Eyebrow({ year }) {
+  return (
+    <div className="flex items-center justify-between gap-3 mb-1.5 min-h-[44px] md:fine:min-h-0">
+      <p className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-brand">Year in Review</p>
+      <YearSelector year={year} />
+    </div>
+  );
 }
 
-function ShowLine({ show }) {
+function StatsRow({ stats }) {
   return (
-    <Link href={showHref(show.id)} className="block group">
-      <span className="text-primary font-semibold group-hover:text-brand transition-colors">{show.artist}</span>
-      <span className="block text-xs text-muted">{[show.venue, show.city].filter(Boolean).join(', ')} · {formatDate(show.date)}</span>
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-5">
+      {stats.map((s) => (
+        <div key={s.key} className="bg-surface border border-subtle rounded-xl px-3.5 py-3">
+          <div className="text-[28px] leading-tight font-extrabold text-primary">{s.value}</div>
+          <div className="text-xs text-muted uppercase tracking-[0.08em]">{s.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Note({ children }) {
+  return <span className="text-muted text-sm">{children}</span>;
+}
+
+function ShowLink({ show }) {
+  return (
+    <Link href={showHref(show.id)} className="text-amber hover:underline">
+      {show.artist}{show.venue ? ` at ${show.venue}` : ''}
     </Link>
   );
 }
@@ -73,30 +88,77 @@ function NoSetlistLine({ shows }) {
   const [open, setOpen] = useState(false);
   if (!shows.length) return null;
   return (
-    <div className="mb-8 text-sm">
+    <div className="mt-3 text-sm">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 text-secondary hover:text-primary min-h-[44px] md:fine:min-h-0"
+        className="inline-flex items-center gap-1.5 text-secondary hover:text-primary min-h-[44px] md:fine:min-h-0 text-left"
       >
         <span>
-          {plural(shows.length, 'show has', 'shows have')} no setlist — <span className="text-brand font-semibold">add {shows.length === 1 ? 'it' : 'them'} for full stats</span>
+          {plural(shows.length, 'show has', 'shows have')} no setlist. <span className="text-amber font-semibold">Add {shows.length === 1 ? 'it' : 'them'} for full stats.</span>
         </span>
-        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <RowList>
-          {shows.map((s) => (
-            <Row key={s.id}>
-              <span className="w-24 flex-shrink-0 text-secondary">{formatDate(s.date)}</span>
-              <span className="flex-1 min-w-0 text-primary truncate">{s.artist}{s.venue ? ` · ${s.venue}` : ''}</span>
-              <Link href={showHref(s.id)} className="text-sm text-brand font-semibold flex-shrink-0">Add setlist</Link>
-            </Row>
-          ))}
-        </RowList>
+        <table className="w-full border-collapse mt-1">
+          <tbody>
+            {shows.map((s) => (
+              <tr key={s.id}>
+                <td className={`${TD} text-secondary whitespace-nowrap w-28`}>{shortDate(s.date)}</td>
+                <td className={`${TD} text-primary`}>{s.artist}{s.venue ? <Note> · {s.venue}</Note> : null}</td>
+                <td className={`${TD} text-right`}>
+                  <Link href={showHref(s.id)} className="text-amber font-semibold whitespace-nowrap">Add setlist</Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
+  );
+}
+
+// Who can open /year-in-review/?user=<you>&year=<year> (the old shared
+// page). It used to sit on the old layout; it stays an owner-only row.
+function PrivacyRow({ uid, year }) {
+  const [privacy, setPrivacy] = useState(null); // null while loading
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setPrivacy(null);
+    getYearInReview(uid, year)
+      .then((d) => { if (live) setPrivacy(d?.privacy === 'public' ? 'public' : 'private'); })
+      .catch(() => { if (live) setPrivacy('private'); });
+    return () => { live = false; };
+  }, [uid, year]);
+  if (!privacy) return null;
+  const isPublic = privacy === 'public';
+  const url = `https://mysetlists.net${yearInReviewHref(uid, year)}`;
+  const toggle = () => {
+    const next = isPublic ? 'private' : 'public';
+    setPrivacy(next);
+    setYearInReviewPrivacy(uid, year, next).catch((err) => console.error('Failed to update privacy:', err));
+  };
+  const copy = () => {
+    navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+  };
+  return (
+    <Card padding="md" className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-primary flex items-center gap-1.5">
+          {isPublic ? <Globe className="w-4 h-4 text-brand" aria-hidden="true" /> : <Lock className="w-4 h-4 text-muted" aria-hidden="true" />}
+          {isPublic ? 'Your review link is public' : 'Your review link is private'}
+        </p>
+        <p className="text-sm text-secondary">
+          {isPublic ? 'Anyone with the link can see this year’s numbers.' : 'Only you can see it. The recap card and its share page above work either way.'}
+        </p>
+      </div>
+      <div className="flex gap-2 flex-shrink-0">
+        {isPublic && <Button size="sm" variant="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</Button>}
+        <Button size="sm" variant="secondary" onClick={toggle}>{isPublic ? 'Make private' : 'Make public'}</Button>
+      </div>
+    </Card>
   );
 }
 
@@ -130,7 +192,7 @@ async function loadRecapExtras(year, isAccount, yearShows) {
 
 export default function YearRecapView({ year }) {
   const router = useRouter();
-  const { shows, user, guestMode } = useApp();
+  const { shows, user, guestMode, isLoading, showsLoadedFor } = useApp();
   const addShow = () => router.push(`/search/?returnTo=${encodeURIComponent(recapHref(year))}`);
   const runIndex = useRunIndex();
   const recap = useMemo(() => computeYearRecap(shows || [], year), [shows, year]);
@@ -152,169 +214,48 @@ export default function YearRecapView({ year }) {
   const rarity = extras ? extras.rarity : null;
   const buddy = extras ? extras.buddy : null;
 
+  // An account's shows arrive after first paint: until they have, "no shows
+  // for <year>" would flash on every visit.
+  const showsReady = !isAccount || (!isLoading && showsLoadedFor === user.uid);
+  if (!recap && !showsReady) {
+    return <div className="py-24 text-center text-secondary">Loading your {year}…</div>;
+  }
+
   if (!recap) {
     return (
       <div className="max-w-3xl mx-auto">
-        <YearSelector year={year} className="mb-6" />
-        <Card padding="lg" className="text-center">
-          <h1 className="text-2xl font-extrabold text-primary mb-2">Your {year} in live music</h1>
-          <p className="text-secondary mb-5">No shows logged for {year} yet. Add the ones you went to and your recap builds itself.</p>
-          <Button icon={Plus} onClick={addShow}>Add a show</Button>
-        </Card>
+        <Eyebrow year={year} />
+        <h1 className="text-[26px] md:text-3xl font-extrabold text-primary mb-1.5">Your {year} in live music</h1>
+        <p className="text-sm text-secondary mb-5">No shows logged for {year} yet. Add the ones you went to and your recap builds itself.</p>
+        <Button icon={Plus} onClick={addShow}>Add a show</Button>
       </div>
     );
   }
 
-  const payload = recapPayload(recap, rarity);
+  const payload = recapSharePayload(recap, rarity);
+  const d = recapDisplay(payload);
   const cardRequest = { recap: payload, ...(buddy ? { buddyUid: buddy.uid, buddyShows: buddy.shows } : {}) };
   const cardKey = JSON.stringify(cardRequest);
   const run = recap.highlights.longestRun;
-  const hasRarity = rarity && (rarity.rarest || rarity.bustOuts.length > 0);
+  // Rarity details the payload leaves out (the day you heard it).
+  const rareDates = rarity ? [rarity.rarest ? rarity.rarest.date : null, ...rarity.bustOuts.map((b) => b.date)] : [];
 
   return (
     <div className="max-w-3xl mx-auto">
-      <YearSelector year={year} className="mb-4" />
+      {/* 1–3. Eyebrow, title, summary */}
+      <Eyebrow year={year} />
+      <h1 className="text-[26px] md:text-3xl font-extrabold text-primary mb-1.5">Your {year} in live music</h1>
+      <p className="text-sm text-secondary">{d.summary}</p>
 
-      <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-[#1c1c36] to-[#2a2a4e] text-white p-8 md:p-12 text-center mb-6 border border-subtle">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#34D399] mb-3">Year in Review</p>
-        <h1 className="text-4xl md:text-5xl font-extrabold leading-tight">
-          Your <span className="text-[#FB923C]">{year}</span>
-        </h1>
-        <h2 className="text-2xl md:text-3xl font-bold mt-1">in live music</h2>
-        <p className="text-sm text-white/75 mt-4">Updated through {formatDate(recap.updatedThrough)}</p>
-      </div>
+      {/* 4. Shows, Bands, Venues, Songs heard */}
+      <StatsRow stats={d.stats} />
 
-      {/* 1. Headline */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4 mb-3">
-        <StatTile value={recap.totalShows} label={recap.totalShows === 1 ? 'Show' : 'Shows'} tone="brand" />
-        <StatTile value={recap.totalBands} label={recap.totalBands === 1 ? 'Band' : 'Bands'} tone="amber" />
-        <StatTile value={recap.totalVenues} label={recap.totalVenues === 1 ? 'Venue' : 'Venues'} />
-        <StatTile value={recap.songsHeard} label={recap.songsHeard === 1 ? 'Song heard' : 'Songs heard'} />
-        <StatTile value={recap.newBands} label={recap.newBands === 1 ? 'New band' : 'New bands'} />
-        <StatTile value={recap.newVenues} label={recap.newVenues === 1 ? 'New venue' : 'New venues'} />
-      </div>
-      {recap.totalCities > 1
-        ? <p className="text-sm text-secondary text-center mb-4">Across {plural(recap.totalCities, 'city', 'cities')}</p>
-        : <div className="mb-4" />}
-      <NoSetlistLine shows={recap.noSetlist} />
-
-      {/* 2. Top bands */}
-      <Section title="Top bands">
-        <RowList>
-          {recap.topBands.map((b, i) => (
-            <Row key={b.name}>
-              <span className="w-6 text-muted text-xs flex-shrink-0">{i + 1}</span>
-              <Link
-                href={`/shows/?artist=${encodeURIComponent(b.name)}&year=${year}`}
-                className="flex-1 min-w-0 text-primary font-semibold truncate hover:text-brand"
-              >
-                {b.name}
-              </Link>
-              <span className="text-sm text-secondary flex-shrink-0">{plural(b.shows, 'show')}</span>
-            </Row>
-          ))}
-        </RowList>
-      </Section>
-
-      {/* 3. Top songs */}
-      {recap.topSongs.length > 0 && (
-        <Section title="Top songs" note="Heard at the most shows. A song played twice in one show counts once.">
-          <RowList>
-            {recap.topSongs.map((s, i) => (
-              <Row key={s.name}>
-                <span className="w-6 text-muted text-xs flex-shrink-0">{i + 1}</span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-primary truncate">{s.name}</span>
-                  {s.artist && <span className="block text-[11px] text-muted truncate">{s.artist}</span>}
-                </span>
-                <span className="text-sm font-bold text-brand flex-shrink-0">{s.count}×</span>
-              </Row>
-            ))}
-          </RowList>
-        </Section>
-      )}
-
-      {/* 4. Rarest catch and bust-outs: archive bands only, nothing when empty */}
-      {hasRarity && (
-        <Section title="Rare ones" note="From the full setlist archives for Goose, Phish, Umphrey's McGee and King Gizzard.">
-          {rarity.rarest && (
-            <Card padding="md" className="mb-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-brand flex items-center gap-1.5 mb-1"><Gem className="w-3.5 h-3.5" aria-hidden="true" /> Rarest catch</p>
-              <p className="text-xl font-extrabold text-primary">{rarity.rarest.name}</p>
-              <p className="text-sm text-secondary">
-                {rarity.rarest.band} · played {plural(rarity.rarest.timesPlayed, 'time')} ever{rarity.rarest.date ? ` · you heard it ${formatDate(rarity.rarest.date)}` : ''}
-              </p>
-            </Card>
-          )}
-          {rarity.bustOuts.length > 0 && (
-            <>
-              <p className="text-xs font-bold uppercase tracking-wide text-brand flex items-center gap-1.5 mt-4 mb-1"><Flame className="w-3.5 h-3.5" aria-hidden="true" /> Bust-outs witnessed</p>
-              <RowList>
-                {rarity.bustOuts.map((b) => (
-                  <Row key={`${b.slug}-${b.name}-${b.date}`}>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-primary truncate">{b.name}</span>
-                      <span className="block text-[11px] text-muted truncate">{b.band} · {formatDate(b.date)}{b.venue ? ` · ${b.venue}` : ''}</span>
-                    </span>
-                    <span className="text-sm text-secondary flex-shrink-0">after {plural(b.gap, 'show')}</span>
-                  </Row>
-                ))}
-              </RowList>
-            </>
-          )}
-        </Section>
-      )}
-
-      {/* 5. Show buddy: accepted tags only, hidden without one */}
-      {buddy && (
-        <Section title="Show buddy">
-          <Card padding="md" className="flex items-center gap-4">
-            <Users className="w-8 h-8 text-brand flex-shrink-0" aria-hidden="true" />
-            <div className="flex-1 min-w-0">
-              <p className="text-xl font-extrabold text-primary truncate">{buddy.name}</p>
-              <p className="text-sm text-secondary">{plural(buddy.shows, 'show')} together in {year}</p>
-            </div>
-            <Link href={`/friends/?together=${encodeURIComponent(buddy.uid)}`} className="text-sm font-semibold text-brand flex-shrink-0">
-              Shows together
-            </Link>
-          </Card>
-        </Section>
-      )}
-
-      {/* 6. Highlights */}
-      <Section title="Highlights">
-        <div className="grid sm:grid-cols-2 gap-3">
-          <Card padding="md">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2 flex items-center gap-1.5"><Music className="w-3.5 h-3.5" aria-hidden="true" /> First show of the year</p>
-            <ShowLine show={recap.highlights.firstShow} />
-          </Card>
-          <Card padding="md">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2 flex items-center gap-1.5"><Music className="w-3.5 h-3.5" aria-hidden="true" /> Most recent show</p>
-            <ShowLine show={recap.highlights.latestShow} />
-          </Card>
-          <Card padding="md">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2 flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> Busiest month</p>
-            <p className="text-primary font-semibold">{recap.highlights.busiestMonth.name}</p>
-            <p className="text-xs text-muted">{plural(recap.highlights.busiestMonth.shows, 'show')}</p>
-          </Card>
-          {run && (
-            <Card padding="md">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Longest run</p>
-              {runIndex[run.key]
-                ? <Link href={`/runs/?run=${encodeURIComponent(run.key)}`} className="text-primary font-semibold hover:text-brand">{run.nights} nights of {run.artist}</Link>
-                : <p className="text-primary font-semibold">{run.nights} nights of {run.artist}</p>}
-              <p className="text-xs text-muted">{run.venue} · {formatDate(run.start)} – {formatDate(run.end)}</p>
-            </Card>
-          )}
-        </div>
-      </Section>
-
-      {/* The recap card */}
-      <Section title="Your recap card" note="Sized for stories and the feed. Your show buddy's first name is on it only if their profile is public.">
+      {/* 5. The recap card, its Download and Share buttons, and the share link */}
+      <section aria-label="Your recap card" className="mb-2">
         {rarity === null ? (
           <p className="text-sm text-muted">Getting your rare ones first…</p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4 max-w-[540px]">
             <PosterImages
               request={cardRequest}
               requestKey={cardKey}
@@ -332,18 +273,107 @@ export default function YearRecapView({ year }) {
             />
           </div>
         )}
-      </Section>
+      </section>
 
-      {/* 7–8. Updated through, and the way to add what's missing */}
-      <Card padding="md" className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex-1">
-          <p className="font-semibold text-primary">Missing a show?</p>
-          <p className="text-sm text-secondary">Updated through {formatDate(recap.updatedThrough)}. Add it and every number here updates.</p>
-        </div>
-        <Button icon={Plus} variant="secondary" onClick={addShow}>Add it</Button>
-      </Card>
+      {/* 6. Top bands */}
+      {d.topBands.length > 0 && (
+        <>
+          <h2 className={H2}>Top bands</h2>
+          <table className="w-full border-collapse text-[15px]">
+            <tbody>
+              {d.topBands.map((b) => (
+                <tr key={b.name}>
+                  <td className={TD}>
+                    {b.rank}.{' '}
+                    <Link href={`/shows/?artist=${encodeURIComponent(b.name)}&year=${year}`} className="text-primary hover:text-amber">{b.name}</Link>
+                  </td>
+                  <td className={NUM}>{b.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
 
-      <SetlistfmCreditFor shows={yearShows} className="mt-6 text-[11px] text-muted text-center" />
+      {/* 7. Top songs */}
+      {d.topSongs.length > 0 && (
+        <>
+          <h2 className={H2}>Top songs</h2>
+          <table className="w-full border-collapse text-[15px]">
+            <tbody>
+              {d.topSongs.map((s) => (
+                <tr key={s.name}>
+                  <td className={`${TD} text-primary`}>{s.name}{s.artist && <Note> · {s.artist}</Note>}</td>
+                  <td className={`${TD} text-right whitespace-nowrap text-primary`}>{s.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {/* 8. Rare ones: archive bands only, nothing at all when empty */}
+      {d.rare.length > 0 && (
+        <>
+          <h2 className={H2}>Rare ones</h2>
+          <table className="w-full border-collapse text-[15px]">
+            <tbody>
+              {d.rare.map((r, i) => (
+                <tr key={`${r.kind}-${r.name}-${i}`}>
+                  <td className={`${TD} text-primary`}>
+                    {r.label}: {r.kind === 'rarest' ? <strong>{r.name}</strong> : r.name}
+                    <Note> · {r.band}{rareDates[i] ? ` · ${shortDate(rareDates[i])}` : ''}</Note>
+                  </td>
+                  <td className={NUM}>{r.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {/* 9. Highlights */}
+      <h2 className={H2}>Highlights</h2>
+      <ul className="list-disc pl-5 space-y-1 text-[15px] text-primary">
+        {d.highlights.map((h) => (
+          <li key={h.key}>
+            {h.key === 'longestRun' && run && runIndex[run.key]
+              ? <Link href={`/runs/?run=${encodeURIComponent(run.key)}`} className="hover:text-amber">{h.text}</Link>
+              : h.text}
+          </li>
+        ))}
+        <li>First show: <ShowLink show={recap.highlights.firstShow} /> <Note>({shortDate(recap.highlights.firstShow.date)})</Note></li>
+        {recap.totalShows > 1 && (
+          <li>Most recent show: <ShowLink show={recap.highlights.latestShow} /> <Note>({shortDate(recap.highlights.latestShow.date)})</Note></li>
+        )}
+      </ul>
+
+      {/* Only you see these */}
+      {buddy && (
+        <>
+          <h2 className={H2}>Show buddy</h2>
+          <p className="text-[15px] text-primary">
+            <strong>{buddy.name}</strong> <Note>({plural(buddy.shows, 'show')} together in {year})</Note>{' '}
+            <Link href={`/friends/?together=${encodeURIComponent(buddy.uid)}`} className="text-amber font-semibold text-sm whitespace-nowrap">Shows together</Link>
+          </p>
+        </>
+      )}
+
+      <div className="mt-8">
+        <NoSetlistLine shows={recap.noSetlist} />
+        <Card padding="md" className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex-1">
+            <p className="font-semibold text-primary">Missing a show?</p>
+            <p className="text-sm text-secondary">Add it and every number here updates.</p>
+          </div>
+          <Button icon={Plus} variant="secondary" onClick={addShow}>Add it</Button>
+        </Card>
+        {isAccount && <PrivacyRow uid={user.uid} year={year} />}
+      </div>
+
+      {/* 10. Where the numbers come from (the share page's note) */}
+      <p className="text-sm text-muted mt-8">{d.dataSourceNote}</p>
+      <SetlistfmCreditFor shows={yearShows} className="mt-3 text-[11px] text-muted" />
     </div>
   );
 }

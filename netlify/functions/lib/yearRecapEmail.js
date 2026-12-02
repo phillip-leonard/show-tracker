@@ -1,7 +1,7 @@
 /**
  * yearRecapEmail — the two Year in Review emails, and who gets them.
  *
- *   ready   "Your 2026 in live music is ready"      (send Dec 2)
+ *   ready   "Your 2026 in music"                    (send Dec 2)
  *   final   "Your final 2026 recap, NYE included"   (send Jan 2)
  *
  * They go out through Admin → Announcements (admin-send-announcement.js,
@@ -41,16 +41,32 @@ function button(text, url) {
   </p>`;
 }
 
+// The Dec 2 email (5.60.45): a short note from Phillip. It promises only
+// what every recap has: the four numbers, top bands and the most-heard
+// song. The rarest catch comes from four bands' archives, so it is "if you
+// caught one". `songs heard` is distinct songs (lib/yearRecap.js), so no
+// "total". No mention of the card or the share image.
+const readyLines = (year) => [
+  `Your ${year} show recap is ready.`,
+  'Your year in numbers: shows, bands, venues and songs heard. Plus your top bands, most-heard song and, if you caught one, your rarest catch.',
+  `Got shows left in December? Add them and we'll pull in the setlists. They'll count toward your final recap, which we'll email you on January 2, ${year + 1}.`,
+  'Hope it was a great year of live music.',
+];
+
 const TEMPLATES = {
   ready: (year) => ({
-    subject: `Your ${year} in live music is ready`,
+    subject: `Your ${year} in music`,
+    preheader: 'Your shows, bands, venues and songs heard, plus your top bands and most-heard song.',
+    darkMode: true,
     html: `
-    <p style="margin:0 0 6px;color:${GREEN};font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px">Year in Review</p>
-    <h2 style="margin:0 0 16px;font-size:24px;color:#111827">Your <span style="color:${ORANGE}">${year}</span> in live music</h2>
-    <p style="margin:0 0 12px">Your ${year} recap is ready: your top bands, the songs you heard most, your rarest catch and your show buddy, plus a card sized for stories and the feed.</p>
-    <p style="margin:0 0 12px">It keeps updating through New Year's Eve, so log the shows you've still got coming and they'll count.</p>
-    ${button(`See your ${year} recap &rarr;`, recapUrl(year))}
-    <p style="margin:0;color:#6b7280;font-size:14px">Missing a show? Add it from the recap and every number updates.</p>`,
+    ${readyLines(year).map((line) => `<p style="margin:0 0 14px">${line.replace(/'/g, '&rsquo;')}</p>`).join('\n    ')}
+    <p style="margin:18px 0 0">Phillip<br><span class="ms-muted" style="color:#6b7280">Founder, MySetlists</span></p>
+    ${button(`See your ${year}`, recapUrl(year))}`,
+    text: [
+      ...readyLines(year),
+      'Phillip\nFounder, MySetlists',
+      `See your ${year}: ${recapUrl(year)}`,
+    ].join('\n\n'),
   }),
   final: (year) => ({
     subject: `Your final ${year} recap, NYE included`,
@@ -64,7 +80,11 @@ const TEMPLATES = {
   }),
 };
 
-/** { subject, html } (html is a body fragment) for 'ready' | 'final', or null. */
+/**
+ * { subject, html, preheader?, text?, darkMode? } for 'ready' | 'final', or
+ * null. html is a body fragment for wrapEmail; text is the plain-text part
+ * without its unsubscribe lines (buildEmail adds them per recipient).
+ */
 function recapEmail(template, year = RECAP_YEAR) {
   const t = TEMPLATES[template];
   return t ? t(year) : null;

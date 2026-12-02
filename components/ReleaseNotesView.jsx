@@ -16,6 +16,16 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.45',
+      date: 'December 1, 2026',
+      title: 'Your Year in Review, Redesigned',
+      changes: [
+        'Your Year in Review has a cleaner layout: your shows, bands, venues and songs heard up top, then your recap card, top bands, top songs, rare ones and highlights',
+        'Every past year now uses the new layout too. Pick a year from the menu at the top',
+        'Shows with no setlist, adding a missing show and who can see your review are all at the bottom of the page',
+      ]
+    },
+    {
       version: '5.60.1',
       date: 'November 14, 2026',
       title: 'Community Is Back',

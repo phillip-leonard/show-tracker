@@ -84,9 +84,9 @@ function RecapEmailCard({ busy, setBusy, runSend }) {
   const [message, setMessage] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const email = recapEmail(template, RECAP_YEAR);
-  const html = useMemo(() => injectUnsubscribeFooter(wrapEmail(email.html), {
+  const html = useMemo(() => injectUnsubscribeFooter(wrapEmail(email.html, { preheader: email.preheader || '', darkMode: !!email.darkMode }), {
     url: '#', scope: 'announcements', mailingAddress: 'Your mailing address (from MAILING_ADDRESS)',
-  }), [email.html]);
+  }), [email.html, email.preheader, email.darkMode]);
   const body = { audience: RECAP_AUDIENCE, template };
   const current = preview && preview.template === template;
 
@@ -145,6 +145,7 @@ function RecapEmailCard({ busy, setBusy, runSend }) {
             ))}
           </div>
           <p className="text-sm"><span className="text-muted">Subject:</span> <span className="text-primary font-semibold">{email.subject}</span></p>
+          {email.preheader && <p className="text-sm"><span className="text-muted">Preheader:</span> <span className="text-primary">{email.preheader}</span></p>}
           {current && (
             <div className="space-y-2">
               <CountGrid counts={preview.counts} />

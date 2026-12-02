@@ -10,9 +10,10 @@
 // Without `user`, it is your own review; without `year`, the default from
 // lib/recapLaunch.js (2026 once its recap is live, else last year).
 //
-// Your own 2026 review is the recap (YearRecapView) from launch, or before
-// it for an admin with ?recap=preview. Every other year, and anyone else's
-// shared review, keeps the original page (YearInReviewClient).
+// Your own review, any year, is the recap layout (YearRecapView) from the
+// 2026 launch (5.60.45; 2026 only before that), or before it for an admin
+// with ?recap=preview. Anyone else's shared review keeps the original page
+// (YearInReviewClient).
 //
 // Signed out, AppProviderWrapper shows the landing page with sign-in open
 // and leaves this URL alone, so signing in lands here: the App Store event
