@@ -192,7 +192,7 @@ async function loadRecapExtras(year, isAccount, yearShows) {
 
 export default function YearRecapView({ year }) {
   const router = useRouter();
-  const { shows, user, guestMode } = useApp();
+  const { shows, user, guestMode, isLoading, showsLoadedFor } = useApp();
   const addShow = () => router.push(`/search/?returnTo=${encodeURIComponent(recapHref(year))}`);
   const runIndex = useRunIndex();
   const recap = useMemo(() => computeYearRecap(shows || [], year), [shows, year]);
@@ -213,6 +213,13 @@ export default function YearRecapView({ year }) {
   }, [year, yearKey]);
   const rarity = extras ? extras.rarity : null;
   const buddy = extras ? extras.buddy : null;
+
+  // An account's shows arrive after first paint: until they have, "no shows
+  // for <year>" would flash on every visit.
+  const showsReady = !isAccount || (!isLoading && showsLoadedFor === user.uid);
+  if (!recap && !showsReady) {
+    return <div className="py-24 text-center text-secondary">Loading your {year}…</div>;
+  }
 
   if (!recap) {
     return (
