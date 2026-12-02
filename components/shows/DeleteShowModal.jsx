@@ -7,13 +7,19 @@ import Button from '@/components/ui/Button';
 import { useDismissable } from '@/context/DismissStackContext';
 
 export default function DeleteShowModal({ show, isOpen, onClose, onConfirm }) {
+  if (!isOpen || !show) return null;
+  // Its own component, mounted only while open and keyed by the show, so
+  // nothing it holds outlives one opening. The pages that use this modal
+  // keep it mounted between deletes; before 5.60.46 `isDeleting` lived up
+  // here and stayed true after a successful delete, so the next show's
+  // dialog opened on a disabled "Deleting…" with Cancel disabled too.
+  return <DeleteShowDialog key={show.id} show={show} onClose={onClose} onConfirm={onConfirm} />;
+}
+
+function DeleteShowDialog({ show, onClose, onConfirm }) {
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Above the early return — hooks cannot be called conditionally — and
-  // gated on the same condition, so the stack only holds it while it shows.
-  useDismissable(!!(isOpen && show), onClose, { id: 'delete-show' });
-
-  if (!isOpen || !show) return null;
+  useDismissable(true, onClose, { id: 'delete-show' });
 
   const handleDelete = async () => {
     setIsDeleting(true);
