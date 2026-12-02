@@ -128,11 +128,20 @@ function replyTo(decoded) {
   return process.env.ANNOUNCEMENT_REPLY_TO || decoded.email;
 }
 
+// A recap template's own extras (preheader, dark mode, plain text) ride on
+// the announcement; an ordinary announcement has none of them.
+const recapExtras = (src) => ({
+  ...(src.preheader ? { preheader: String(src.preheader) } : {}),
+  ...(src.darkMode ? { darkMode: true } : {}),
+  ...(src.text ? { text: String(src.text) } : {}),
+});
+
 function payloadFor(ann, recipient, decoded) {
   return buildEmail({
     recipient,
     subject: ann.subject,
-    html: wrapAnnouncement(ann.html),
+    html: wrapAnnouncement(ann.html, { preheader: ann.preheader || '', darkMode: !!ann.darkMode }),
+    text: ann.text,
     scope: 'announcements',
     source: `announcement:${ann.id}`,
     replyTo: replyTo(decoded),
@@ -332,7 +341,7 @@ exports.handler = async function (event) {
       const invalid = validateContent(body);
       if (invalid) return reply(400, { error: invalid });
       if (!decoded.email) return reply(400, { error: 'Your account has no email address' });
-      const ann = { id: 'test', subject: `[Test] ${body.subject.trim()}`, html: body.html };
+      const ann = { id: 'test', subject: `[Test] ${body.subject.trim()}`, html: body.html, ...(recap ? recapExtras(recap) : {}) };
       const result = await sendOne(payloadFor(ann, { email: decoded.email, uid: decoded.uid }, decoded));
       if (!result.ok) return reply(502, { error: `Resend ${result.status}: ${result.error}` });
       return reply(200, { success: true, sentTo: decoded.email });
@@ -378,7 +387,7 @@ exports.handler = async function (event) {
           createdAt: now,
           updatedAt: now,
           status: 'preparing',
-          ...(recap ? { audience: recap.audience, template: recap.template } : {}),
+          ...(recap ? { audience: recap.audience, template: recap.template, ...recapExtras(recap) } : {}),
           recipientCounts: counts,
           counts: { total: recipients.length, sent: 0, failed: 0, skipped: 0, pending: recipients.length },
           leaseUntil: null,
@@ -400,7 +409,7 @@ exports.handler = async function (event) {
       return reply(409, { error: 'This announcement is already sending in another window', busy: true, announcementId: annRef.id, counts, remaining: counts.pending });
     }
     leasedRef = annRef;
-    const ann = { id: annRef.id, subject: lease.data.subject, html: lease.data.html };
+    const ann = { id: annRef.id, subject: lease.data.subject, html: lease.data.html, ...recapExtras(lease.data) };
 
     if (body.retryFailed) {
       const failed = await annRef.collection('recipients').where('status', '==', 'failed').get();

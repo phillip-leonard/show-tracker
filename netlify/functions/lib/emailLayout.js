@@ -119,12 +119,23 @@ function injectUnsubscribeFooter(html, opts) {
   return i === -1 ? src + block : src.slice(0, i) + block + src.slice(i);
 }
 
-/** An announcement body is a fragment unless it brings its own document. */
-function wrapAnnouncement(html) {
-  return /<html[\s>]/i.test(String(html || '')) ? String(html) : wrapEmail(html);
+/**
+ * An announcement body is a fragment unless it brings its own document.
+ * opts ({ darkMode, preheader }) go to wrapEmail; the Year in Review
+ * templates set them (lib/yearRecapEmail.js), a pasted announcement doesn't.
+ */
+function wrapAnnouncement(html, opts = {}) {
+  return /<html[\s>]/i.test(String(html || '')) ? String(html) : wrapEmail(html, opts);
+}
+
+/** The unsubscribe lines of a plain-text part (the HTML footer's twin). */
+function unsubscribeFooterText({ url, scope = 'all', mailingAddress = '' }) {
+  const label = UNSUBSCRIBE_LABELS[scope] || UNSUBSCRIBE_LABELS.all;
+  const address = mailingAddress ? `\nMySetlists · ${String(mailingAddress).replace(/\r?\n/g, ', ')}` : '';
+  return `\n\n--\n${label}: ${url}${address}`;
 }
 
 module.exports = {
-  wrapEmail, wrapAnnouncement, unsubscribeFooterHtml, injectUnsubscribeFooter,
+  wrapEmail, wrapAnnouncement, unsubscribeFooterHtml, unsubscribeFooterText, injectUnsubscribeFooter,
   escapeHtml, FOOTER_MARKER, UNSUBSCRIBE_LABELS,
 };

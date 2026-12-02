@@ -72,9 +72,66 @@ test('templates: both link to the 2026 recap, no unsubscribe of their own', () =
     assert.match(e.html, /https:\/\/mysetlists\.net\/year-in-review\/\?year=2026/);
     assert.ok(!/unsubscribe/i.test(e.html), 'the footer is added per recipient');
   }
-  assert.strictEqual(recap.recapEmail('ready').subject, 'Your 2026 in live music is ready');
+  assert.strictEqual(recap.recapEmail('ready').subject, 'Your 2026 in music');
   assert.strictEqual(recap.recapEmail('final').subject, 'Your final 2026 recap, NYE included');
   assert.strictEqual(recap.recapEmail('bogus'), null);
+});
+
+
+// ── The Dec 2 email's copy (5.60.45) ─────────────────────────────────
+const READY_BODY = [
+  'Your 2026 show recap is ready.',
+  'Your year in numbers: shows, bands, venues and songs heard. Plus your top bands, most-heard song and, if you caught one, your rarest catch.',
+  "Got shows left in December? Add them and we'll pull in the setlists. They'll count toward your final recap, which we'll email you on January 2, 2027.",
+  'Hope it was a great year of live music.',
+];
+const visibleText = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&rsquo;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F900}-\u{1F9FF}\u{FE0F}]/u;
+
+test('ready: subject, preheader and body exactly as written', () => {
+  const e = recap.recapEmail('ready', 2026);
+  assert.strictEqual(e.subject, 'Your 2026 in music');
+  assert.strictEqual(e.preheader, 'Your shows, bands, venues and songs heard, plus your top bands and most-heard song.');
+  const shown = visibleText(e.html);
+  for (const line of READY_BODY) assert.ok(shown.includes(line), `html has: ${line}`);
+  assert.ok(shown.includes('Phillip Founder, MySetlists'));
+  assert.match(e.html, /<a href="https:\/\/mysetlists\.net\/year-in-review\/\?year=2026"[^>]*>See your 2026<\/a>/);
+  assert.strictEqual(e.text, [...READY_BODY, 'Phillip\nFounder, MySetlists', 'See your 2026: https://mysetlists.net/year-in-review/?year=2026'].join('\n\n'));
+});
+
+test('ready: no emoji, no image or poster, no "total"', () => {
+  const e = recap.recapEmail('ready', 2026);
+  for (const part of [e.subject, e.preheader, e.html, e.text]) {
+    assert.ok(!EMOJI.test(part), 'no emoji');
+    assert.ok(!/poster|image|card|share|<img/i.test(part), 'no image or poster');
+    assert.ok(!/\btotal\b/i.test(part), 'songs heard is distinct songs');
+  }
+});
+
+test('ready, as sent: wrapper, preheader, dark mode, signed unsubscribe in html and text', async () => {
+  const { calls } = setup();
+  const r = await parse(call({ mode: 'test', audience: 'recap-2026', template: 'ready' }));
+  assert.strictEqual(r.http, 200);
+  const p = calls[0].payload;
+  assert.strictEqual(p.from, 'Phillip <phillip@mysetlists.net>');
+  assert.ok(p.reply_to, 'replies reach Phillip');
+  assert.strictEqual(p.subject, '[Test] Your 2026 in music');
+  assert.match(p.html, /logo\.svg/);
+  assert.match(p.html, /prefers-color-scheme: dark/);
+  assert.ok(p.html.includes('Your shows, bands, venues and songs heard, plus your top bands and most-heard song.'), 'preheader');
+  const unsub = p.headers['List-Unsubscribe'].slice(1, -1);
+  assert.match(unsub, /^https?:\/\/.+[?&]t(oken)?=|^https?:\/\/.+\/unsubscribe/);
+  assert.ok(p.html.includes(unsub.replace(/&/g, '&amp;')) || p.html.includes(unsub), 'signed link in the html footer');
+  assert.ok(p.text.includes(`Unsubscribe from announcements: ${unsub}`), 'and in the text part');
+  assert.ok(p.text.includes('See your 2026: https://mysetlists.net/year-in-review/?year=2026'));
+  assert.strictEqual(p.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
+});
+
+test('final: unchanged by 5.60.45 (no preheader, no text part, light only)', () => {
+  const e = recap.recapEmail('final', 2026);
+  assert.strictEqual(e.preheader, undefined);
+  assert.strictEqual(e.text, undefined);
+  assert.strictEqual(e.darkMode, undefined);
 });
 
 test('preview: only opted-in accounts with a 2026 show; extras ignored; flag reported', async () => {
@@ -122,7 +179,13 @@ test('with the flag on, it sends to exactly the 2026 audience', async () => {
     assert.deepStrictEqual(sent, ['a@example.com', 'b@example.com']);
     const ann = db._list('announcements')[0];
     assert.strictEqual(ann.audience, 'recap-2026');
-    assert.strictEqual(ann.subject, 'Your 2026 in live music is ready');
+    assert.strictEqual(ann.subject, 'Your 2026 in music');
+    // Stored on the announcement, so a Resume sends the same email.
+    assert.strictEqual(ann.preheader, recap.recapEmail('ready').preheader);
+    assert.strictEqual(ann.darkMode, true);
+    const first = calls.find((c) => c.path === '/emails/batch').payload[0];
+    assert.match(first.text, /Your 2026 show recap is ready\./);
+    assert.match(first.text, /Unsubscribe from announcements: https?:\/\//);
   } finally {
     delete process.env.YEAR_RECAP_EMAILS_ENABLED;
   }

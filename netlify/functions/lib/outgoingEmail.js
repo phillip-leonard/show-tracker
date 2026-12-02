@@ -17,7 +17,7 @@
 
 const https = require('https');
 const { unsubscribeUrl } = require('./unsubscribeToken');
-const { injectUnsubscribeFooter, FOOTER_MARKER } = require('./emailLayout');
+const { injectUnsubscribeFooter, unsubscribeFooterText, FOOTER_MARKER } = require('./emailLayout');
 
 const FROM_PHILLIP = 'Phillip <phillip@mysetlists.net>';
 
@@ -26,7 +26,7 @@ const FROM_PHILLIP = 'Phillip <phillip@mysetlists.net>';
  * scope     — 'all' | 'announcements'
  * source    — 'notification:<type>' | 'announcement:<id>'
  */
-function buildEmail({ recipient, subject, html, scope = 'all', source, from = FROM_PHILLIP, replyTo, mailingAddress = '' }) {
+function buildEmail({ recipient, subject, html, text, scope = 'all', source, from = FROM_PHILLIP, replyTo, mailingAddress = '' }) {
   const url = recipient.uid
     ? unsubscribeUrl({ kind: 'uid', id: recipient.uid, scope, source })
     : unsubscribeUrl({ kind: 'email', id: recipient.email, scope, source });
@@ -40,6 +40,9 @@ function buildEmail({ recipient, subject, html, scope = 'all', source, from = FR
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   };
+  // A plain-text part, when the caller has one, carries the same
+  // unsubscribe link. Without one, Resend derives the text from the HTML.
+  if (typeof text === 'string' && text.trim()) payload.text = text + unsubscribeFooterText({ url, scope, mailingAddress });
   if (replyTo) payload.reply_to = replyTo;
   return payload;
 }

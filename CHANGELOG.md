@@ -4,6 +4,46 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.45] — 2026-12-01
+
+Ships in **iOS 3.13.61** (Capacitor, `MARKETING_VERSION` 3.13.60 → 3.13.61).
+Native unchanged.
+
+**Email.** The Dec 2 "recap is ready" email (`netlify/functions/lib/yearRecapEmail.js`,
+template `ready`) is a short note from Phillip: subject "Your 2026 in music",
+a preheader, the new body and a "See your 2026" button to
+`/year-in-review/?year=2026`. It now has dark mode and a plain-text part. The
+plain-text part carries its own signed unsubscribe link (`buildEmail`'s new
+`text`, `unsubscribeFooterText`). The preheader, dark mode and text are stored
+on the announcement, so Resume sends the same email. It promises only what every
+recap has: "songs heard" (distinct songs, as the recap counts them, so no
+"total"), and the rarest catch only "if you caught one", because rarity comes
+from four bands' archives. The Jan 2 `final` email is unchanged. Who gets it,
+the send-once rule and `YEAR_RECAP_EMAILS_ENABLED` are unchanged. Nothing sends
+on deploy.
+
+**Website.** Your own Year in Review (`components/yearInReview/YearRecapView.jsx`)
+has the share page's layout (`/p/<code>/`), in its order: eyebrow and year picker,
+"Your <year> in live music", summary line with "Updated through", Shows /
+Bands / Venues / Songs heard, the recap card with Download and Share and the
+share link, Top bands, Top songs, Rare ones (hidden when empty), Highlights.
+What only you see comes after the highlights: show buddy, shows with no setlist,
+"Missing a show? Add it" and the public/private switch for your review link.
+The share page's data-source note comes last. There's no "Make your own" and
+no "Report this page". The words and numbers come from the new
+`lib/yearRecapDisplay.js` (CommonJS, shared), built from the same payload the
+share page stores. `tests/public-pages/yearRecapParity.test.js` renders both
+for a hand-counted account and fails if they differ. From the Dec 2 launch,
+every year uses the new layout, not only 2026 (`usesRecapLayout`). Before
+launch nothing changes, and the admin `?recap=preview` still works. The
+public `/p/` page itself is unchanged. It is a snapshot taken when you share,
+so it matches your page at that moment.
+
+**iOS.** The Capacitor app gets the new page in this build. Until then it
+shows the 5.60.x recap layout.
+
+---
+
 ## [5.60.44] — 2026-11-30
 
 Ships in **iOS 3.13.60** (Capacitor, `MARKETING_VERSION` 3.13.59 → 3.13.60)
