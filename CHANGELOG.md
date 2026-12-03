@@ -21,8 +21,10 @@ and the plain-text part:
   your updated shows."
 - "Hope it was a great year of live music!"
 - Signed "Phillip," / "Founder, MySetlists".
+- The preheader (the inbox preview line) matches: "Your bands, most-heard
+  songs and, if you caught one, your rarest catch."
 
-Subject, preheader, button, sender, unsubscribe, audience and the send-once
+Subject, button, sender, unsubscribe, audience and the send-once
 rule are unchanged. The Jan 2 `final` email is unchanged.
 
 ---

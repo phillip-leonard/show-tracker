@@ -56,7 +56,7 @@ const readyLines = (year) => [
 const TEMPLATES = {
   ready: (year) => ({
     subject: `Your ${year} in music`,
-    preheader: 'Your shows, bands, venues and songs heard, plus your top bands and most-heard song.',
+    preheader: 'Your bands, most-heard songs and, if you caught one, your rarest catch.',
     darkMode: true,
     html: `
     ${readyLines(year).map((line) => `<p style="margin:0 0 14px">${line.replace(/'/g, '&rsquo;')}</p>`).join('\n    ')}

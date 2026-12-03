@@ -91,7 +91,7 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F900}-\u{1F9FF}\u{FE0F}]
 test('ready: subject, preheader and body exactly as written', () => {
   const e = recap.recapEmail('ready', 2026);
   assert.strictEqual(e.subject, 'Your 2026 in music');
-  assert.strictEqual(e.preheader, 'Your shows, bands, venues and songs heard, plus your top bands and most-heard song.');
+  assert.strictEqual(e.preheader, 'Your bands, most-heard songs and, if you caught one, your rarest catch.');
   const shown = visibleText(e.html);
   for (const line of READY_BODY) assert.ok(shown.includes(line), `html has: ${line}`);
   assert.ok(shown.includes('Phillip, Founder, MySetlists'));
@@ -118,7 +118,7 @@ test('ready, as sent: wrapper, preheader, dark mode, signed unsubscribe in html 
   assert.strictEqual(p.subject, '[Test] Your 2026 in music');
   assert.match(p.html, /logo\.svg/);
   assert.match(p.html, /prefers-color-scheme: dark/);
-  assert.ok(p.html.includes('Your shows, bands, venues and songs heard, plus your top bands and most-heard song.'), 'preheader');
+  assert.ok(p.html.includes('Your bands, most-heard songs and, if you caught one, your rarest catch.'), 'preheader');
   const unsub = p.headers['List-Unsubscribe'].slice(1, -1);
   assert.match(unsub, /^https?:\/\/.+[?&]t(oken)?=|^https?:\/\/.+\/unsubscribe/);
   assert.ok(p.html.includes(unsub.replace(/&/g, '&amp;')) || p.html.includes(unsub), 'signed link in the html footer');
