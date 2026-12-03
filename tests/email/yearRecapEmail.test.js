@@ -78,12 +78,12 @@ test('templates: both link to the 2026 recap, no unsubscribe of their own', () =
 });
 
 
-// ── The Dec 2 email's copy (5.60.45) ─────────────────────────────────
+// ── The Dec 2 email's copy (5.60.45, reworded in 5.60.47) ─────────────────────────────────
 const READY_BODY = [
   'Your 2026 show recap is ready.',
-  'Your year in numbers: shows, bands, venues and songs heard. Plus your top bands, most-heard song and, if you caught one, your rarest catch.',
-  "Got shows left in December? Add them and we'll pull in the setlists. They'll count toward your final recap, which we'll email you on January 2, 2027.",
-  'Hope it was a great year of live music.',
+  'Your year in numbers: bands, most-heard songs and, if you caught one, your rarest catch.',
+  "Got shows left in December? Add them and the setlists will update once they're published. You will receive a final email on January 2, 2027 with your updated shows.",
+  'Hope it was a great year of live music!',
 ];
 const visibleText = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&rsquo;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F900}-\u{1F9FF}\u{FE0F}]/u;
@@ -94,9 +94,9 @@ test('ready: subject, preheader and body exactly as written', () => {
   assert.strictEqual(e.preheader, 'Your shows, bands, venues and songs heard, plus your top bands and most-heard song.');
   const shown = visibleText(e.html);
   for (const line of READY_BODY) assert.ok(shown.includes(line), `html has: ${line}`);
-  assert.ok(shown.includes('Phillip Founder, MySetlists'));
+  assert.ok(shown.includes('Phillip, Founder, MySetlists'));
   assert.match(e.html, /<a href="https:\/\/mysetlists\.net\/year-in-review\/\?year=2026"[^>]*>See your 2026<\/a>/);
-  assert.strictEqual(e.text, [...READY_BODY, 'Phillip\nFounder, MySetlists', 'See your 2026: https://mysetlists.net/year-in-review/?year=2026'].join('\n\n'));
+  assert.strictEqual(e.text, [...READY_BODY, 'Phillip,\nFounder, MySetlists', 'See your 2026: https://mysetlists.net/year-in-review/?year=2026'].join('\n\n'));
 });
 
 test('ready: no emoji, no image or poster, no "total"', () => {

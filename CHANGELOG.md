@@ -4,6 +4,29 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.47] — 2026-12-02
+
+Ships in **iOS 3.13.63** (Capacitor, `MARKETING_VERSION` 3.13.62 → 3.13.63).
+Native unchanged. Nothing changes in the app; the version moves because every
+PR bumps it.
+
+**Email.** New wording for the Dec 2 "recap is ready" email
+(`netlify/functions/lib/yearRecapEmail.js`, template `ready`), in both the HTML
+and the plain-text part:
+
+- "Your year in numbers: bands, most-heard songs and, if you caught one, your
+  rarest catch."
+- "Got shows left in December? Add them and the setlists will update once
+  they're published. You will receive a final email on January 2, 2027 with
+  your updated shows."
+- "Hope it was a great year of live music!"
+- Signed "Phillip," / "Founder, MySetlists".
+
+Subject, preheader, button, sender, unsubscribe, audience and the send-once
+rule are unchanged. The Jan 2 `final` email is unchanged.
+
+---
+
 ## [5.60.46] — 2026-12-02
 
 Ships in **iOS 3.13.62** (Capacitor, `MARKETING_VERSION` 3.13.61 → 3.13.62).
