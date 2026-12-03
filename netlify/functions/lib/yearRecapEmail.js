@@ -48,23 +48,23 @@ function button(text, url) {
 // "total". No mention of the card or the share image.
 const readyLines = (year) => [
   `Your ${year} show recap is ready.`,
-  'Your year in numbers: shows, bands, venues and songs heard. Plus your top bands, most-heard song and, if you caught one, your rarest catch.',
-  `Got shows left in December? Add them and we'll pull in the setlists. They'll count toward your final recap, which we'll email you on January 2, ${year + 1}.`,
-  'Hope it was a great year of live music.',
+  'Your year in numbers: bands, most-heard songs and, if you caught one, your rarest catch.',
+  `Got shows left in December? Add them and the setlists will update once they're published. You will receive a final email on January 2, ${year + 1} with your updated shows.`,
+  'Hope it was a great year of live music!',
 ];
 
 const TEMPLATES = {
   ready: (year) => ({
     subject: `Your ${year} in music`,
-    preheader: 'Your shows, bands, venues and songs heard, plus your top bands and most-heard song.',
+    preheader: 'Your bands, most-heard songs and, if you caught one, your rarest catch.',
     darkMode: true,
     html: `
     ${readyLines(year).map((line) => `<p style="margin:0 0 14px">${line.replace(/'/g, '&rsquo;')}</p>`).join('\n    ')}
-    <p style="margin:18px 0 0">Phillip<br><span class="ms-muted" style="color:#6b7280">Founder, MySetlists</span></p>
+    <p style="margin:18px 0 0">Phillip,<br><span class="ms-muted" style="color:#6b7280">Founder, MySetlists</span></p>
     ${button(`See your ${year}`, recapUrl(year))}`,
     text: [
       ...readyLines(year),
-      'Phillip\nFounder, MySetlists',
+      'Phillip,\nFounder, MySetlists',
       `See your ${year}: ${recapUrl(year)}`,
     ].join('\n\n'),
   }),
