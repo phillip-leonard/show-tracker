@@ -4,6 +4,25 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.48] — 2026-12-04
+
+Ships in **iOS 3.13.64** (Capacitor, `MARKETING_VERSION` 3.13.63 → 3.13.64).
+Native unchanged: the Capacitor app doesn't register the service worker.
+
+**Fix: Admin → Unsubscribes showed a stale list.** `public/service-worker.js`
+served every same-origin GET that wasn't a page load cache-first, our own API
+included, despite its comment saying "network-first for API". The first
+`GET /.netlify/functions/admin-list-unsubscribes` response after a deploy was
+kept and shown on every later visit, so new unsubscribes never appeared until
+the next deploy renamed the cache. Unsubscribes themselves were being saved.
+
+- Same-origin `/.netlify/functions/*` and `/api/*` requests, and any request
+  carrying an `Authorization` header, now always go to the network.
+- Page loads stay network-first and static assets stay cache-first.
+- New `tests/ci/serviceWorker.test.js` (in `test:unit`) checks all three.
+
+---
+
 ## [5.60.47] — 2026-12-02
 
 Ships in **iOS 3.13.63** (Capacitor, `MARKETING_VERSION` 3.13.62 → 3.13.63).
