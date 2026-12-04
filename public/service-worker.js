@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mysetlists-v5.60.47';
+const CACHE_NAME = 'mysetlists-v5.60.48';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -32,7 +32,8 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch event - network-first for API, cache-first for static
+// Fetch event - API goes straight to the network, HTML is network-first,
+// static assets are cache-first
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -51,6 +52,20 @@ self.addEventListener('fetch', (event) => {
 
   // Skip chrome-extension and other non-http(s) protocols
   if (!url.protocol.startsWith('http')) {
+    return;
+  }
+
+  // Never cache our own API. Function responses are live data (admin
+  // screens, profiles, counts); the cache-first branch below used to keep
+  // the first GET response forever, so Admin -> Unsubscribes never showed
+  // a new unsubscribe until the next deploy renamed the cache.
+  if (url.origin === self.location.origin &&
+      (url.pathname.startsWith('/.netlify/functions/') || url.pathname.startsWith('/api/'))) {
+    return;
+  }
+
+  // Anything sent with credentials is per-user and live too.
+  if (request.headers.has('Authorization')) {
     return;
   }
 
