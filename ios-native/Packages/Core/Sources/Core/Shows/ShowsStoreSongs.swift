@@ -17,6 +17,16 @@ public extension ShowsStore {
         return index
     }
 
+    /// How many songs each show was the first to give you
+    /// (`ShowCardFacts.newForYou`), by show id; a show with none is absent.
+    var newForYou: [String: Int] {
+        let list = shows
+        if let cache = newForYouCache { return cache }
+        let built = ShowCardFacts.newForYou(list)
+        newForYouCache = built
+        return built
+    }
+
     /// Your runs (`RunIndex`), newest first, from the shows on this device.
     var runs: [RunIndex.Run] {
         let list = shows

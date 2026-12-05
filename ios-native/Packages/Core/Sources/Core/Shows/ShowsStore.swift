@@ -27,7 +27,7 @@ public final class ShowsStore {
     public private(set) var uid: String?
     public private(set) var shows: [Show] = [] {
         // The song index is built again from the new list when next read.
-        didSet { songIndexCache = nil; runsCache = nil; toursCache = nil }
+        didSet { songIndexCache = nil; runsCache = nil; toursCache = nil; newForYouCache = nil }
     }
     public private(set) var upcoming: [UpcomingShow] = []
     public private(set) var stats: UserStats?
@@ -60,6 +60,7 @@ public final class ShowsStore {
     @ObservationIgnored var songIndexCache: (today: String, index: [String: SongIndex.Entry])?
     /// `runs` and `tours`, built once per list of shows (Stage 4, 4-6).
     @ObservationIgnored var runsCache: [RunIndex.Run]?
+    @ObservationIgnored var newForYouCache: [String: Int]?
     @ObservationIgnored var toursCache: [String: TourIndex.Tour]?
 
     private var showsLoad: LiveLoad<Snapshot<Show>>?

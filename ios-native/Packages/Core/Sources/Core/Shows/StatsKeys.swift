@@ -71,12 +71,17 @@ public struct ShowsFilter: Hashable, Sendable {
     public var artist: String?
     /// Only this year's shows (Year in Review's top bands), or every year.
     public var year: Int?
+    /// A venue named without its city (a web link, `/shows/?venue=`): that
+    /// name in any city. Stats' own titles are "Venue, City", and a title
+    /// with no city there means the venue with no city.
+    public var anyCity: Bool
 
-    public init(kind: Kind, title: String, artist: String? = nil, year: Int? = nil) {
+    public init(kind: Kind, title: String, artist: String? = nil, year: Int? = nil, anyCity: Bool = false) {
         self.kind = kind
         self.title = title
         self.artist = artist
         self.year = year
+        self.anyCity = anyCity
     }
 
     /// The shows it matches, newest first. A venue's title is the server's
@@ -99,13 +104,26 @@ public struct ShowsFilter: Hashable, Sendable {
             }
         case .venue:
             let target = Self.venueLabelKey(title)
+            let anyCity = anyCity
             matches = { show in
                 guard StatsKeys.venueKey(venue: show.venue, city: show.city) != nil else { return false }
+                if anyCity, StatsKeys.venuePart(show.venue) == target { return true }
                 return Self.venueLabelKey(Self.venueLabel(show)) == target
             }
         }
         let inYear: (Show) -> Bool = { show in year.map { ShowDate.year(show.date) == String($0) } ?? true }
         return ShowList.pastOrder(all.filter { inYear($0) && matches($0) })
+    }
+
+    /// The list's heading, as the web's arriving-filtered My Shows has it:
+    /// "Your 2026 shows seeing Goose", "Your shows at The Anthem".
+    public var heading: String {
+        let year = year.map { " \(String($0))" } ?? ""
+        switch kind {
+        case .band: return "Your\(year) shows seeing \(title)"
+        case .venue: return "Your\(year) shows at \(title)"
+        case .song: return "Your\(year) shows with \(title)"
+        }
     }
 
     /// The server's topVenues name for a show: "Venue, City", or "Venue".

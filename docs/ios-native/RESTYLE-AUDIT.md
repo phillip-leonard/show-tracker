@@ -285,3 +285,17 @@ Part 7 is split because it's 10 screens; Part 3 because it's the biggest behavio
 - `lib/__tests__/advancedSearch.test.js` isn't in `test:unit`; no tests for `savedSearches`.
 - `DECISIONS.md:144` says only `/?ref=` is claimed in the AASA file; the file claims many more paths.
 - phish.net field names in `phishnetAdapter.js` are marked unverified against a live response.
+
+## 12. Part 3a as built (native 4.0.61)
+
+Calls made while building the Shows tab, for the record:
+
+- **Text filter = the search field.** `.searchable` on Past is the web's text filter (band or venue, case-insensitive, as typed: `ShowList.Filter`). The Filter & sort sheet holds view, sort, year or one day, and Advanced search; the badge counts text + year + day, as the web's does. The old broad search (city and songs too) stays on the Search tab (`ShowList.search`).
+- **One day** compares ISO days (`ShowDate.isoDay`), so a legacy `DD-MM-YYYY` show matches; the web compares raw strings.
+- **Sort ties** (Artist, Rating) fall back to newest first. Rating puts unrated last (`rating || 0`). Artist and Rating draw one list; Newest and Oldest draw years.
+- **By artist** groups by the stored name, as the web does ("Goose" and "Goose (US)" are two rows there and here); counts and averages follow the filter and sort.
+- **New for you** (`ShowCardFacts.newForYou`, cached on `ShowsStore`): first sightings per loose band key, through the band's aliases, without Jam/Drums/Space/solos. A first show of a band counts every song.
+- **Chase list**: for the public band you've seen most (ties to the most recent), from `BandService` (Phish's 24-hour rule applies). Hidden when that band has no snapshot or you've heard every original in it.
+- **Bustouts**: phish.net `sourceGap` ≥ 50 only; the tag and the orange "gap N" appear on no other band's cards.
+- **Tiles**: shows from the list, the rest from `userStats`; a missing or zero number is left out. Native has no local `lib/stats` fallback, so until the server's stats arrive only the shows tile shows.
+- **Arriving filtered**: `/shows/?artist=…&year=…` and `/shows/?venue=…` now open `MyShowsList` (Stats' exact keys) with the web's heading ("Your 2026 shows seeing Goose"). A `?venue=` carries only the venue's name, so it matches that name in any city (`anyCity`); Stats' own venue rows keep the exact "Venue, City" key.

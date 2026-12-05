@@ -41,12 +41,10 @@ struct DateBlock: View {
         let block = ShowDateText.block(date)
         VStack(spacing: 0) {
             Text(block.month)
-                .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-                .tracking(0.5)
+                .font(.monoLabel)
                 .foregroundStyle(Color.brand)
             Text(block.day)
-                .font(.jakarta(size: 20, weight: .heavy, relativeTo: .title3))
-                .monospacedDigit()
+                .font(.monoCount)
                 .foregroundStyle(Color.textPrimary)
         }
         .frame(width: 48, height: 52)
@@ -154,88 +152,6 @@ struct SetlistStatusLabel: View {
         Text(text)
             .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
             .foregroundStyle(color)
-    }
-}
-
-/// A year and how many shows it holds: "2026 … 38 shows".
-struct YearHeader: View {
-    let year: String
-    let count: Int
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(year.isEmpty ? "No date" : year)
-                .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-                .foregroundStyle(Color.textPrimary)
-            Spacer()
-            Text(count == 1 ? "1 show" : "\(count) shows")
-                .font(.jakarta(size: 13, relativeTo: .footnote))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .textCase(nil)
-        .padding(.bottom, 2)
-    }
-}
-
-/// One upcoming show: date block, band, venue and city, time.
-struct UpcomingRow: View {
-    let show: UpcomingShow
-
-    var body: some View {
-        HStack(spacing: Space.x3) {
-            DateBlock(date: show.date)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(show.artist.isEmpty ? "Unknown band" : show.artist)
-                    .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(Color.textPrimary)
-                let place = venueLine(show.venue, show.city)
-                if !place.isEmpty {
-                    Text(place)
-                        .font(.jakarta(size: 13, relativeTo: .subheadline))
-                        .foregroundStyle(Color.textSecondary)
-                        .lineLimit(1)
-                }
-                Text([ShowDateText.display(show.date), show.time].compactMap { $0 }.joined(separator: " · "))
-                    .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(Color.brand)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// The four numbers above the list: shows (counted from the list, so it
-/// always matches what's on screen), and bands, venues and average rating
-/// from the server's `userStats` (CLAUDE.md: the numbers people see are
-/// computed on the server).
-struct ShowsSummary: View {
-    let showCount: Int
-    let stats: UserStats?
-
-    var body: some View {
-        HStack(spacing: Space.x2) {
-            figure("\(showCount)", showCount == 1 ? "Show" : "Shows")
-            figure(stats.map { "\($0.bandCount)" } ?? "–", stats?.bandCount == 1 ? "Band" : "Bands")
-            figure(stats.map { "\($0.venueCount)" } ?? "–", stats?.venueCount == 1 ? "Venue" : "Venues")
-            figure(stats?.avgShowRating.map { String(format: "%.1f", $0) } ?? "–", "Avg rating")
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func figure(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-                .monospacedDigit()
-                .foregroundStyle(Color.textPrimary)
-            Text(label)
-                .font(.jakarta(size: 12, relativeTo: .caption))
-                .foregroundStyle(Color.textMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 }
 

@@ -147,7 +147,7 @@ struct SearchHome: View {
     // MARK: Quick search
 
     @ViewBuilder private var quickResults: some View {
-        let found = ShowList.filter(ShowList.pastOrder(store.shows), ShowList.Filter(text: query))
+        let found = ShowList.search(ShowList.pastOrder(store.shows), text: query)
         Section {
             if !store.showsLoaded {
                 ProgressView("Loading your shows").frame(maxWidth: .infinity)
