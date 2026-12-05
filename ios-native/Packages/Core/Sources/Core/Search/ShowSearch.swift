@@ -431,10 +431,12 @@ public struct RecentSearch: Codable, Hashable, Sendable, Identifiable {
     public var id: String { "\(at)|\(summary)" }
 }
 
-/// Saved and recent searches, per person, on this device (lib/savedSearches.js
-/// keeps them in localStorage: conveniences, not data that syncs).
+/// Recent searches, per person, on this device (`pushSearchHistory` keeps
+/// them in localStorage on the web: what was run here, not data that
+/// syncs). Saved searches moved to Firestore in native 4.0.63
+/// (`SavedSearchesStore`); the list this device kept before is read once,
+/// copied across, and removed (`legacySaved`, `clearLegacySaved`).
 public struct SavedSearches {
-    public static let maxSaved = 20
     public static let maxRecent = 8
 
     let defaults: UserDefaults
@@ -457,26 +459,14 @@ public struct SavedSearches {
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
     }
 
-    public var saved: [SavedSearch] { read(savedKey) }
+    /// The saved searches this device kept before 4.0.63; nil once copied.
+    public var legacySaved: [SavedSearch]? {
+        defaults.data(forKey: savedKey) == nil ? nil : read(savedKey)
+    }
+
+    public func clearLegacySaved() { defaults.removeObject(forKey: savedKey) }
+
     public var recent: [RecentSearch] { read(historyKey) }
-
-    /// Saves (or replaces) a search by name, newest first, 20 at most.
-    @discardableResult
-    public func save(name: String, filters: ShowSearchFilters, now: Date = Date()) -> [SavedSearch] {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return saved }
-        let next = Array(([SavedSearch(name: name, filters: filters, savedAt: now.timeIntervalSince1970 * 1000)]
-                          + saved.filter { $0.name != name }).prefix(Self.maxSaved))
-        write(next, savedKey)
-        return next
-    }
-
-    @discardableResult
-    public func delete(name: String) -> [SavedSearch] {
-        let next = saved.filter { $0.name != name }
-        write(next, savedKey)
-        return next
-    }
 
     /// Records a search run, newest first, 8 at most; the same summary
     /// moves to the top rather than repeating.

@@ -4,6 +4,34 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.50] — 2026-12-05
+
+Ships in **iOS 3.13.66** (Capacitor, `MARKETING_VERSION` 3.13.65 → 3.13.66)
+and **native 4.0.63**.
+
+**Saved searches follow your account.** Saved Advanced searches used to live
+in each browser's localStorage and, on the native app, in each phone's
+UserDefaults, so a search saved on the website wasn't in the app. They're now
+in Firestore, shared by the website, the Capacitor app and the native app.
+
+- New `users/{uid}/savedSearches/{id}`: `{ name, filters, savedAt }`, one
+  document per name (the id is the name's UTF-8 bytes in hex, so the same name
+  replaces, as before), 20 at most. `lib/savedSearchDoc.js` (CommonJS) is the
+  one definition of the id, the cleaned shape and the order;
+  `fixtures/saved-searches/docs.json` pins it for both apps
+  (`lib/__tests__/savedSearchDocFixtures.test.js`, native `SavedSearchDocTests`).
+- Rules: owner-only, guests included (their own data, nobody else sees it),
+  and the document must be the Advanced search's filters and nothing else.
+  `tests/rules/savedSearches.rules.test.js` joins `npm run test:rules`.
+- Web: `lib/savedSearches.js` reads and writes Firestore; `hooks/useSavedSearches.js`
+  keeps a live list for Advanced search and the Shows page's saved-search
+  toggles. Each browser copies its old localStorage list across once (searches
+  the account doesn't already have by name, each with its own date), then
+  removes it. Names are capped at 80 characters.
+- Native: `SavedSearchesStore` does the same, copying the phone's old list once.
+- Recent searches stay on each device.
+- Account deletion removes `savedSearches` with the rest of `users/{uid}`.
+
 ## [5.60.49] — 2026-12-05
 
 Ships in **iOS 3.13.65** (Capacitor, `MARKETING_VERSION` 3.13.64 → 3.13.65)

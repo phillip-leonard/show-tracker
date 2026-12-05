@@ -14,8 +14,8 @@ import SwiftUI
 struct SearchHome: View {
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
+    @Environment(SavedSearchesStore.self) private var savedSearches
     @State private var query = ""
-    @State private var saved: [SavedSearch] = []
     @State private var recent: [RecentSearch] = []
     @State private var browsingTours = false
 
@@ -37,11 +37,13 @@ struct SearchHome: View {
         .onAppear(perform: reload)
     }
 
+    /// Saved searches come from Firestore (`SavedSearchesStore`), shared
+    /// with the web; recent ones are this device's.
+    private var saved: [SavedSearch] { savedSearches.saved }
+
     private func reload() {
-        guard let uid else { saved = []; recent = []; return }
-        let store = SavedSearches(uid: uid)
-        saved = store.saved
-        recent = store.recent
+        guard let uid else { recent = []; return }
+        recent = SavedSearches(uid: uid).recent
     }
 
     // MARK: Home
@@ -76,11 +78,7 @@ struct SearchHome: View {
                     }
                 }
                 .onDelete { offsets in
-                    guard let uid else { return }
-                    let store = SavedSearches(uid: uid)
-                    let names = offsets.map { saved[$0].name }
-                    for name in names { store.delete(name: name) }
-                    saved = store.saved
+                    for name in offsets.map({ saved[$0].name }) { savedSearches.delete(name: name) }
                 }
             } header: {
                 Text("Saved searches")
@@ -183,13 +181,13 @@ struct AdvancedSearchScreen: View {
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
     @Environment(FriendsStore.self) private var friendsStore
+    @Environment(SavedSearchesStore.self) private var savedSearches
     @State private var filters: ShowSearchFilters
     @State private var sort = ShowSearch.Sort.newest
     @State private var editing = false
     @State private var naming = false
     @State private var saveName = ""
     @State private var notice: String?
-    @State private var saved: [SavedSearch] = []
     @State private var recent: [RecentSearch] = []
 
     init(initial: ShowSearchFilters) {
@@ -284,9 +282,12 @@ struct AdvancedSearchScreen: View {
                 .disabled(saveName.trimmingCharacters(in: .whitespaces).isEmpty)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Saved searches are kept on this iPhone.")
+            Text(session.user?.isAnonymous == true
+                 ? "Saved searches are kept with your guest account. A name you've used before replaces that search."
+                 : "Saved searches are kept with your account, on the website too. A name you've used before replaces that search.")
         }
         .notice($notice)
+        .onChange(of: savedSearches.problem) { _, problem in if let problem { notice = problem } }
         .onAppear(perform: reloadSearches)
         // A search you looked at goes into Recent searches when you leave it.
         .onDisappear { record(tours: tours, festivals: festivals) }
@@ -411,11 +412,11 @@ struct AdvancedSearchScreen: View {
         }
     }
 
+    private var saved: [SavedSearch] { savedSearches.saved }
+
     private func reloadSearches() {
-        guard let uid else { saved = []; recent = []; return }
-        let store = SavedSearches(uid: uid)
-        saved = store.saved
-        recent = store.recent
+        guard let uid else { recent = []; return }
+        recent = SavedSearches(uid: uid).recent
     }
 
     // MARK: Results
@@ -441,11 +442,11 @@ struct AdvancedSearchScreen: View {
     }
 
     private func save() {
-        guard let uid else { return }
-        let name = saveName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        saved = SavedSearches(uid: uid).save(name: name, filters: filters)
-        notice = "Saved “\(name)”."
+        guard let name = SavedSearchDoc.cleanName(saveName) else {
+            notice = "Give the search a name of up to \(SavedSearchDoc.maxName) characters."
+            return
+        }
+        if savedSearches.save(name: name, filters: filters) { notice = "Saved “\(name)”." }
     }
 }
 

@@ -118,6 +118,42 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Saved Advanced searches (5.60.50), shared by the web and the native
+    // app: { name, filters, savedAt }, one document per name
+    // (lib/savedSearchDoc.js). Owner-only, guests included: it's their own
+    // data and nobody else sees it. The shape is checked so the document
+    // stays something both apps can read; the apps keep names to 80
+    // characters and the list to 20, and the caps here are only slack for
+    // abuse. Removed with the users/{uid} subtree on account deletion.
+    // tests/rules/savedSearches.rules.test.js.
+    function validSavedSearch() {
+      let d = request.resource.data;
+      let f = d.filters;
+      return d.keys().hasOnly(['name', 'filters', 'savedAt'])
+        && d.keys().hasAll(['name', 'filters', 'savedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 320
+        && d.savedAt is number
+        && f is map
+        && f.keys().hasOnly(['artist', 'venue', 'city', 'country', 'dateFrom', 'dateTo',
+                             'tourKey', 'festivalKey', 'minRating', 'notes', 'friendUid', 'song'])
+        && savedFilterText(f, 'artist') && savedFilterText(f, 'venue')
+        && savedFilterText(f, 'city') && savedFilterText(f, 'country')
+        && savedFilterText(f, 'dateFrom') && savedFilterText(f, 'dateTo')
+        && savedFilterText(f, 'tourKey') && savedFilterText(f, 'festivalKey')
+        && savedFilterText(f, 'notes') && savedFilterText(f, 'friendUid')
+        && savedFilterText(f, 'song')
+        && (!('minRating' in f) || (f.minRating is int && f.minRating >= 0 && f.minRating <= 10));
+    }
+
+    function savedFilterText(f, key) {
+      return !(key in f) || (f[key] is string && f[key].size() <= 1000);
+    }
+
+    match /users/{userId}/savedSearches/{searchId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId && validSavedSearch();
+    }
+
     // User friends list.
     //
     // Until 5.59.7 either party could write an edge, so anyone could add

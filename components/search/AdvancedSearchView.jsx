@@ -12,7 +12,9 @@ import { Search, X, Bookmark, Clock, ChevronDown } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import useRunIndex, { useTourIndex } from '@/hooks/useRunIndex';
 import { EMPTY_FILTERS, filterShows, hasActiveFilters, sortResults, searchOptions } from '@/lib/advancedSearch';
-import { getSavedSearches, addSavedSearch, deleteSavedSearch, getSearchHistory, pushSearchHistory } from '@/lib/savedSearches';
+import { getSearchHistory, pushSearchHistory } from '@/lib/savedSearches';
+import useSavedSearches from '@/hooks/useSavedSearches';
+import { MAX_NAME } from '@/lib/savedSearchDoc';
 import { Card, Button, Input, Select, PageHeader, EmptyState } from '@/components/ui';
 import ShowCard from '@/components/shows/ShowCard';
 import { showHref } from '@/lib/showRouting';
@@ -72,12 +74,11 @@ export default function AdvancedSearchView() {
   const [sortBy, setSortBy] = useState('date-desc');
   const [saveName, setSaveName] = useState('');
   const [showSaveInput, setShowSaveInput] = useState(false);
-  const [savedSearches, setSavedSearches] = useState([]);
+  const { savedSearches, saveSearch, deleteSearch } = useSavedSearches();
   const [history, setHistory] = useState([]);
 
   useEffect(() => {
     if (!user) return;
-    setSavedSearches(getSavedSearches(user.uid));
     setHistory(getSearchHistory(user.uid));
   }, [user]);
 
@@ -142,14 +143,16 @@ export default function AdvancedSearchView() {
 
   const handleSave = () => {
     if (!user || !saveName.trim()) return;
-    setSavedSearches(addSavedSearch(user.uid, { name: saveName.trim(), filters }));
+    // The list updates from Firestore's listener as soon as the write is
+    // made locally; a refused write shows a toast.
+    saveSearch(saveName, filters);
     setSaveName('');
     setShowSaveInput(false);
   };
 
   const handleDeleteSaved = (name) => {
     if (!user) return;
-    setSavedSearches(deleteSavedSearch(user.uid, name));
+    deleteSearch(name);
   };
 
   const goToShow = (show) => {
@@ -278,6 +281,7 @@ export default function AdvancedSearchView() {
                 placeholder="Name this search"
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
+                maxLength={MAX_NAME}
                 className="!py-1.5"
               />
               <Button size="sm" onClick={handleSave} disabled={!saveName.trim()}>Save</Button>

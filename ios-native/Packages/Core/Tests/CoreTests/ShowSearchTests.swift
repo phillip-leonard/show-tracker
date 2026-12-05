@@ -113,28 +113,31 @@ struct ShowSearchTests {
                 == "Phish · @ MSG · 2024-01-01 → … · tour: Summer Tour · 8★+ · notes: \"rain\" · with Sam · song: \"Tweezer\"")
     }
 
-    @Test func savedAndRecentSearchesStayPerPersonAndCapped() throws {
+    @Test func recentSearchesStayPerPersonAndCapped() throws {
         let defaults = try #require(UserDefaults(suiteName: "ShowSearchTests-\(UUID().uuidString)"))
         let mine = SavedSearches(uid: "u1", defaults: defaults)
         var f = ShowSearchFilters()
         f.artist = "Phish"
-        mine.save(name: " Phish nights ", filters: f, now: Date(timeIntervalSince1970: 1))
-        mine.save(name: "Goose", filters: ShowSearchFilters(), now: Date(timeIntervalSince1970: 2))
-        mine.save(name: "Phish nights", filters: f, now: Date(timeIntervalSince1970: 3))
-        #expect(mine.saved.map(\.name) == ["Phish nights", "Goose"], "the same name replaces and moves to the top")
-        #expect(mine.saved.first?.filters.artist == "Phish")
-        #expect(SavedSearches(uid: "u2", defaults: defaults).saved.isEmpty)
-        #expect(mine.delete(name: "Goose").map(\.name) == ["Phish nights"])
-        for i in 0..<25 { mine.save(name: "s\(i)", filters: f) }
-        #expect(mine.saved.count == SavedSearches.maxSaved)
-
         for i in 0..<10 { mine.push(summary: "q\(i)", filters: f) }
         mine.push(summary: "q3", filters: f)
         #expect(mine.recent.count == SavedSearches.maxRecent)
         #expect(mine.recent.first?.summary == "q3")
         #expect(mine.recent.filter { $0.summary == "q3" }.count == 1)
+        #expect(SavedSearches(uid: "u2", defaults: defaults).recent.isEmpty)
         mine.clearRecent()
         #expect(mine.recent.isEmpty)
+    }
+
+    @Test func theListThisDeviceKeptBeforeFirestoreReadsOnceThenGoes() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ShowSearchTests-\(UUID().uuidString)"))
+        let mine = SavedSearches(uid: "u1", defaults: defaults)
+        #expect(mine.legacySaved == nil, "nothing to copy")
+        let json = #"[{"name":"Phish nights","filters":{"artist":"Phish"},"savedAt":3000},{"name":"Goose","filters":{},"savedAt":2000}]"#
+        defaults.set(Data(json.utf8), forKey: "advSearch:u1:saved")
+        #expect(mine.legacySaved?.map(\.name) == ["Phish nights", "Goose"])
+        #expect(SavedSearches(uid: "u2", defaults: defaults).legacySaved == nil)
+        mine.clearLegacySaved()
+        #expect(mine.legacySaved == nil)
     }
 
     @Test func aSavedSearchFromTheWebsShapeReads() throws {

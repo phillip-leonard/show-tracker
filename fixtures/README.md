@@ -191,6 +191,20 @@ range compares the stored string; newest first puts an unreadable date first;
 suggestions sort by code unit. Run by `lib/__tests__/advancedSearchFixtures.test.js`
 (`UPDATE_FIXTURES=1` to regenerate) and the native `ShowSearchFixtureTests`.
 
+## `saved-searches/` (5.60.50, native 4.0.63)
+
+`saved-searches/docs.json` pins `lib/savedSearchDoc.js`, the saved Advanced
+search documents both apps write to `users/{uid}/savedSearches/`: `ids`
+(the document id for a name: "s_" + the name's UTF-8 bytes in hex, so a
+precomposed and a decomposed "ó" are two names), `docs` (`savedSearchDoc`:
+the trimmed name, refused when empty or over 80 characters; the twelve
+filters with non-text fields as "any" and `minRating` a whole number from 0
+to 10; `null` when refused), and `order` (`sortSaved`, newest first then by
+name as JavaScript compares strings, and `overflowIds`, past the newest 20).
+Run by `lib/__tests__/savedSearchDocFixtures.test.js` (`UPDATE_FIXTURES=1` to
+regenerate), the native `SavedSearchDocTests`, and the rules test, which
+writes every document here.
+
 ## `festivals/` (5.60.36, Stage 5)
 
 `festivals/dates.json`: `limits` (name length, year range, from

@@ -33,7 +33,7 @@ import UpcomingShowsSection from '@/components/upcoming/UpcomingShowsSection';
 import UpcomingShowForm from '@/components/upcoming/UpcomingShowForm';
 import UpcomingShowDetailView from '@/components/upcoming/UpcomingShowDetailView';
 import { showHref } from '@/lib/showRouting';
-import { getSavedSearches } from '@/lib/savedSearches';
+import useSavedSearches from '@/hooks/useSavedSearches';
 import { filterShows } from '@/lib/advancedSearch';
 import {
   Search, Camera, Upload,
@@ -94,15 +94,10 @@ export default function ShowsPage() {
   const [showToDelete, setShowToDelete] = useState(null);
   const [showsTab, setShowsTab] = useState('timeline'); // 'timeline' | 'artist'
 
-  // Saved searches from Advanced Search (lib/savedSearches.js), surfaced
+  // Saved searches from Advanced Search (hooks/useSavedSearches.js), surfaced
   // here as quick-filter toggles next to Sort — see toggleSavedSearch below.
-  const [savedSearches, setSavedSearches] = useState([]);
+  const { savedSearches } = useSavedSearches();
   const [activeSavedSearch, setActiveSavedSearch] = useState(null); // { name, filters } | null
-
-  useEffect(() => {
-    if (!user) return;
-    setSavedSearches(getSavedSearches(user.uid));
-  }, [user]);
 
   const upcomingDetail = useMemo(() =>
     upcomingParam ? (upcomingShows || []).find(u => u.id === upcomingParam) || null : null,
