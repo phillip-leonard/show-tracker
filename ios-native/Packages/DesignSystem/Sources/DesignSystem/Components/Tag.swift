@@ -17,13 +17,13 @@ public struct Tag: View {
     public let text: String
     public let style: Style
 
-    public init(_ text: String, style: Style) {
+    nonisolated public init(_ text: String, style: Style) {
         self.text = text
         self.style = style
     }
 
     /// "N <noun>" for a count above zero, or nil: callers drop a nil tag.
-    public static func counted(_ count: Int?, one: String, many: String, style: Style, prefix: String = "") -> Tag? {
+    nonisolated public static func counted(_ count: Int?, one: String, many: String, style: Style, prefix: String = "") -> Tag? {
         guard let count, count > 0 else { return nil }
         return Tag("\(prefix)\(count) \(count == 1 ? one : many)", style: style)
     }

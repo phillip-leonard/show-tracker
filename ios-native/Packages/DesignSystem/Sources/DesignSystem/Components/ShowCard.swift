@@ -23,10 +23,15 @@ public struct ShowCard: View {
         public var friends: Int?
         /// "9.5", shown in mono at the top right.
         public var rating: String?
+        /// A quiet line under the place: "Bonnaroo · No setlist yet".
+        public var caption: String?
+        /// Something waiting on you, in orange: "Proposal waiting".
+        public var flag: String?
 
         public init(band: String, date: String, spokenDate: String, venue: String, city: String? = nil,
                     sets: [SetlistSummary.Set] = [], songCount: Int? = nil, newForYou: Int? = nil,
-                    bustouts: Int? = nil, friends: Int? = nil, rating: String? = nil) {
+                    bustouts: Int? = nil, friends: Int? = nil, rating: String? = nil,
+                    caption: String? = nil, flag: String? = nil) {
             self.band = band
             self.date = date
             self.spokenDate = spokenDate
@@ -38,6 +43,8 @@ public struct ShowCard: View {
             self.bustouts = bustouts
             self.friends = friends
             self.rating = rating
+            self.caption = caption
+            self.flag = flag
         }
 
         var place: String {
@@ -61,6 +68,8 @@ public struct ShowCard: View {
             if let newForYou, newForYou > 0 { parts.append("\(newForYou) new for you") }
             if let friends, friends > 0 { parts.append(friends == 1 ? "1 friend" : "\(friends) friends") }
             if let rating { parts.append("rated \(rating)") }
+            if let caption, !caption.isEmpty { parts.append(caption) }
+            if let flag, !flag.isEmpty { parts.append(flag) }
             return parts.joined(separator: ", ")
         }
     }
@@ -84,6 +93,24 @@ public struct ShowCard: View {
                     .font(.jakarta(size: 13, relativeTo: .footnote))
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+            }
+            if model.caption?.isEmpty == false || model.flag?.isEmpty == false {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x2))
+                layout {
+                    if let flag = model.flag, !flag.isEmpty {
+                        Text(flag)
+                            .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
+                            .foregroundStyle(Color.attention)
+                    }
+                    if let caption = model.caption, !caption.isEmpty {
+                        Text(caption)
+                            .font(.jakarta(size: 12, relativeTo: .caption))
+                            .foregroundStyle(Color.textMuted)
+                    }
+                }
             }
             if !model.sets.isEmpty {
                 SetlistSummary(sets: model.sets, lineLimit: setLineLimit)
@@ -147,7 +174,11 @@ extension ShowCard.Model {
         VStack(spacing: Space.x3) {
             ShowCard(.preview)
             ShowCard(.previewBare)
-            ShowCard(.init(band: "Phish", date: "2026-07-04", spokenDate: "July 4 2026", venue: "Alpine Valley", rating: "9.5"))
+            ShowCard(.init(band: "Phish", date: "2026-07-04", spokenDate: "July 4 2026", venue: "Alpine Valley", rating: "9/10",
+                           caption: "No setlist yet"))
+            ShowCard(.init(band: "Khruangbin", date: "2026-06-14", spokenDate: "June 14 2026", venue: "What Stage",
+                           sets: [.init(label: "", songs: [.init("Maria También"), .init("August 10"), .init("Time (You and I)")])],
+                           songCount: 3, caption: "Bonnaroo", flag: "Proposal waiting"))
         }
         .padding()
     }

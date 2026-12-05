@@ -633,10 +633,36 @@ struct MyShowsList: View {
     @Environment(ShowsStore.self) private var store
     let filter: ShowsFilter
 
+    /// Your shows of a band, at a venue or with a song, arriving from Stats,
+    /// Year in Review, a band or venue page, or a web link (`/shows/?artist=`):
+    /// matched by the same keys Stats counts with, so the numbers agree. The
+    /// way back is the navigation bar's.
     var body: some View {
         let shows = filter.shows(in: store.shows)
         let today = ShowDate.today()
+        let newForYou = store.newForYou
         List {
+            Section {
+                VStack(alignment: .leading, spacing: Space.x1) {
+                    Text(filter.heading)
+                        .font(.jakarta(size: 22, weight: .bold, relativeTo: .title2))
+                        .foregroundStyle(Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    if let artist = filter.artist, !artist.isEmpty {
+                        Text(artist)
+                            .font(.jakarta(size: 14, relativeTo: .subheadline))
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                    if !shows.isEmpty {
+                        Text(shows.count == 1 ? "1 show" : "\(shows.count) shows")
+                            .font(.mono(.footnote, weight: .medium))
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                }
+                .padding(.vertical, Space.x1)
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
             if filter.kind == .band, !filter.title.isEmpty {
                 // The band's page (Stage 4, 4-5): the web's "Band stats" link.
                 Section {
@@ -650,14 +676,9 @@ struct MyShowsList: View {
             }
             Section {
                 ForEach(shows) { show in
-                    NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
+                    ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
                 }
-            } header: {
-                if let artist = filter.artist, !artist.isEmpty { Text(artist) }
-            } footer: {
-                Text(shows.count == 1 ? "1 show" : "\(shows.count) shows")
             }
-            .brandRow()
         }
         .overlay {
             if shows.isEmpty {

@@ -122,6 +122,11 @@ public extension DeepLink {
             if let id = value("show") { return .open(.shows, .show(id: id)) }
             if let heard = value("heard") { return .open(.shows, .heardSave(heard)) }
             if let id = value("upcoming") { return .open(.shows, .upcomingShow(id: id)) }
+            // Arriving filtered (Top Artists, Top Venues, a tour stop): your
+            // shows of that band or at that venue, by the same keys as Stats.
+            let year = value("year").flatMap { Int($0) }
+            if let artist = value("artist") { return .open(.shows, .myShows(ShowsFilter(kind: .band, title: artist, year: year))) }
+            if let venue = value("venue") { return .open(.shows, .myShows(ShowsFilter(kind: .venue, title: venue, year: year, anyCity: true))) }
             if value("venueKey") == nil { return .open(.shows, nil) } // ?venueKey= is web-only for now
         case "/bands":
             if let band = value("band") {
@@ -239,7 +244,13 @@ public extension AppRoute {
             path = "/year-in-review"
             if !user.isEmpty { params.set("user", user) }
             params.set("year", year)
-        case .myShows: path = "/stats"
+        case .myShows(let filter):
+            switch filter.kind {
+            case .band: path = "/shows"; params.set("artist", filter.title)
+            case .venue: path = "/shows"; params.set("venue", filter.title)
+            case .song: path = "/stats"
+            }
+            if filter.kind != .song, let year = filter.year { params.set("year", String(year)) }
         case .notifications: path = "/notifications"
         case .activity: path = "/activity"
         case .myPoster(let artist): path = "/my-poster"; params.set("artist", artist)

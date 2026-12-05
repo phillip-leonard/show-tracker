@@ -81,28 +81,7 @@ public enum ShowList {
         return order.map { UpcomingYearSection(year: $0, shows: groups[$0] ?? []) }
     }
 
-    // MARK: Search and filters
-
-    /// What narrows the Past list. Empty means everything.
-    public struct Filter: Equatable, Hashable, Sendable {
-        /// Matches band, venue, city or a song title.
-        public var text: String
-        public var year: String?
-        public var band: String?
-        public var venue: String?
-
-        public init(text: String = "", year: String? = nil, band: String? = nil, venue: String? = nil) {
-            self.text = text
-            self.year = year
-            self.band = band
-            self.venue = venue
-        }
-
-        public var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        public var isEmpty: Bool { trimmedText.isEmpty && year == nil && band == nil && venue == nil }
-        /// The menu filters (year, band, venue) that are set.
-        public var activeCount: Int { [year, band, venue].compactMap { $0 }.count }
-    }
+    // MARK: Search (the Search tab)
 
     /// Case- and accent-insensitive "contains", as a person searching expects.
     static func contains(_ haystack: String?, _ needle: String) -> Bool {
@@ -110,19 +89,68 @@ public enum ShowList {
         return haystack.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
     }
 
-    static func same(_ a: String, _ b: String) -> Bool {
-        a.trimmingCharacters(in: .whitespaces).compare(b.trimmingCharacters(in: .whitespaces),
-                                                       options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    /// The Search tab's "Your shows": band, venue, city or a song title,
+    /// trimmed, accent-insensitive. The Shows tab's own text filter is
+    /// narrower (`Filter`, the web's `applyShowFilters`).
+    public static func searchMatches(_ show: Show, text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return true }
+        return contains(show.artist, t) || contains(show.venue, t) || contains(show.city, t)
+            || show.setlist.contains { contains($0.name, t) }
     }
 
+    public static func search(_ shows: [Show], text: String) -> [Show] {
+        shows.filter { searchMatches($0, text: text) }
+    }
+
+    // MARK: The Shows tab's filters (lib/showFilters.js)
+
+    /// What narrows the Past list, as the web's My Shows has it: a text
+    /// match on band or venue, a year, or one day. A year and a day exclude
+    /// each other (picking one clears the other, `page.jsx`). Empty means
+    /// everything.
+    public struct Filter: Equatable, Hashable, Sendable {
+        /// Band or venue contains it, case-insensitive, as typed (not trimmed).
+        public var text: String
+        /// "2026".
+        public var year: String?
+        /// "2026-11-22".
+        public var date: String?
+
+        public init(text: String = "", year: String? = nil, date: String? = nil) {
+            self.text = text
+            self.year = year
+            self.date = date
+        }
+
+        /// `countActiveShowFilters`: text, year and day, each counted once.
+        public var activeCount: Int { (text.isEmpty ? 0 : 1) + (year == nil ? 0 : 1) + (date == nil ? 0 : 1) }
+        public var isEmpty: Bool { activeCount == 0 }
+
+        /// Picking a year clears the day.
+        public mutating func setYear(_ value: String?) {
+            year = value
+            if value != nil { date = nil }
+        }
+
+        /// Picking a day clears the year.
+        public mutating func setDate(_ value: String?) {
+            date = value
+            if value != nil { year = nil }
+        }
+    }
+
+    /// `applyShowFilters` for one show. The day is compared as an ISO day,
+    /// so a legacy `DD-MM-YYYY` date matches too (the web compares the raw
+    /// string).
     public static func matches(_ show: Show, _ filter: Filter) -> Bool {
+        if !filter.text.isEmpty {
+            let term = filter.text.lowercased()
+            guard show.artist.lowercased().contains(term) || show.venue.lowercased().contains(term) else { return false }
+        }
         if let year = filter.year, ShowDate.year(show.date) != year { return false }
-        if let band = filter.band, !same(show.artist, band) { return false }
-        if let venue = filter.venue, !same(show.venue, venue) { return false }
-        let text = filter.trimmedText
-        if text.isEmpty { return true }
-        return contains(show.artist, text) || contains(show.venue, text) || contains(show.city, text)
-            || show.setlist.contains { contains($0.name, text) }
+        if let date = filter.date, show.isoDate != ShowDate.isoDay(date) { return false }
+        return true
     }
 
     public static func filter(_ shows: [Show], _ filter: Filter) -> [Show] {
@@ -140,41 +168,130 @@ public enum ShowList {
         shows.filter { matches($0, text: text) }
     }
 
-    // MARK: Filter options
-
     /// Years with shows, newest first (lib/showFilters.js availableYearsFor).
     public static func years(_ shows: [Show]) -> [String] {
         Set(shows.map { ShowDate.year($0.date) }.filter { !$0.isEmpty }).sorted(by: >)
     }
 
-    /// A name and how many shows have it.
-    public struct Option: Identifiable, Hashable, Sendable {
-        public let name: String
-        public let count: Int
-        public var id: String { name }
+    // MARK: Sort
+
+    /// The Shows tab's order. Newest is the web's default (`date`); Oldest
+    /// is the way back the web lacks; Artist and Rating are the web's.
+    public enum Sort: String, CaseIterable, Identifiable, Sendable {
+        case newest, oldest, artist, rating
+        public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .newest: "Newest"
+            case .oldest: "Oldest"
+            case .artist: "Artist"
+            case .rating: "Rating"
+            }
+        }
+
+        /// Newest and Oldest read as years; Artist and Rating as one list.
+        public var isByDate: Bool { self == .newest || self == .oldest }
     }
 
-    /// Bands, most shows first, then by name. Spellings that differ only by
-    /// case or accents are one band, shown as first seen in the list.
-    public static func bands(_ shows: [Show]) -> [Option] { options(pastOrder(shows).map(\.artist)) }
-
-    /// Venues by name, most shows first.
-    public static func venues(_ shows: [Show]) -> [Option] { options(pastOrder(shows).map(\.venue)) }
-
-    static func options(_ names: [String]) -> [Option] {
-        var display: [String: String] = [:]
-        var counts: [String: Int] = [:]
-        var order: [String] = []
-        for raw in names {
-            let name = raw.trimmingCharacters(in: .whitespaces)
-            guard !name.isEmpty else { continue }
-            let key = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            if display[key] == nil { display[key] = name; order.append(key) }
-            counts[key, default: 0] += 1
+    /// Oldest first; a date that can't be read sorts last; ties by id.
+    public static func oldestOrder(_ shows: [Show]) -> [Show] {
+        shows.sorted { a, b in
+            let da = a.isoDate, db = b.isoDate
+            if da != db {
+                if da.isEmpty { return false }
+                if db.isEmpty { return true }
+                return da < db
+            }
+            return a.id < b.id
         }
-        return order
-            .map { Option(name: display[$0] ?? $0, count: counts[$0] ?? 0) }
-            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    /// The shows in a sort's order. Artist is `localeCompare`; Rating puts
+    /// unrated last (the web's `rating || 0`). Their ties are newest first.
+    public static func sorted(_ shows: [Show], by sort: Sort) -> [Show] {
+        switch sort {
+        case .newest:
+            return pastOrder(shows)
+        case .oldest:
+            return oldestOrder(shows)
+        case .artist:
+            return stableSorted(pastOrder(shows)) { a, b in
+                let order = a.artist.localizedCompare(b.artist)
+                return order == .orderedSame ? nil : order == .orderedAscending
+            }
+        case .rating:
+            return stableSorted(pastOrder(shows)) { a, b in
+                let x = a.rating ?? 0, y = b.rating ?? 0
+                return x == y ? nil : x > y
+            }
+        }
+    }
+
+    /// A stable sort: `before` answers nil for a tie, which keeps the order given.
+    static func stableSorted<T>(_ items: [T], _ before: (T, T) -> Bool?) -> [T] {
+        items.enumerated()
+            .sorted { a, b in before(a.element, b.element) ?? (a.offset < b.offset) }
+            .map(\.element)
+    }
+
+    /// Year sections in a date sort's order: Newest has the newest year
+    /// first, Oldest the oldest. Shows whose date can't be read come last.
+    public static func byYear(_ shows: [Show], sort: Sort) -> [YearSection] {
+        var order: [String] = []
+        var groups: [String: [Show]] = [:]
+        for show in sorted(shows, by: sort == .oldest ? .oldest : .newest) {
+            let year = ShowDate.year(show.date)
+            if groups[year] == nil { order.append(year) }
+            groups[year, default: []].append(show)
+        }
+        return order.map { YearSection(year: $0, shows: groups[$0] ?? []) }
+    }
+
+    // MARK: By artist (the web's artistGroups)
+
+    /// A band and its shows, for the By artist view.
+    public struct ArtistGroup: Identifiable, Hashable, Sendable {
+        /// As logged: the web groups by the stored name.
+        public let artist: String
+        /// In the list's sort order.
+        public let shows: [Show]
+        /// The mean of the rated shows, or nil when none is rated.
+        public let averageRating: Double?
+        public var id: String { artist }
+
+        /// "8.4", as the web's `toFixed(1)`; nil when nothing is rated.
+        public var averageText: String? { averageRating.map { String(format: "%.1f", $0) } }
+    }
+
+    /// The sorted shows grouped by band. Artist sorts by name, Rating by
+    /// average (unrated as 0), the date sorts by most shows; ties keep the
+    /// order the bands first appear in.
+    public static func byArtist(_ shows: [Show], sort: Sort) -> [ArtistGroup] {
+        var order: [String] = []
+        var groups: [String: [Show]] = [:]
+        for show in sorted(shows, by: sort) {
+            if groups[show.artist] == nil { order.append(show.artist) }
+            groups[show.artist, default: []].append(show)
+        }
+        let built = order.map { artist -> ArtistGroup in
+            let list = groups[artist] ?? []
+            let rated = list.compactMap(\.rating)
+            let average = rated.isEmpty ? nil : Double(rated.reduce(0, +)) / Double(rated.count)
+            return ArtistGroup(artist: artist, shows: list, averageRating: average)
+        }
+        return stableSorted(built) { a, b in
+            switch sort {
+            case .artist:
+                let order = a.artist.localizedCompare(b.artist)
+                return order == .orderedSame ? nil : order == .orderedAscending
+            case .rating:
+                let x = a.averageRating ?? 0, y = b.averageRating ?? 0
+                return x == y ? nil : x > y
+            case .newest, .oldest:
+                return a.shows.count == b.shows.count ? nil : a.shows.count > b.shows.count
+            }
+        }
     }
 
     // MARK: Setlist status

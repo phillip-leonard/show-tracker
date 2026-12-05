@@ -83,10 +83,13 @@ public struct SetlistSummary: View {
         VStack(alignment: .leading, spacing: Space.x1) {
             ForEach(sets) { set in
                 HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
-                    Text(set.label.uppercased())
-                        .font(.monoLabel)
-                        .foregroundStyle(Color.brand)
-                        .frame(minWidth: labelWidth, alignment: .leading)
+                    // No label for a setlist the source didn't split into sets.
+                    if !set.label.isEmpty {
+                        Text(set.label.uppercased())
+                            .font(.monoLabel)
+                            .foregroundStyle(Color.brand)
+                            .frame(minWidth: labelWidth, alignment: .leading)
+                    }
                     Text(Self.line(for: set))
                         .font(.jakarta(size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Color.textPrimary)
@@ -96,7 +99,7 @@ public struct SetlistSummary: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(set.spokenLabel): \(set.spokenSongs)")
+                .accessibilityLabel(set.label.isEmpty ? set.spokenSongs : "\(set.spokenLabel): \(set.spokenSongs)")
             }
         }
     }

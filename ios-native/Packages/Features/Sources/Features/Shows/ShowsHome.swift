@@ -2,17 +2,25 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// The Shows tab (Stage 1, Part 2): Past | Upcoming, search, filters,
-/// counts, empty states, pull to refresh. Reads `ShowsStore`; writes
-/// nothing yet. Adding a show (+) arrives in Part 4.
+/// The Shows tab (Setlist-First, Part 3a): Past | Upcoming with counts,
+/// the web's filters (band or venue text, a year or one day) behind a
+/// Filter & sort sheet, tiles over every show, the Chase list, and the
+/// shows as cards by year, in one list, or by artist. Pull to refresh.
 struct ShowsHome: View {
     enum Segment: String, CaseIterable { case past = "Past", upcoming = "Upcoming" }
 
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
+    @Environment(AppRouter.self) private var router
     @State private var segment = Segment.past
-    @State private var query = ""
+    /// The Past list's filter; its text is the search field.
     @State private var filter = ShowList.Filter()
+    @State private var sort = ShowList.Sort.newest
+    @State private var viewMode = ShowsViewMode.timeline
+    @State private var upcomingQuery = ""
+    @State private var filtering = false
+    @State private var expandedArtists: Set<String> = []
+    @State private var chase: Chase?
     @State private var adding = false
     @State private var upgrading = false
     /// The list has come from the cache for a while: say it's offline.
@@ -23,6 +31,12 @@ struct ShowsHome: View {
     @State private var backfill: [Show] = []
     @State private var backfillChecked: Set<String> = []
     @State private var backfillReview: ArchiveBackfillSection.ReviewList?
+
+    struct Chase: Equatable {
+        let band: PublicBand
+        let songs: [ShowCardFacts.ChaseSong]
+        let songPages: Bool
+    }
 
     private var isGuest: Bool { session.user?.isAnonymous == true }
     private var today: String { ShowDate.today() }
@@ -35,11 +49,12 @@ struct ShowsHome: View {
             }
         }
         .navigationTitle("Shows")
-        .searchable(text: $query, prompt: segment == .past ? "Bands, venues, cities, songs" : "Bands, venues, cities")
+        .searchable(text: segment == .past ? $filter.text : $upcomingQuery,
+                    prompt: segment == .past ? "Band or venue" : "Bands, venues, cities")
         .refreshable { await store.refresh() }
         .toolbar {
             if segment == .past {
-                ToolbarItem(placement: .topBarLeading) { filterMenu }
+                ToolbarItem(placement: .topBarLeading) { filterButton }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { adding = true } label: { Label("Add a show", systemImage: "plus") }
@@ -50,6 +65,13 @@ struct ShowsHome: View {
         }
         .sheet(isPresented: $adding) { AddShowSheet() }
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
+        .sheet(isPresented: $filtering) {
+            ShowsFilterSheet(filter: $filter, sort: $sort, view: $viewMode,
+                             years: ShowList.years(store.shows),
+                             matching: ShowList.filter(store.shows, filter).count) {
+                router.paths[.shows, default: []].append(.advancedSearch)
+            }
+        }
         .task(id: store.fromCache) {
             // A launch's first snapshot is often the cache for a moment; only
             // a cache that lasts means the phone is offline.
@@ -60,11 +82,35 @@ struct ShowsHome: View {
         }
     }
 
+    // MARK: Toolbar
+
+    /// Filter & sort, with how many filters are on (the web's badge: text,
+    /// year and day).
+    private var filterButton: some View {
+        let count = filter.activeCount
+        return Button { filtering = true } label: {
+            Image(systemName: count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .overlay(alignment: .topTrailing) {
+                    if count > 0 {
+                        Text("\(count)")
+                            .font(.monoLabel)
+                            .foregroundStyle(Color.onAccent)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(Color.brand, in: Capsule())
+                            .offset(x: 8, y: -6)
+                    }
+                }
+        }
+        .disabled(store.shows.isEmpty)
+        .accessibilityLabel("Filter and sort")
+        .accessibilityValue(count == 0 ? "" : count == 1 ? "1 filter on" : "\(count) filters on")
+    }
+
     // MARK: Header
 
     /// The switch and active filters as the list's first row, so a pull to
-    /// refresh moves them with the list and the spinner shows above them
-    /// (they used to sit in a fixed inset the list slid under).
+    /// refresh moves them with the list and the spinner shows above them.
     private var headerSection: some View {
         Section { header }
             .listRowInsets(EdgeInsets())
@@ -84,88 +130,37 @@ struct ShowsHome: View {
     }
 
     private var header: some View {
-        VStack(spacing: Space.x2) {
+        VStack(alignment: .leading, spacing: Space.x2) {
             UpdateBanner()
             Picker("Shows", selection: $segment) {
-                // "Past · 214" | "Upcoming · 6" (the Stage 1 mockup), once loaded.
+                // "Past · 214" | "Upcoming · 6", once loaded.
                 Text(store.showsLoaded ? "Past · \(store.shows.count)" : "Past").tag(Segment.past)
                 Text(store.upcomingLoaded ? "Upcoming · \(store.upcoming.count)" : "Upcoming").tag(Segment.upcoming)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, Space.x4)
-            if segment == .past, filter.activeCount > 0 { activeFilters }
+            if segment == .past, !filter.isEmpty { activeFilters }
         }
         .padding(.vertical, Space.x2)
     }
 
-    /// The menu filters in force, each a tap to remove.
+    /// The filters in force, each a tap to remove.
     private var activeFilters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.x2) {
-                if let year = filter.year { chip(year) { filter.year = nil } }
-                if let band = filter.band { chip(band) { filter.band = nil } }
-                if let venue = filter.venue { chip(venue) { filter.venue = nil } }
+                if !filter.text.isEmpty { FilterChip("\u{201C}\(filter.text)\u{201D}") { filter.text = "" } }
+                if let year = filter.year { FilterChip(year) { filter.setYear(nil) } }
+                if let date = filter.date { FilterChip(ShowDateText.display(date)) { filter.setDate(nil) } }
             }
             .padding(.horizontal, Space.x4)
         }
     }
 
-    private func chip(_ title: String, remove: @escaping () -> Void) -> some View {
-        Button(action: remove) {
-            Label(title, systemImage: "xmark")
-                .labelStyle(TrailingIconLabelStyle())
-                .font(.jakarta(size: 14, weight: .medium, relativeTo: .subheadline))
-                .padding(.horizontal, Space.x3)
-                .frame(minHeight: 32)
-                .background(Color.brandSubtle, in: Capsule())
-                .foregroundStyle(Color.brand)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Remove filter \(title)")
-    }
-
-    private var filterMenu: some View {
-        Menu {
-            Picker("Year", selection: $filter.year) {
-                Text("Any year").tag(String?.none)
-                ForEach(ShowList.years(store.shows), id: \.self) { Text($0).tag(String?.some($0)) }
-            }
-            .pickerStyle(.menu)
-            Picker("Band", selection: $filter.band) {
-                Text("Any band").tag(String?.none)
-                ForEach(ShowList.bands(store.shows)) { Text("\($0.name) (\($0.count))").tag(String?.some($0.name)) }
-            }
-            .pickerStyle(.menu)
-            Picker("Venue", selection: $filter.venue) {
-                Text("Any venue").tag(String?.none)
-                ForEach(ShowList.venues(store.shows)) { Text("\($0.name) (\($0.count))").tag(String?.some($0.name)) }
-            }
-            .pickerStyle(.menu)
-            if filter.activeCount > 0 {
-                Button("Clear filters", role: .destructive) { clearFilters(keepText: true) }
-            }
-        } label: {
-            Label("Filter", systemImage: filter.activeCount > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-        }
-        .disabled(store.shows.isEmpty)
-    }
-
-    private func clearFilters(keepText: Bool = false) {
-        filter = ShowList.Filter()
-        if !keepText { query = "" }
-    }
-
     // MARK: Past
 
-    private var pastFilter: ShowList.Filter {
-        var f = filter
-        f.text = query
-        return f
-    }
-
     private var pastList: some View {
-        let filtered = ShowList.filter(store.shows, pastFilter)
-        let sections = ShowList.byYear(filtered)
+        let filtered = ShowList.filter(store.shows, filter)
+        let newForYou = store.newForYou
         return List {
             headerSection
             // "Keep your shows" for a guest with a show (6-11).
@@ -175,7 +170,7 @@ struct ShowsHome: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            if pastFilter.isEmpty, store.showsLoaded, let uid = session.user?.uid {
+            if filter.isEmpty, store.showsLoaded, let uid = session.user?.uid {
                 if !reliveDismissed, let relive = ReliveThisNight.show(for: uid, shows: store.shows, today: today) {
                     ReliveThisNightSection(show: relive, today: today) {
                         ReliveThisNight.dismiss()
@@ -195,17 +190,28 @@ struct ShowsHome: View {
             }
             if !store.shows.isEmpty {
                 Section {
-                    if pastFilter.isEmpty {
-                        ShowsSummary(showCount: store.shows.count, stats: store.stats)
-                    } else {
-                        Text("\(filtered.count) of \(store.shows.count) shows")
-                            .font(.jakarta(size: 14, relativeTo: .subheadline))
-                            .foregroundStyle(Color.textSecondary)
+                    VStack(alignment: .leading, spacing: Space.x2) {
+                        ShowsTiles(showCount: store.shows.count, stats: store.stats)
+                        if !filter.isEmpty {
+                            Text("\(filtered.count) of \(store.shows.count) shows")
+                                .font(.mono(.footnote, weight: .medium))
+                                .foregroundStyle(Color.textSecondary)
+                        }
                     }
                 } footer: {
                     statusNote
                 }
-                .brandRow()
+                .listRowInsets(EdgeInsets(top: 0, leading: Space.x4, bottom: 0, trailing: Space.x4))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+            if filter.isEmpty, viewMode == .timeline, let chase {
+                Section {
+                    ChaseStrip(band: chase.band, songs: chase.songs, songPages: chase.songPages)
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: Space.x4, bottom: 0, trailing: Space.x4))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
             if !store.waitingShows.isEmpty {
                 Section {
@@ -213,21 +219,15 @@ struct ShowsHome: View {
                         NavigationLink(value: AppRoute.show(id: entry.showId)) { WaitingShowRow(entry: entry) }
                     }
                 } header: {
-                    Text("Waiting to sync").textCase(nil)
+                    SectionHeader("Waiting to sync")
                 }
                 .brandRow()
             }
-            ForEach(sections) { section in
-                Section {
-                    ForEach(section.shows) { show in
-                        NavigationLink(value: AppRoute.show(id: show.id)) {
-                            ShowRow(show: show, today: today)
-                        }
-                    }
-                } header: {
-                    YearHeader(year: section.year, count: section.shows.count)
+            if !filtered.isEmpty {
+                switch viewMode {
+                case .timeline: timeline(filtered, newForYou: newForYou)
+                case .byArtist: byArtist(filtered, newForYou: newForYou)
                 }
-                .brandRow()
             }
         }
         // Again when the shows without a setlist change.
@@ -236,12 +236,81 @@ struct ShowsHome: View {
             backfillChecked = ArchiveBackfill.checked(uid: user.uid)
             backfill = await ArchiveBackfillSection.find(in: store, uid: user.uid)
         }
+        // The Chase list: again when your most-seen band, or your shows of it, change.
+        .task(id: chaseKey) { await loadChase() }
         .sheet(item: $backfillReview) { list in
             ArchiveBackfillSheet(shows: list.shows) { showId in
                 if let uid = session.user?.uid { ArchiveBackfill.remember(showId, uid: uid) }
                 backfillChecked.insert(showId)
             }
         }
+    }
+
+    /// Year sections for Newest and Oldest; one list for Artist and Rating.
+    @ViewBuilder
+    private func timeline(_ shows: [Show], newForYou: [String: Int]) -> some View {
+        if sort.isByDate {
+            ForEach(ShowList.byYear(shows, sort: sort)) { section in
+                Section {
+                    ForEach(section.shows) { show in
+                        ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                    }
+                } header: {
+                    YearHeader(year: section.year, count: section.shows.count)
+                }
+            }
+        } else {
+            Section {
+                ForEach(ShowList.sorted(shows, by: sort)) { show in
+                    ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                }
+            } header: {
+                SectionHeader(sort == .artist ? "By artist name" : "By rating",
+                              count: shows.count == 1 ? "1 show" : "\(shows.count) shows")
+            }
+        }
+    }
+
+    /// One row per band, opening to its shows as cards (SF04).
+    private func byArtist(_ shows: [Show], newForYou: [String: Int]) -> some View {
+        let groups = ShowList.byArtist(shows, sort: sort)
+        return Section {
+            ForEach(groups) { group in
+                let open = expandedArtists.contains(group.artist)
+                Button {
+                    withAnimation(.snappy) {
+                        if open { expandedArtists.remove(group.artist) } else { expandedArtists.insert(group.artist) }
+                    }
+                } label: {
+                    ArtistGroupHeader(group: group, expanded: open)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Color.surface)
+                .listRowSeparatorTint(Color.borderSubtle)
+                if open {
+                    ForEach(group.shows) { show in
+                        ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                    }
+                }
+            }
+        } header: {
+            SectionHeader("Artists", count: "\(groups.count)")
+        }
+    }
+
+    private var chaseKey: String {
+        guard let band = ShowCardFacts.chaseBand(store.shows) else { return "" }
+        let key = StatsKeys.bandKey(band.name)
+        return "\(band.slug)|\(store.shows.filter { StatsKeys.bandKey($0.artist) == key }.map(\.id).joined(separator: ","))"
+    }
+
+    private func loadChase() async {
+        guard let band = ShowCardFacts.chaseBand(store.shows) else { chase = nil; return }
+        guard await BandService.shared.isShowable(band, api: session.api),
+              let snapshot = try? await BandService.shared.band(band.slug, api: session.api) else { chase = nil; return }
+        let personal = BandPersonal(shows: store.shows, name: band.name, key: StatsKeys.bandKey(band.name))
+        let songs = ShowCardFacts.chaseList(snapshot, personal: personal)
+        chase = songs.isEmpty ? nil : Chase(band: band, songs: songs, songPages: snapshot.artist.songPages)
     }
 
     @ViewBuilder private var pastEmptyState: some View {
@@ -265,9 +334,9 @@ struct ShowsHome: View {
     /// Offline, or the last refresh didn't reach the server.
     @ViewBuilder private var statusNote: some View {
         if let problem = store.refreshProblem {
-            Text(problem)
+            Text(problem).foregroundStyle(Color.textMuted)
         } else if showOfflineNote {
-            Text("You're offline. Showing the shows saved on this device.")
+            Text("You're offline. Showing the shows saved on this device.").foregroundStyle(Color.textMuted)
         }
     }
 
@@ -304,12 +373,15 @@ struct ShowsHome: View {
     }
 
     private var noResults: some View {
-        ContentUnavailableView {
+        let others = filter.activeCount - (filter.text.isEmpty ? 0 : 1)
+        return ContentUnavailableView {
             Label("No shows match", systemImage: "magnifyingglass")
         } description: {
-            Text(query.isEmpty ? "Nothing matches these filters." : "Nothing matches \u{201C}\(query)\u{201D}\(filter.activeCount > 0 ? " with these filters" : "").")
+            Text(filter.text.isEmpty
+                 ? "Nothing matches these filters."
+                 : "No band or venue matches \u{201C}\(filter.text)\u{201D}\(others > 0 ? " with these filters" : "").")
         } actions: {
-            Button("Clear search and filters") { clearFilters() }
+            Button("Clear search and filters") { filter = ShowList.Filter() }
                 .buttonStyle(.borderless)
             addShowButton
         }
@@ -318,7 +390,7 @@ struct ShowsHome: View {
     // MARK: Upcoming
 
     private var upcomingList: some View {
-        let shown = ShowList.upcoming(store.upcoming, matching: query)
+        let shown = ShowList.upcoming(store.upcoming, matching: upcomingQuery)
         let sections = ShowList.upcomingByYear(shown)
         return List {
             headerSection
@@ -329,33 +401,33 @@ struct ShowsHome: View {
                     ContentUnavailableView {
                         Label("No upcoming shows match", systemImage: "magnifyingglass")
                     } description: {
-                        Text("Nothing matches \u{201C}\(query)\u{201D}.")
+                        Text("Nothing matches \u{201C}\(upcomingQuery)\u{201D}.")
                     } actions: {
-                        Button("Clear search") { query = "" }
+                        Button("Clear search") { upcomingQuery = "" }
                             .buttonStyle(.borderless)
                         addShowButton
                     }
                 }
             }
-            if !store.upcoming.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !store.upcoming.isEmpty, !upcomingQuery.trimmingCharacters(in: .whitespaces).isEmpty {
                 Section {
                     Text("\(shown.count) of \(store.upcoming.count) upcoming")
-                        .font(.jakarta(size: 14, relativeTo: .subheadline))
+                        .font(.mono(.footnote, weight: .medium))
                         .foregroundStyle(Color.textSecondary)
                 }
-                .brandRow()
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
             ForEach(sections) { section in
                 Section {
                     ForEach(section.shows) { show in
-                        NavigationLink(value: AppRoute.upcomingShow(id: show.id)) { UpcomingRow(show: show) }
+                        CardRow(route: .upcomingShow(id: show.id)) { UpcomingCard(show: show, today: today) }
                     }
                 } header: {
                     YearHeader(year: section.year, count: section.shows.count)
                 } footer: {
                     if section.id == sections.last?.id { statusNote }
                 }
-                .brandRow()
             }
         }
     }

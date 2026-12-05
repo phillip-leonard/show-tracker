@@ -70,45 +70,26 @@ import Testing
         #expect(sections.flatMap(\.shows).count == list.count)
     }
 
-    @Test func searchMatchesBandVenueCityAndSongs() throws {
+    @Test func searchTabMatchesBandVenueCityAndSongs() throws {
         let s = try Self.show("1", "Goose", "2024-05-01", venue: "Red Rocks", city: "Morrison, CO", songs: ["Arcadia", "Tumble"])
         for text in ["goose", "RED", "morrison", "tumb", "  arcadia "] {
-            #expect(ShowList.matches(s, .init(text: text)), "\(text)")
+            #expect(ShowList.searchMatches(s, text: text), "\(text)")
         }
-        #expect(!ShowList.matches(s, .init(text: "Phish")))
+        #expect(!ShowList.searchMatches(s, text: "Phish"))
         let accented = try Self.show("2", "Sigur Rós", "2024-05-01", venue: "Café du Nord")
-        #expect(ShowList.matches(accented, .init(text: "sigur ros")))
-        #expect(ShowList.matches(accented, .init(text: "cafe")))
+        #expect(ShowList.searchMatches(accented, text: "sigur ros"))
+        #expect(ShowList.searchMatches(accented, text: "cafe"))
     }
 
-    @Test func yearBandAndVenueFiltersCombine() throws {
+    @Test func yearOptionsNewestFirst() throws {
         let shows = try [
-            Self.show("1", "Goose", "2024-05-01", venue: "Red Rocks"),
-            Self.show("2", "Goose", "2026-05-01", venue: "Red Rocks"),
-            Self.show("3", "goose ", "2026-06-01", venue: "MSG"),
-            Self.show("4", "Phish", "2026-06-01", venue: "MSG"),
-        ]
-        #expect(ShowList.filter(shows, .init(year: "2026")).map(\.id) == ["2", "3", "4"])
-        #expect(ShowList.filter(shows, .init(band: "Goose")).map(\.id) == ["1", "2", "3"], "case and spacing don't split a band")
-        #expect(ShowList.filter(shows, .init(year: "2026", band: "Goose", venue: "msg")).map(\.id) == ["3"])
-        #expect(ShowList.filter(shows, .init()).count == 4)
-        #expect(ShowList.Filter(text: "  ").isEmpty)
-        #expect(ShowList.Filter(year: "2026", band: "Goose").activeCount == 2)
-    }
-
-    @Test func filterOptions() throws {
-        let shows = try [
-            Self.show("1", "Goose", "2024-05-01", venue: "Red Rocks"),
-            Self.show("2", "goose", "2026-05-01", venue: "MSG"),
-            Self.show("3", "Phish", "2026-06-01", venue: "MSG"),
-            Self.show("4", "Billy Strings", "2025-06-01", venue: "MSG"),
+            Self.show("1", "Goose", "2024-05-01"),
+            Self.show("2", "goose", "2026-05-01"),
+            Self.show("3", "Phish", "2026-06-01"),
+            Self.show("4", "Billy Strings", "2025-06-01"),
             Self.show("5", "", "bad", venue: ""),
         ]
         #expect(ShowList.years(shows) == ["2026", "2025", "2024"])
-        let bands = ShowList.bands(shows)
-        #expect(bands.map(\.name) == ["goose", "Billy Strings", "Phish"], "most shows first, then by name; the newest spelling")
-        #expect(bands.first?.count == 2)
-        #expect(ShowList.venues(shows).map(\.name) == ["MSG", "Red Rocks"])
     }
 
     @Test func setlistStatus() throws {
