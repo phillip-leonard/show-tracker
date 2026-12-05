@@ -110,7 +110,7 @@ struct StatsHome: View {
                                         .foregroundStyle(Color.textSecondary)
                                 }
                             } icon: {
-                                Image(systemName: "sparkles").foregroundStyle(Color.amber)
+                                Image(systemName: "sparkles").foregroundStyle(Color.brand)
                             }
                         }
                     }
@@ -133,7 +133,7 @@ struct StatsHome: View {
                                     .foregroundStyle(Color.textSecondary)
                             }
                         } icon: {
-                            Image(systemName: "sparkles").foregroundStyle(Color.amber)
+                            Image(systemName: "sparkles").foregroundStyle(Color.brand)
                         }
                     }
                 }
@@ -217,7 +217,7 @@ struct StatsHome: View {
                     Text("\(average)/10")
                         .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
                         .monospacedDigit()
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.brand)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Average show rating", systemImage: "star")
@@ -262,7 +262,7 @@ struct StatsHome: View {
             Section {
                 Notice(title: "Create an account to see your rank",
                        text: "Your stats stay as they are. An account also lets you add friends and scan tickets.",
-                       symbol: "trophy", tint: .amber,
+                       symbol: "trophy", tint: .brand,
                        action: ("Create your account", { upgrading = true }))
             }
             .brandRow()
@@ -274,7 +274,7 @@ struct StatsHome: View {
                     Text("#\(rank)")
                         .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
                         .monospacedDigit()
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.brand)
                 } label: {
                     Label("Rank by shows", systemImage: "trophy")
                         .font(.jakarta(size: 15, relativeTo: .body))
@@ -423,7 +423,7 @@ struct PeriodPicker: View {
 /// A fixed readout above the chart says "2024 · 12 shows" for the year
 /// under your finger, else the picked year, else the busiest; it never sits
 /// among the bars, where a taller neighbor hid it. A tap picks that year.
-/// The current year is amber, and the busiest year carries its count.
+/// The current year is mint, and the busiest year carries its count.
 struct ShowsByYearChart: View {
     let byYear: [String: Int]
     /// The year the picker shows, drawn at full strength while others fade.
@@ -478,7 +478,7 @@ struct ShowsByYearChart: View {
         return Chart(bars) { bar in
             BarMark(x: .value("Year", String(bar.year)), y: .value("Shows", bar.count),
                     width: bars.count < 6 ? .fixed(36) : .automatic)
-                .foregroundStyle(bar.year == currentYear ? Color.amber : Color.brand)
+                .foregroundStyle(bar.year == currentYear ? Color.brand : Color.brand)
                 .opacity(highlighted == nil || highlighted == bar.year ? 1 : 0.4)
                 .cornerRadius(3)
                 .annotation(position: .top, spacing: 3) {
@@ -499,7 +499,7 @@ struct ShowsByYearChart: View {
                     AxisValueLabel(collisionResolution: .disabled) {
                         Text(year)
                             .font(.jakarta(size: 11, weight: y == currentYear ? .bold : .regular, relativeTo: .caption2))
-                            .foregroundStyle(y == currentYear ? Color.amber : Color.textMuted)
+                            .foregroundStyle(y == currentYear ? Color.brand : Color.textMuted)
                             .fixedSize()
                     }
                 }
@@ -573,13 +573,14 @@ struct MonthHeatmap: View {
         }
     }
 
+    /// Mint by intensity; each level's text passes 4.5:1 on its fill.
     static func fill(_ level: Int) -> Color {
         switch level {
         case 0: Color.surfaceHover
         case 1: Color.brandSubtle
-        case 2: Color.brandLight
-        case 3: Color.brand
-        default: Color(red: 0x8A / 255, green: 0x6D / 255, blue: 0)
+        case 2: Color.brand.opacity(0.35)
+        case 3: Color.brand.opacity(0.75)
+        default: Color.brand
         }
     }
 
@@ -587,8 +588,8 @@ struct MonthHeatmap: View {
         switch level {
         case 0: Color.textMuted
         case 1: Color.brand
-        case 2, 3: Color.bgBase
-        default: Color(white: 0.96)
+        case 2: Color.textPrimary
+        default: Color.onAccent
         }
     }
 }

@@ -96,7 +96,7 @@ private struct ConfirmRow: View {
         VStack(alignment: .leading, spacing: Space.x2) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.brand(.base, weight: .medium))
-                if !detail.isEmpty { Text(detail).font(.brand(.sm)).foregroundStyle(.secondary) }
+                if !detail.isEmpty { Text(detail).font(.brand(.sm)).foregroundStyle(Color.textSecondary) }
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: Space.x2) {
@@ -132,19 +132,19 @@ struct TaggedWithCard: View {
             HStack {
                 Text(upcoming ? "Going with" : "Who was there")
                     .font(.brand(.sm, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                 Spacer()
                 Button(action: onTag) { Label("Tag friends", systemImage: "person.badge.plus") }
                     .font(.brand(.sm, weight: .semibold))
                     .frame(minHeight: TouchTarget.minimum)
             }
             if let taggedBy, !taggedBy.isEmpty {
-                Label("\(taggedBy) tagged you", systemImage: "tag").font(.brand(.sm)).foregroundStyle(.secondary)
+                Label("\(taggedBy) tagged you", systemImage: "tag").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             if visible.isEmpty && (taggedBy ?? "").isEmpty {
                 Text(upcoming ? "Going with friends? Tag them and they'll be asked to add it." : "Were friends there? Tag them and they'll be asked to add it.")
                     .font(.brand(.sm))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
             }
             ForEach(visible, id: \.self) { uid in
                 let name = friends.name(of: uid) ?? "A friend"
@@ -153,7 +153,7 @@ struct TaggedWithCard: View {
                     Text(name).font(.brand(.base))
                     Spacer(minLength: 0)
                     if let status = statuses[uid] {
-                        Text(Self.label(status)).font(.brand(.sm)).foregroundStyle(status == "accepted" ? Color.brand : .secondary)
+                        Text(Self.label(status)).font(.brand(.sm)).foregroundStyle(status == "accepted" ? Color.brand : Color.textSecondary)
                     }
                     if let onRemove {
                         Menu {
@@ -206,7 +206,7 @@ struct ShowsTogetherList: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(show.artist).font(.brand(.base, weight: .medium))
                                 Text([show.venue, ShowDateText.display(show.date)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                             }
                         }
                         .listRowBackground(Color.surface)

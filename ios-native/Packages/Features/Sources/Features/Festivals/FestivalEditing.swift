@@ -65,7 +65,7 @@ struct FestivalFormSheet: View {
                 }
 
                 if let problem {
-                    Section { Text(problem).foregroundStyle(Color.amber) }.brandRow()
+                    Section { Text(problem).foregroundStyle(Color.danger) }.brandRow()
                 }
             }
             .brandScreen()
@@ -208,7 +208,7 @@ struct LineupEditorSheet: View {
                         .accessibilityLabel("Lineup, one band per line")
                 } footer: {
                     Text(problem ?? "One band per line. Only you can see this.")
-                        .foregroundStyle(problem == nil ? Color.textSecondary : Color.amber)
+                        .foregroundStyle(problem == nil ? Color.textSecondary : Color.danger)
                 }
                 .brandRow()
             }
@@ -440,7 +440,7 @@ struct LineupSearchSheet: View {
                 .brandRow()
 
                 if let problem {
-                    Section { Text(problem).foregroundStyle(Color.amber) }.brandRow()
+                    Section { Text(problem).foregroundStyle(Color.danger) }.brandRow()
                 }
 
                 if searched, !searching, results.isEmpty, problem == nil {
@@ -520,7 +520,7 @@ struct LineupSearchSheet: View {
                 if set.isLogged(in: showsStore.shows) {
                     Text("Already logged")
                         .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                        .foregroundStyle(Color.brandLight)
+                        .foregroundStyle(Color.brand)
                 }
             }
         }

@@ -119,7 +119,7 @@ struct FirstShowPrompt: View {
             VStack(spacing: Space.x3) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 32, weight: .semibold))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.brand)
                     .frame(width: 64, height: 64)
                     .background(Color.brand.opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 Text("Great start!")

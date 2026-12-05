@@ -40,7 +40,7 @@ struct TagFriendsSheet: View {
                         Text(friends.friends.isEmpty
                              ? "Add friends in the Friends tab to tag them at shows."
                              : "Everyone on your friends list is tagged here already.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.textSecondary)
                     }
                     ForEach(candidates) { friend in
                         Button {
@@ -48,10 +48,10 @@ struct TagFriendsSheet: View {
                         } label: {
                             HStack(spacing: Space.x3) {
                                 PersonAvatar(name: friend.name, photoURL: friend.friendPhotoURL, size: 32)
-                                Text(friend.name).foregroundStyle(.primary)
+                                Text(friend.name).foregroundStyle(Color.textPrimary)
                                 Spacer()
                                 Image(systemName: picked.contains(friend.friendUid) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(picked.contains(friend.friendUid) ? Color.brand : .secondary)
+                                    .foregroundStyle(picked.contains(friend.friendUid) ? Color.brand : Color.textSecondary)
                                     .font(.title3)
                             }
                             .frame(minHeight: TouchTarget.minimum)
@@ -84,14 +84,14 @@ struct TagFriendsSheet: View {
                     } header: {
                         Text("Someone without an account")
                     } footer: {
-                        if emailIsInvalid { Text("That email address doesn't look right.").foregroundStyle(Color.amber) }
+                        if emailIsInvalid { Text("That email address doesn't look right.").foregroundStyle(Color.danger) }
                         else { Text("We'll email them an invite to join and add this show.") }
                     }
                     .brandRow()
                 }
 
                 if let problem {
-                    Section { Text(problem).foregroundStyle(Color.amber) }
+                    Section { Text(problem).foregroundStyle(Color.danger) }
                         .brandRow()
                 }
             }

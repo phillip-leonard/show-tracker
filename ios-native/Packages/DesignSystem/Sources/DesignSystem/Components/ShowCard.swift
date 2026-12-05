@@ -1,0 +1,163 @@
+import SwiftUI
+
+/// A show on a list (Setlist-First): band, mono date, venue · city, the
+/// condensed setlist, and tags. The setlist is the hero. Tags with no data
+/// are left out, never shown as 0. VoiceOver reads the card as one element:
+/// "Goose, November 22 2026, The Anthem, 19 songs, 3 bustouts".
+///
+/// The card draws no button of its own; put it in a `NavigationLink` or a
+/// `Button` to open the show.
+public struct ShowCard: View {
+    public struct Model: Hashable, Sendable {
+        public var band: String
+        /// As shown, in mono: "2026-11-22".
+        public var date: String
+        /// As spoken: "November 22 2026".
+        public var spokenDate: String
+        public var venue: String
+        public var city: String?
+        public var sets: [SetlistSummary.Set]
+        public var songCount: Int?
+        public var newForYou: Int?
+        public var bustouts: Int?
+        public var friends: Int?
+        /// "9.5", shown in mono at the top right.
+        public var rating: String?
+
+        public init(band: String, date: String, spokenDate: String, venue: String, city: String? = nil,
+                    sets: [SetlistSummary.Set] = [], songCount: Int? = nil, newForYou: Int? = nil,
+                    bustouts: Int? = nil, friends: Int? = nil, rating: String? = nil) {
+            self.band = band
+            self.date = date
+            self.spokenDate = spokenDate
+            self.venue = venue
+            self.city = city
+            self.sets = sets
+            self.songCount = songCount
+            self.newForYou = newForYou
+            self.bustouts = bustouts
+            self.friends = friends
+            self.rating = rating
+        }
+
+        var place: String {
+            [venue, city].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
+        }
+
+        var tags: [Tag] {
+            [
+                Tag.counted(newForYou, one: "new for you", many: "new for you", style: .accent),
+                Tag.counted(bustouts, one: "bustout", many: "bustouts", style: .bustout),
+                Tag.counted(friends, one: "friend", many: "friends", style: .outline, prefix: "+"),
+            ].compactMap { $0 }
+        }
+
+        /// The card as one VoiceOver element.
+        public var spoken: String {
+            var parts = [band, spokenDate]
+            if !venue.isEmpty { parts.append(venue) }
+            if let songCount, songCount > 0 { parts.append(songCount == 1 ? "1 song" : "\(songCount) songs") }
+            if let bustouts, bustouts > 0 { parts.append(bustouts == 1 ? "1 bustout" : "\(bustouts) bustouts") }
+            if let newForYou, newForYou > 0 { parts.append("\(newForYou) new for you") }
+            if let friends, friends > 0 { parts.append(friends == 1 ? "1 friend" : "\(friends) friends") }
+            if let rating { parts.append("rated \(rating)") }
+            return parts.joined(separator: ", ")
+        }
+    }
+
+    public let model: Model
+    /// Lines a set may take before it truncates.
+    public let setLineLimit: Int
+
+    public init(_ model: Model, setLineLimit: Int = 2) {
+        self.model = model
+        self.setLineLimit = setLineLimit
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: Space.x2) {
+            header
+            if !model.place.isEmpty {
+                Text(model.place)
+                    .font(.jakarta(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color.textSecondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            }
+            if !model.sets.isEmpty {
+                SetlistSummary(sets: model.sets, lineLimit: setLineLimit)
+                    .padding(.top, Space.x1)
+            }
+            let tags = model.tags
+            if !tags.isEmpty {
+                FlowLayout(spacing: Space.x2, rowSpacing: Space.x1) {
+                    ForEach(Array(tags.enumerated()), id: \.offset) { $0.element }
+                }
+                .padding(.top, Space.x1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard()
+        .contentShape(RoundedRectangle.brand(Radius.card))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.spoken)
+    }
+
+    @ViewBuilder private var header: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x1))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x2))
+        layout {
+            Text(model.band)
+                .font(.jakarta(size: 17, weight: .bold, relativeTo: .headline))
+                .foregroundStyle(Color.textPrimary)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: Space.x2) }
+            HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
+                Text(model.date)
+                    .font(.monoDate)
+                    .foregroundStyle(Color.textSecondary)
+                if let rating = model.rating {
+                    Text(rating)
+                        .font(.mono(.footnote, weight: .bold))
+                        .foregroundStyle(Color.brand)
+                }
+            }
+        }
+    }
+}
+
+extension ShowCard.Model {
+    static let preview = ShowCard.Model(
+        band: "Goose", date: "2026-11-22", spokenDate: "November 22 2026",
+        venue: "The Anthem", city: "Washington, DC", sets: SetlistSummary.Set.previewSets,
+        songCount: 19, newForYou: 8, bustouts: 3, friends: 2
+    )
+    static let previewBare = ShowCard.Model(
+        band: "Billy Strings", date: "2026-11-08", spokenDate: "November 8 2026",
+        venue: "Bill Graham Civic", city: "San Francisco",
+        sets: [.init(label: "I", songs: [.init("Away From the Mire"), .init("Meet Me at the Creek", segue: true, debut: true), .init("Dust in a Baggie")])],
+        songCount: 3, newForYou: 0, bustouts: nil
+    )
+}
+
+#Preview("Show cards") {
+    ScrollView {
+        VStack(spacing: Space.x3) {
+            ShowCard(.preview)
+            ShowCard(.previewBare)
+            ShowCard(.init(band: "Phish", date: "2026-07-04", spokenDate: "July 4 2026", venue: "Alpine Valley", rating: "9.5"))
+        }
+        .padding()
+    }
+    .background(Color.bgBase)
+}
+
+#Preview("Show card, accessibility size") {
+    ScrollView {
+        ShowCard(.preview).padding()
+    }
+    .background(Color.bgBase)
+    .environment(\.dynamicTypeSize, .accessibility3)
+}

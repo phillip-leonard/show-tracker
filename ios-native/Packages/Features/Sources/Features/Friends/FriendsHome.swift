@@ -137,21 +137,21 @@ struct FriendsList: View {
             Section {
                 if store.friends.isEmpty {
                     Text("No friends yet. Add someone by their email or handle, or share your invite link.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
                 ForEach(store.friends) { friend in
                     let ref = PersonRef(uid: friend.friendUid, name: friend.name)
                     Button { person = ref } label: {
                         FriendRow(friend: friend, together: store.togetherCounts[friend.friendUid])
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.textPrimary)
                     .disabled(store.busy.contains(friend.friendUid))
                     .swipeActions(edge: .trailing) {
                         // The app's tint would make a destructive action green.
                         Button("Remove", role: .destructive) { confirmRemove = ref }
                             .tint(Color.danger)
                         Button("Block") { confirmBlock = ref }
-                            .tint(.gray)
+                            .tint(Color.textMuted)
                     }
                     .contextMenu {
                         Button("Remove friend", systemImage: "person.badge.minus", role: .destructive) { confirmRemove = ref }
@@ -231,13 +231,13 @@ private struct FriendRow: View {
                 if let together, together > 0 {
                     Text(together == 1 ? "1 show together" : "\(together) shows together")
                         .font(.brand(.sm))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Color.textMuted)
                 .accessibilityHidden(true)
         }
         .frame(minHeight: TouchTarget.minimum)
@@ -279,7 +279,7 @@ private struct IncomingRequestRow: View {
                 PersonAvatar(name: name)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).font(.brand(.base, weight: .medium))
-                    Text("Wants to be friends").font(.brand(.sm)).foregroundStyle(.secondary)
+                    Text("Wants to be friends").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
                 .fixedSize(horizontal: true, vertical: false)
             }
@@ -317,7 +317,7 @@ private struct SentRequestRow: View {
             PersonAvatar(name: name)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.brand(.base, weight: .medium))
-                Text("Request sent").font(.brand(.sm)).foregroundStyle(.secondary)
+                Text("Request sent").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             Spacer(minLength: 0)
             if busy { ProgressView() } else {
@@ -350,7 +350,7 @@ private struct InviteRow: View {
                 if let sent = invite.lastSentAt ?? invite.createdAt {
                     Text("Sent \(sent.formatted(.relative(presentation: .named)))")
                         .font(.brand(.sm))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
             Spacer(minLength: 0)

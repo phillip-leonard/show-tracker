@@ -49,7 +49,7 @@ struct MediaViewer: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.mediaBackdrop.ignoresSafeArea()
             TabView(selection: $index) {
                 ForEach(Array(state.items.enumerated()), id: \.element.id) { i, item in
                     MediaPage(item: item, active: i == index, onTap: { withAnimation { chromeHidden.toggle() } })
@@ -81,7 +81,7 @@ struct MediaViewer: View {
                     .background(.ultraThinMaterial, in: Capsule())
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.onMedia)
         .padding(.horizontal, Space.x4)
         .padding(.top, Space.x2)
     }
@@ -94,7 +94,7 @@ struct MediaViewer: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.artist ?? "Unknown band").font(.brand(.base, weight: .semibold))
                     let line = [item.venue, item.date.map { ShowDateText.display($0) }].compactMap { $0 }.joined(separator: " · ")
-                    if !line.isEmpty { Text(line).font(.caption).foregroundStyle(.white.opacity(0.7)) }
+                    if !line.isEmpty { Text(line).font(.caption).foregroundStyle(Color.onMedia.opacity(0.7)) }
                 }
             }
             HStack(spacing: Space.x2) {
@@ -108,7 +108,7 @@ struct MediaViewer: View {
                 .accessibilityLabel(mine ? "Shared by you" : "\(item.uploaderName)'s profile")
                 if let at = item.createdAt {
                     Text(at, format: .relative(presentation: .named))
-                        .font(.caption).foregroundStyle(.white.opacity(0.7))
+                        .font(.caption).foregroundStyle(Color.onMedia.opacity(0.7))
                 }
                 Spacer(minLength: 0)
                 Button {
@@ -116,7 +116,7 @@ struct MediaViewer: View {
                 } label: {
                     Label(item.likeCount > 0 ? "\(item.likeCount)" : "Like", systemImage: liked ? "heart.fill" : "heart")
                         .font(.brand(.sm, weight: .semibold))
-                        .foregroundStyle(liked ? Color.danger : .white)
+                        .foregroundStyle(liked ? Color.danger : Color.onMedia)
                 }
                 .disabled(mine || busy.contains(item.id))
                 .accessibilityLabel(liked ? "Unlike" : "Like")
@@ -137,14 +137,14 @@ struct MediaViewer: View {
                 Text(item.caption).font(.brand(.sm)).fixedSize(horizontal: false, vertical: true)
             }
             if let problem {
-                Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber)
+                Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger)
             }
         }
         .buttonStyle(.borderless)
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.onMedia)
         .padding(Space.x4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .background(LinearGradient(colors: [.clear, Color.mediaBackdrop.opacity(0.75)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
     }
 }
 
@@ -169,7 +169,7 @@ private struct MediaPage: View {
                 }
                 Button("Watch on YouTube", systemImage: "play.rectangle.fill") { openURL(item.url) }
                     .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .tint(Color.danger)
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -216,9 +216,9 @@ private struct ZoomableImage: View {
                     .accessibilityAction(named: scale > 1 ? "Zoom out" : "Zoom in") { toggleZoom() }
             } else if phase.error != nil {
                 ContentUnavailableView("Couldn't load this picture", systemImage: "photo")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onMedia)
             } else {
-                ProgressView().tint(.white)
+                ProgressView().tint(Color.onMedia)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

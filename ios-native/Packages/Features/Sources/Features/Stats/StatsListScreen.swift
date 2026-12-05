@@ -142,7 +142,7 @@ struct StatsListRow: View {
                     Text("★ \(average)")
                         .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
                         .monospacedDigit()
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.brand)
                         .accessibilityLabel("average rating \(average) out of 10")
                 }
             }

@@ -64,7 +64,7 @@ struct MediaUploadSheet: View {
                 }
                 if mode == .files { filesForm } else { youtubeForm }
                 if let problem {
-                    Section { Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber) }
+                    Section { Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger) }
                         .brandRow()
                 }
             }
@@ -118,7 +118,7 @@ struct MediaUploadSheet: View {
                 HStack(spacing: Space.x2) {
                     ProgressView()
                     Text(preparing == 1 ? "Getting 1 file ready…" : "Getting \(preparing) files ready…")
-                        .font(.brand(.sm)).foregroundStyle(.secondary)
+                        .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
             }
         } footer: {
@@ -132,7 +132,7 @@ struct MediaUploadSheet: View {
                     HStack(alignment: .top, spacing: Space.x3) {
                         preview(entry)
                         VStack(alignment: .leading, spacing: Space.x1) {
-                            Text(sizeText(entry.upload.media)).font(.caption).foregroundStyle(.secondary)
+                            Text(sizeText(entry.upload.media)).font(.caption).foregroundStyle(Color.textSecondary)
                             TextField("Caption (optional)", text: $entry.upload.caption, axis: .vertical)
                                 .lineLimit(1...4)
                                 .onChange(of: entry.upload.caption) {
@@ -187,7 +187,7 @@ struct MediaUploadSheet: View {
             if let image = entry.preview {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: entry.upload.media.isVideo ? "video" : "photo").foregroundStyle(.secondary)
+                Image(systemName: entry.upload.media.isVideo ? "video" : "photo").foregroundStyle(Color.textSecondary)
             }
         }
         .frame(width: 56, height: 56)

@@ -91,7 +91,7 @@ struct PushDiagnosticsView: View {
                     Text("FCM token")
                     Text(reg.fcmToken ?? (reg.apnsReceived ? "None" : "None: waits for the APNs token"))
                         .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                         .textSelection(.enabled)
                 }
                 .accessibilityElement(children: .combine)
@@ -131,8 +131,8 @@ struct PushDiagnosticsView: View {
 
     private func problem(_ step: String, _ error: String, hint: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(step) error: \(error)").foregroundStyle(Color.amber).textSelection(.enabled)
-            if let hint { Text(hint).font(.footnote).foregroundStyle(.secondary) }
+            Text("\(step) error: \(error)").foregroundStyle(Color.danger).textSelection(.enabled)
+            if let hint { Text(hint).font(.footnote).foregroundStyle(Color.textSecondary) }
         }
     }
 

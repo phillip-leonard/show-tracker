@@ -46,7 +46,7 @@ public struct EmailSignInView: View {
                     if mode == .create || isGuest { Text("At least 6 characters.") }
                 }
                 if let error {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Section { Text(error).foregroundStyle(Color.danger) }
                 }
                 Section {
                     Button(action: submit) {
@@ -118,7 +118,7 @@ struct PasswordResetView: View {
                     } footer: {
                         Text("We'll email you a link to set a new password.")
                     }
-                    if let error { Section { Text(error).foregroundStyle(.red) } }
+                    if let error { Section { Text(error).foregroundStyle(Color.danger) } }
                     Section {
                         Button("Send link") {
                             busy = true

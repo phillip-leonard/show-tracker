@@ -41,7 +41,7 @@ struct AddFriendSheet: View {
                     .disabled(query == nil || searching)
                 } footer: {
                     if let problem {
-                        Text(problem).foregroundStyle(Color.amber)
+                        Text(problem).foregroundStyle(Color.danger)
                     } else if !text.isEmpty, query == nil {
                         Text("Enter an email address, or a handle of 3 to 20 letters, numbers or underscores.")
                     } else {
@@ -72,16 +72,16 @@ struct AddFriendSheet: View {
                     PersonAvatar(name: name)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.brand(.base, weight: .medium))
-                        if let handle { Text("@\(handle)").font(.brand(.sm)).foregroundStyle(.secondary) }
+                        if let handle { Text("@\(handle)").font(.brand(.sm)).foregroundStyle(Color.textSecondary) }
                     }
                 }
                 .accessibilityElement(children: .combine)
                 if store.isFriend(uid) {
                     Label("You're friends", systemImage: "checkmark")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 } else if store.hasSentRequest(to: uid) {
                     Label("Request sent", systemImage: "paperplane")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 } else {
                     Button {
                         Task { notice = await store.sendRequest(to: uid, name: name) }
@@ -96,7 +96,7 @@ struct AddFriendSheet: View {
             }
             .brandRow()
         case .yourself:
-            Section { Text("That's you.").foregroundStyle(.secondary) }
+            Section { Text("That's you.").foregroundStyle(Color.textSecondary) }
                 .brandRow()
         case .noAccountForEmail(let email):
             Section {
@@ -120,7 +120,7 @@ struct AddFriendSheet: View {
         case .noAccountForHandle(let handle):
             Section {
                 Text("No one has the handle @\(handle).")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
             } footer: {
                 Text("Handles have to match exactly. You can also search by email.")
             }

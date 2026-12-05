@@ -59,7 +59,7 @@ private struct SetlistPhotosDirectory: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x3) {
                 if let notice {
-                    Text(notice.text).font(.brand(.sm)).foregroundStyle(notice.error ? Color.amber : Color.textMuted)
+                    Text(notice.text).font(.brand(.sm)).foregroundStyle(notice.error ? Color.danger : Color.textMuted)
                 }
                 content(items)
             }
@@ -140,7 +140,7 @@ private struct SetlistPhotosDirectory: View {
                 .lineLimit(1)
             let line = [item.venue, item.date.map { ShowDateText.display($0) }].compactMap { $0 }.joined(separator: " · ")
             if !line.isEmpty {
-                Text(line).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(line).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
             }
         }
         .accessibilityElement(children: .combine)

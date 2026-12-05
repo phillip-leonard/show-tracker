@@ -24,7 +24,7 @@ struct ReliveThisNightSection: View {
                         let years = ReliveThisNight.yearsAgo(show, today: today)
                         Text(years == 1 ? "1 year ago tonight" : "\(years) years ago tonight")
                             .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.amber)
+                            .foregroundStyle(Color.brand)
                     }
                     Spacer()
                     Button(action: dismiss) {
@@ -32,7 +32,7 @@ struct ReliveThisNightSection: View {
                             .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
                     }
                     .buttonStyle(.borderless)
-                    .tint(.secondary)
+                    .tint(Color.textSecondary)
                     .accessibilityLabel("Dismiss")
                 }
                 NavigationLink(value: AppRoute.show(id: show.id)) {
@@ -42,7 +42,7 @@ struct ReliveThisNightSection: View {
             .padding(.vertical, Space.x1)
         }
         .listRowBackground(
-            LinearGradient(colors: [Color.brand.opacity(0.16), Color.amber.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Color.brand.opacity(0.16), Color.brand.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing)
         )
     }
 }
@@ -120,7 +120,7 @@ struct ArchiveBackfillSheet: View {
             List {
                 Section {
                     Text("These setlists are read from the descriptions of fan recordings on the Internet Archive, so check each one before saving. Nothing changes until you save. Your ratings, notes and any songs you added are kept.")
-                        .font(.brand(.sm)).foregroundStyle(.secondary)
+                        .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
                 .brandRow()
                 ForEach(shows) { show in
@@ -191,7 +191,7 @@ private struct ArchiveBackfillRow: View {
         VStack(alignment: .leading, spacing: Space.x2) {
             Text(show.artist).font(.brand(.base, weight: .semibold))
             Text([ShowDateText.display(show.date), show.venue].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Color.textSecondary)
             switch status {
             case .found(let answer), .saving(let answer):
                 let saving = if case .saving = status { true } else { false }
@@ -200,14 +200,14 @@ private struct ArchiveBackfillRow: View {
                         Text(group.label.uppercased())
                             .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
                             .tracking(0.8)
-                            .foregroundStyle(Color.brandLight)
+                            .foregroundStyle(Color.brand)
                         Text(group.songs.map(\.name).joined(separator: ", "))
                             .font(.brand(.sm))
                     }
                 }
                 ForEach(answer.reviewWarnings, id: \.self) { warning in
                     Label(warning, systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(Color.amber)
+                        .font(.caption).foregroundStyle(Color.attention)
                 }
                 if let link = answer.result?["sourcePermalink"]?.stringValue, let url = URL(string: link) {
                     Link("From \(answer.result?["sourceShowId"]?.stringValue ?? "the Internet Archive")", destination: url)
@@ -226,12 +226,12 @@ private struct ArchiveBackfillRow: View {
             case .loading:
                 HStack(spacing: Space.x2) {
                     ProgressView()
-                    Text(status.message).font(.caption).foregroundStyle(.secondary)
+                    Text(status.message).font(.caption).foregroundStyle(Color.textSecondary)
                 }
             case .saved:
                 Label(status.message, systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Color.brand)
             default:
-                Text(status.message).font(.caption).foregroundStyle(.secondary)
+                Text(status.message).font(.caption).foregroundStyle(Color.textSecondary)
             }
         }
         .padding(.vertical, Space.x1)
@@ -249,7 +249,7 @@ struct AnniversaryCalendarSection: View {
         Section {
             if upcoming.isEmpty {
                 Text("Once your shows are more than a year old, they'll show up here as their anniversary approaches.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             ForEach(upcoming) { entry in
                 NavigationLink(value: AppRoute.show(id: entry.show.id)) {
@@ -257,12 +257,12 @@ struct AnniversaryCalendarSection: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.show.artist).font(.brand(.sm, weight: .semibold)).lineLimit(1)
                             Text([entry.show.venue, entry.show.city].filter { !$0.isEmpty }.joined(separator: ", "))
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
                         }
                         Spacer(minLength: Space.x2)
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(ShowDateText.display(entry.occurrence)).font(.brand(.sm, weight: .semibold)).foregroundStyle(Color.brand)
-                            Text(entry.yearsAgo == 1 ? "1 year" : "\(entry.yearsAgo) years").font(.caption).foregroundStyle(.secondary)
+                            Text(entry.yearsAgo == 1 ? "1 year" : "\(entry.yearsAgo) years").font(.caption).foregroundStyle(Color.textSecondary)
                         }
                     }
                     .accessibilityElement(children: .combine)

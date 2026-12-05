@@ -72,7 +72,7 @@ struct ScanTicketView: View {
                                     .overlay(alignment: .topTrailing) {
                                         Button { images.remove(at: index) } label: {
                                             Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette)
-                                                .foregroundStyle(.white, .black.opacity(0.6)).imageScale(.large)
+                                                .foregroundStyle(Color.onMedia, Color.mediaBackdrop.opacity(0.6)).imageScale(.large)
                                         }
                                         .padding(4)
                                         .accessibilityLabel("Remove photo \(index + 1)")
@@ -304,10 +304,10 @@ struct ScannedShowEditor: View {
             }
             if let result {
                 Label(result.text, systemImage: result.kind.symbol).font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(result.kind == .notAdded ? Color.textSecondary : Color.brandLight)
+                    .foregroundStyle(result.kind == .notAdded ? Color.textSecondary : Color.brand)
             } else if let problem = show.problem() {
                 Label(problem, systemImage: "exclamationmark.circle").font(.jakarta(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.danger)
             }
         }
         .padding(.vertical, Space.x1)

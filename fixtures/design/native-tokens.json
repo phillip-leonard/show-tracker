@@ -1,0 +1,107 @@
+{
+  "_comment": "The native app's colors (Setlist-First, docs/ios-native/RESTYLE-AUDIT.md; DECISIONS.md, Design). The DesignSystem asset catalog is checked against this table (DesignSystemTests). The web keeps its own table, fixtures/design/tokens.json. Dark only for now: each color set's dark appearance is the value here; a light palette adds a second column later.",
+  "colors": [
+    {
+      "name": "bgBase",
+      "hex": "#0D1B26",
+      "alpha": 1,
+      "use": "Screen background"
+    },
+    {
+      "name": "surface",
+      "hex": "#132634",
+      "alpha": 1,
+      "use": "Raised surface: cards, rows, sheets"
+    },
+    {
+      "name": "surfaceHover",
+      "hex": "#1C3242",
+      "alpha": 1,
+      "use": "Pressed and selected rows, segmented controls"
+    },
+    {
+      "name": "borderSubtle",
+      "hex": "#23394A",
+      "alpha": 1,
+      "use": "Separators and hairline card borders"
+    },
+    {
+      "name": "borderActive",
+      "hex": "#2E4A5E",
+      "alpha": 1,
+      "use": "Strong borders: outlined tags, focused fields"
+    },
+    {
+      "name": "textPrimary",
+      "hex": "#E8EEF2",
+      "alpha": 1,
+      "use": "Primary text"
+    },
+    {
+      "name": "textSecondary",
+      "hex": "#9FB3C2",
+      "alpha": 1,
+      "use": "Secondary text"
+    },
+    {
+      "name": "textMuted",
+      "hex": "#8A9FAF",
+      "alpha": 1,
+      "use": "Third text level; passes 4.5:1 on bgBase, surface and surfaceHover"
+    },
+    {
+      "name": "brand",
+      "hex": "#34D399",
+      "alpha": 1,
+      "use": "Mint: the app's tint, primary actions, set labels, debuts, ratings"
+    },
+    {
+      "name": "brandSubtle",
+      "hex": "#34D399",
+      "alpha": 0.12,
+      "use": "Mint at 12%: selected chips, subtle highlights"
+    },
+    {
+      "name": "bustout",
+      "hex": "#FB923C",
+      "alpha": 1,
+      "use": "Orange: bustouts and gaps"
+    },
+    {
+      "name": "bustoutSubtle",
+      "hex": "#FB923C",
+      "alpha": 0.12,
+      "use": "Orange at 12%"
+    },
+    {
+      "name": "attention",
+      "hex": "#FB923C",
+      "alpha": 1,
+      "use": "Notices that need a look: a waiting proposal, an import warning. Same orange as bustout for now"
+    },
+    {
+      "name": "onAccent",
+      "hex": "#062A1D",
+      "alpha": 1,
+      "use": "Text on a filled mint tag or button"
+    },
+    {
+      "name": "onBustout",
+      "hex": "#2A1300",
+      "alpha": 1,
+      "use": "Text on a filled orange tag"
+    },
+    {
+      "name": "danger",
+      "hex": "#F87171",
+      "alpha": 1,
+      "use": "Errors and the destructive role"
+    },
+    {
+      "name": "verified",
+      "hex": "#60A5FA",
+      "alpha": 1,
+      "use": "The verified badge (blue)"
+    }
+  ]
+}

@@ -67,7 +67,7 @@ struct TourBrowseSheet: View {
                 if let result {
                     Section {
                         Label(result, systemImage: failed.isEmpty ? "checkmark.circle" : "exclamationmark.triangle")
-                            .foregroundStyle(failed.isEmpty ? Color.brand : Color.amber)
+                            .foregroundStyle(failed.isEmpty ? Color.brand : Color.attention)
                         if !failed.isEmpty {
                             Button("Try the \(failed.count) again") { Task { await add(ids: failed) } }
                                 .disabled(saving)
@@ -287,7 +287,7 @@ struct TourBrowseSheet: View {
                     if status == .possible {
                         Text("You may already have this night")
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(Color.amber)
+                            .foregroundStyle(Color.attention)
                     }
                 }
                 Spacer(minLength: Space.x2)

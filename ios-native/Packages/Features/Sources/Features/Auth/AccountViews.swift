@@ -19,7 +19,7 @@ public struct GuestUpgradeView: View {
             VStack(spacing: 16) {
                 Text("Keep your shows, and add friends, ticket scanning and everything other people can see.")
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                 AppleIDButton(type: .continue) { run { try await session.signInWithApple() } }
                     .frame(height: 50)
                     .allowsHitTesting(!busy)
@@ -35,7 +35,7 @@ public struct GuestUpgradeView: View {
                 }
                 .buttonStyle(.bordered)
                 if busy { ProgressView() }
-                if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                if let error { Text(error).font(.footnote).foregroundStyle(Color.danger) }
                 Spacer()
             }
             .padding(24)
@@ -103,7 +103,7 @@ public struct AdoptionView: View {
                                                      set: { on in if on { picked.insert(match.guestShowId) } else { picked.remove(match.guestShowId) } })) {
                                     VStack(alignment: .leading) {
                                         Text(match.artist)
-                                        Text("\(match.venue) · \(ShowDate.isoDay(match.date))").font(.footnote).foregroundStyle(.secondary)
+                                        Text("\(match.venue) · \(ShowDate.isoDay(match.date))").font(.footnote).foregroundStyle(Color.textSecondary)
                                     }
                                 }
                             }
@@ -119,7 +119,7 @@ public struct AdoptionView: View {
                     }
                 }
                 if busy { Section { ProgressView() } }
-                if let error { Section { Text(error).foregroundStyle(.red) } }
+                if let error { Section { Text(error).foregroundStyle(Color.danger) } }
             }
             .navigationTitle("You already have an account")
             .navigationBarTitleDisplayMode(.inline)
@@ -172,10 +172,10 @@ public struct DeleteAccountView: View {
                     Text("This permanently deletes your account, every show, rating and photo, your friends list and everything else you've added. It can't be undone.")
                     if session.user?.isApple == true {
                         Text("Apple will ask you to confirm, so we can also remove MySetlists from your Apple ID.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Color.textSecondary)
                     }
                 }
-                if let error { Section { Text(error).foregroundStyle(.red) } }
+                if let error { Section { Text(error).foregroundStyle(Color.danger) } }
                 Section {
                     Button(role: .destructive) {
                         busy = true

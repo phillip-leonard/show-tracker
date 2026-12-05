@@ -68,7 +68,7 @@ struct FestivalsScreen: View {
                 Section {
                     Label("Offline. Showing the festivals saved on this device.", systemImage: "wifi.slash")
                         .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.attention)
                 }
                 .brandRow()
             }
@@ -76,7 +76,7 @@ struct FestivalsScreen: View {
                 Section {
                     if let problem = store.loadProblem {
                         HStack {
-                            Text(problem).foregroundStyle(Color.amber)
+                            Text(problem).foregroundStyle(Color.danger)
                             Spacer()
                             Button("Try again") { store.reload() }.buttonStyle(.borderless)
                         }
@@ -317,7 +317,7 @@ private struct FestivalPage: View {
             if festival.unavailable {
                 Label("This festival isn't available any more. Your shows and notes are still here, and you can leave it.", systemImage: "exclamationmark.triangle")
                     .font(.jakarta(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.attention)
             } else if festival.festivalId != nil, !festival.isCreator {
                 Label(festival.isSeeded
                       ? "From the MySetlists festival catalog, so its name, dates and location are fixed. Your shows and notes here are yours alone."
@@ -481,7 +481,7 @@ private struct FestivalNotesSheet: View {
                         .accessibilityLabel("Your note")
                 } footer: {
                     Text(problem ?? "Only you can see your notes.")
-                        .foregroundStyle(problem == nil ? Color.textSecondary : Color.amber)
+                        .foregroundStyle(problem == nil ? Color.textSecondary : Color.danger)
                 }
                 .brandRow()
             }
@@ -541,7 +541,7 @@ struct AttachShowsSheet: View {
                     .brandRow()
                 }
                 if let problem {
-                    Section { Text(problem).foregroundStyle(Color.amber) }.brandRow()
+                    Section { Text(problem).foregroundStyle(Color.danger) }.brandRow()
                 }
                 Section {
                     if candidates.isEmpty {

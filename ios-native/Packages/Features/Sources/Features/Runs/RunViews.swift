@@ -97,7 +97,7 @@ struct RunPage: View {
                     NavigationLink(value: AppRoute.band(slug: run.artistSlug)) {
                         Text(run.artistName)
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                            .foregroundStyle(Color.brandLight)
+                            .foregroundStyle(Color.brand)
                     }
                     .buttonStyle(.plain)
                     Text("\(run.nightCount) night\(run.nightCount == 1 ? "" : "s") at \(run.venueName)")
@@ -134,13 +134,13 @@ struct RunPage: View {
                             Text("Night \(i + 1) · \(ShowDateText.display(night.date))")
                                 .font(.jakarta(size: 15, weight: .bold, relativeTo: .body))
                                 .foregroundStyle(Color.textPrimary)
-                            if i == run.bestNightIndex { Pill(text: "Best night", tint: .amber) }
+                            if i == run.bestNightIndex { Pill(text: "Best night", tint: .brand) }
                             Spacer(minLength: Space.x2)
                             if let rating = night.rating, rating > 0 {
                                 Text("★ \(rating)/10")
                                     .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
                                     .monospacedDigit()
-                                    .foregroundStyle(Color.amber)
+                                    .foregroundStyle(Color.brand)
                             }
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
                         }
@@ -206,7 +206,7 @@ private struct RepeatsCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Label("No repeats across \(run.nightCount) nights!", systemImage: "party.popper")
                         .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.brand)
                     Text("Every one of the \(run.uniqueSongs) songs played was played once.")
                         .font(.jakarta(size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Color.textSecondary)
@@ -226,8 +226,8 @@ private struct RepeatsCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Space.x4)
-        .background(run.noRepeat == true ? Color.amber.opacity(0.08) : Color.surface, in: RoundedRectangle.brand(Radius.xl2))
-        .overlay(RoundedRectangle.brand(Radius.xl2).stroke(run.noRepeat == true ? Color.amber.opacity(0.4) : .clear))
+        .background(run.noRepeat == true ? Color.brand.opacity(0.08) : Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+        .overlay(RoundedRectangle.brand(Radius.xl2).stroke(run.noRepeat == true ? Color.brand.opacity(0.4) : .clear))
     }
 }
 
@@ -245,13 +245,13 @@ private struct NightSetlist: View {
                         Text(group.label.uppercased())
                             .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
                             .tracking(0.6)
-                            .foregroundStyle(Color.brandLight)
+                            .foregroundStyle(Color.brand)
                     }
                     ForEach(group.songs) { song in
                         NavigationLink(value: AppRoute.song(artist: artistSlug, song: SongIndex.songSlug(song.name))) {
                             (Text(song.name.isEmpty ? "Untitled" : song.name).foregroundStyle(Color.textPrimary)
                              + Text(song.tape == true ? " \(song.transitionMark.flatMap { $0.isEmpty ? nil : $0 } ?? ">")" : "")
-                                .foregroundStyle(Color.brandLight).fontWeight(.bold))
+                                .foregroundStyle(Color.brand).fontWeight(.bold))
                                 .font(.jakarta(size: 14, relativeTo: .subheadline))
                                 .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -282,10 +282,10 @@ struct NoRepeatsBadge: View {
     var body: some View {
         Label("no repeats", systemImage: "party.popper")
             .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-            .foregroundStyle(Color.amber)
+            .foregroundStyle(Color.brand)
             .padding(.horizontal, Space.x2)
             .padding(.vertical, 2)
-            .background(Color.amberSubtle, in: Capsule())
+            .background(Color.brandSubtle, in: Capsule())
     }
 }
 

@@ -105,7 +105,7 @@ private struct RecordingRow: View {
                         Text("★ \(rating.formatted(.number.precision(.fractionLength(0...1))))\(recording.numReviews > 0 ? " (\(recording.numReviews))" : "")")
                             .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
                             .monospacedDigit()
-                            .foregroundStyle(Color.amber)
+                            .foregroundStyle(Color.brand)
                     }
                 }
                 if let credit = recording.credit {
