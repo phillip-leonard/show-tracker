@@ -396,7 +396,7 @@ struct SetlistResultRow: View {
                 Text(venueLine(setlist.venue, setlist.city)).font(.jakarta(size: 13, relativeTo: .subheadline)).foregroundStyle(Color.textSecondary).lineLimit(1)
                 Text([ShowDateText.display(setlist.date), setlist.songCount > 0 ? "\(setlist.songCount) songs" : "No setlist yet"].joined(separator: " · "))
                     .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(setlist.songCount > 0 ? Color.brandLight : Color.textMuted)
+                    .foregroundStyle(setlist.songCount > 0 ? Color.brand : Color.textMuted)
             }
             Spacer(minLength: 0)
         }

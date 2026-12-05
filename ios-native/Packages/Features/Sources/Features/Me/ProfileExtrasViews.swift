@@ -67,7 +67,7 @@ struct PublicProfilePreviewSheet: View {
                 Section {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-                        Text("mysetlists.net/u/\(handle.lowercased())").font(.caption.monospaced()).foregroundStyle(.secondary)
+                        Text("mysetlists.net/u/\(handle.lowercased())").font(.caption.monospaced()).foregroundStyle(Color.textSecondary)
                     }
                     FigureGrid(figures: [
                         ("\(preview.shows)", "Shows", nil), ("\(preview.bands)", "Artists", nil),
@@ -77,13 +77,13 @@ struct PublicProfilePreviewSheet: View {
                 .brandRow()
                 Section("Recent shows") {
                     if preview.recent.isEmpty {
-                        Text("No shows logged yet.").foregroundStyle(.secondary)
+                        Text("No shows logged yet.").foregroundStyle(Color.textSecondary)
                     }
                     ForEach(preview.recent) { show in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(show.artist).font(.brand(.base, weight: .medium))
                             Text([show.venue, ShowDateText.display(show.date)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(Color.textSecondary)
                         }
                     }
                 }
@@ -134,7 +134,7 @@ struct GuestRescueBanner: View {
                         .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
                 .accessibilityLabel("Dismiss for now")
             }
             .padding(Space.x3)

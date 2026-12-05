@@ -26,7 +26,7 @@ struct WishlistHome: View {
                         HStack { Text("Searching setlist.fm"); Spacer(); ProgressView() }
                             .foregroundStyle(Color.textSecondary)
                     } else if let searchProblem {
-                        Text(searchProblem).foregroundStyle(Color.amber)
+                        Text(searchProblem).foregroundStyle(Color.danger)
                     } else if let results, results.isEmpty {
                         Text("No bands found. Try a different search.")
                             .foregroundStyle(Color.textSecondary)
@@ -69,14 +69,14 @@ struct WishlistHome: View {
                                     Text(s.songCount == 1 ? "1 song" : "\(s.songCount) songs")
                                         .font(.jakarta(size: 13, relativeTo: .footnote))
                                         .monospacedDigit()
-                                        .foregroundStyle(Color.amber)
+                                        .foregroundStyle(Color.brand)
                                 }
                             }
                         }
                     }
                 } else if let loadProblem {
                     HStack {
-                        Text(loadProblem).foregroundStyle(Color.amber)
+                        Text(loadProblem).foregroundStyle(Color.danger)
                         Spacer()
                         Button("Try again") { Task { await load() } }.buttonStyle(.borderless)
                     }
@@ -296,14 +296,14 @@ struct WishlistArtistScreen: View {
         .brandRow()
     }
 
-    /// A song with its star: starred amber, a short note while a save failed.
+    /// A song with its star: starred mint, a short note while a save failed.
     private func starRow(_ title: String, key: String, meta: String?, sub: String?) -> some View {
         let checked = entries?[key] != nil
         let busy = pending.contains(key)
         return Button { toggle(title) } label: {
             HStack(spacing: Space.x3) {
                 Image(systemName: checked ? "star.fill" : "star")
-                    .foregroundStyle(checked ? Color.amber : Color.textMuted)
+                    .foregroundStyle(checked ? Color.brand : Color.textMuted)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
@@ -326,7 +326,7 @@ struct WishlistArtistScreen: View {
                     if failed.contains(key) {
                         Text("Couldn't save. Try again.")
                             .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                            .foregroundStyle(Color.amber)
+                            .foregroundStyle(Color.danger)
                     }
                 }
                 Spacer(minLength: 0)

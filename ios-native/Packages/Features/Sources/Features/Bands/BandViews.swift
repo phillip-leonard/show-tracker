@@ -82,7 +82,7 @@ struct BandScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
                 Text(name)
                     .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.brand)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Space.x2)
                 FollowBandButton(name: name, flow: follow)
@@ -407,7 +407,7 @@ private struct BandSongPage: View {
                     NavigationLink(value: AppRoute.band(slug: band.slug)) {
                         Text(artist.name)
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.amber)
+                            .foregroundStyle(Color.brand)
                     }
                     .buttonStyle(.plain)
                     Text(song.name)
@@ -596,7 +596,7 @@ private struct AboutBand: View {
                     if !e.genres.isEmpty {
                         Text(e.genres.prefix(8).joined(separator: " · "))
                             .font(.jakarta(size: 12, weight: .medium, relativeTo: .caption))
-                            .foregroundStyle(Color.brandLight)
+                            .foregroundStyle(Color.brand)
                     }
                     if let line = e.countryAndYears {
                         Label(line, systemImage: "globe")
@@ -778,10 +778,10 @@ private struct ThereBadge: View {
                 .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(Color.amber)
+                .foregroundStyle(Color.brand)
                 .padding(.horizontal, Space.x2)
                 .padding(.vertical, 2)
-                .background(Color.amberSubtle, in: Capsule())
+                .background(Color.brandSubtle, in: Capsule())
         }
         .buttonStyle(.plain)
     }

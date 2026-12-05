@@ -43,7 +43,7 @@ struct DateBlock: View {
             Text(block.month)
                 .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
                 .tracking(0.5)
-                .foregroundStyle(Color.amber)
+                .foregroundStyle(Color.brand)
             Text(block.day)
                 .font(.jakarta(size: 20, weight: .heavy, relativeTo: .title3))
                 .monospacedDigit()
@@ -94,7 +94,7 @@ struct ShowRow: View {
                         Text(name).lineLimit(1)
                     }
                     .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.brand)
                 }
             }
             Spacer(minLength: 0)
@@ -117,7 +117,7 @@ struct ShowRow: View {
     }
 }
 
-/// "★ 8/10" in amber, or "Not rated".
+/// "★ 8/10" in mint, or "Not rated".
 struct RatingText: View {
     let rating: Int?
 
@@ -126,7 +126,7 @@ struct RatingText: View {
             Text("★ \(rating)/10")
                 .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
                 .monospacedDigit()
-                .foregroundStyle(Color.amber)
+                .foregroundStyle(Color.brand)
         } else {
             Text("Not rated")
                 .font(.jakarta(size: 12, relativeTo: .caption))
@@ -135,18 +135,18 @@ struct RatingText: View {
     }
 }
 
-/// Setlist (green), Proposal waiting (amber) or No setlist yet (muted).
+/// Setlist (green), Proposal waiting (orange) or No setlist yet (muted).
 struct SetlistStatusLabel: View {
     let status: ShowList.SetlistStatus
 
     var body: some View {
         switch status {
         case .songs(let n):
-            label(n == 1 ? "Setlist · 1 song" : "Setlist · \(n) songs", Color.brandLight)
+            label(n == 1 ? "Setlist · 1 song" : "Setlist · \(n) songs", Color.brand)
         case .missing:
             label("No setlist yet", Color.textMuted)
         case .proposalWaiting:
-            label("Proposal waiting", Color.amber)
+            label("Proposal waiting", Color.attention)
         }
     }
 
@@ -197,7 +197,7 @@ struct UpcomingRow: View {
                 }
                 Text([ShowDateText.display(show.date), show.time].compactMap { $0 }.joined(separator: " · "))
                     .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(Color.brandLight)
+                    .foregroundStyle(Color.brand)
             }
             Spacer(minLength: 0)
         }
@@ -256,7 +256,7 @@ struct WaitingShowRow: View {
                 }
                 Label(status, systemImage: symbol)
                     .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.attention)
             }
             Spacer(minLength: 0)
         }

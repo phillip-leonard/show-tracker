@@ -365,7 +365,7 @@ struct ShowHeader: View {
             Text(kicker)
                 .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
                 .tracking(0.4)
-                .foregroundStyle(Color.amber)
+                .foregroundStyle(Color.brand)
             if let bandSlug {
                 NavigationLink(value: AppRoute.band(slug: bandSlug)) {
                     HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
@@ -415,10 +415,10 @@ struct ShowHeader: View {
             }
         }
         .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-        .foregroundStyle(Color.amber)
+        .foregroundStyle(Color.brand)
         .padding(.horizontal, Space.x3)
         .padding(.vertical, Space.x1)
-        .background(Color.amberSubtle, in: Capsule())
+        .background(Color.brandSubtle, in: Capsule())
         .padding(.top, Space.x1)
     }
 
@@ -512,7 +512,7 @@ struct YourRatingsCard: View {
     }
 }
 
-/// "★ 8/10" in amber, or "Not rated".
+/// "★ 8/10" in mint, or "Not rated".
 struct RatingFigure: View {
     let rating: Int?
     let size: CGFloat
@@ -522,7 +522,7 @@ struct RatingFigure: View {
             Text("★ \(rating)/10")
                 .font(.jakarta(size: size, weight: .bold, relativeTo: size > 18 ? .title3 : .body))
                 .monospacedDigit()
-                .foregroundStyle(Color.amber)
+                .foregroundStyle(Color.brand)
         } else {
             Text("Not rated")
                 .font(.jakarta(size: size > 18 ? 17 : 15, relativeTo: .body))
@@ -634,12 +634,12 @@ struct SetlistSection: View {
             if show.setlistProposal?.status == "pending" {
                 Notice(title: "A setlist is waiting for your review",
                        text: "A setlist from \(sourceName(show.setlistProposal?.source)) was found for this show. Your ratings and comments are kept if you accept it.",
-                       symbol: "tray.and.arrow.down", tint: .amber, action: ("Review", reviewStoredProposal))
+                       symbol: "tray.and.arrow.down", tint: .attention, action: ("Review", reviewStoredProposal))
             }
             if show.needsReview == true, show.setlistSource == "archive" {
                 Notice(title: "Check this setlist",
                        text: "The Internet Archive's recordings of this show don't agree on the setlist, so one was picked. You can edit any song.",
-                       symbol: "exclamationmark.bubble", tint: .amber,
+                       symbol: "exclamationmark.bubble", tint: .attention,
                        action: ("It looks right", { store.markSetlistReviewed(showId: show.id) }))
             }
 
@@ -661,7 +661,7 @@ struct SetlistSection: View {
                         Text(group.label.uppercased())
                             .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
                             .tracking(0.8)
-                            .foregroundStyle(Color.brandLight)
+                            .foregroundStyle(Color.brand)
                             .accessibilityAddTraits(.isHeader)
                         VStack(spacing: 0) {
                             ForEach(Array(group.songs.enumerated()), id: \.element.id) { index, song in
@@ -684,7 +684,7 @@ struct SetlistSection: View {
                             ProgressView().controlSize(.small)
                             Text("Saving…")
                         } else {
-                            Image(systemName: "icloud.and.arrow.up").foregroundStyle(Color.amber)
+                            Image(systemName: "icloud.and.arrow.up").foregroundStyle(Color.attention)
                             Text("Saved on this iPhone. It syncs when you're back online.")
                         }
                     }
@@ -820,7 +820,7 @@ struct SongRow: View {
                     .frame(minWidth: 20, alignment: .trailing)
                 VStack(alignment: .leading, spacing: 2) {
                     (Text(song.name.isEmpty ? "Untitled" : song.name).foregroundStyle(Color.textPrimary)
-                     + Text(segue.map { " \($0)" } ?? "").foregroundStyle(Color.brandLight).fontWeight(.bold))
+                     + Text(segue.map { " \($0)" } ?? "").foregroundStyle(Color.brand).fontWeight(.bold))
                         .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
                     if let seen {
                         Text("Seen \(seen)×")
@@ -854,7 +854,7 @@ struct SongRow: View {
                     Text("★ \(rating)")
                         .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
                         .monospacedDigit()
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.brand)
                 } else {
                     Text("Rate")
                         .font(.jakarta(size: 13, relativeTo: .footnote))
@@ -1015,18 +1015,18 @@ struct QueuedShowDetail: View {
                 case .queued:
                     Notice(title: "Waiting to sync",
                            text: "Saved on this iPhone. It finishes saving when you're back online. Then you can rate it, add a note and see its setlist.",
-                           symbol: "icloud.and.arrow.up", tint: .amber)
+                           symbol: "icloud.and.arrow.up", tint: .attention)
                 case .needsAnswer:
                     Notice(title: "Already logged?",
                            text: store.possibleDuplicateQuestion(entry, existingId: entry.possibleDuplicateOf),
-                           symbol: "questionmark.circle", tint: .amber,
+                           symbol: "questionmark.circle", tint: .attention,
                            action: ("Add as a separate show", {
                                flow.run { await store.answerPossibleDuplicate(showId: entry.showId, addAnyway: true) ?? .refused("That show isn't waiting any more.") }
                            }))
                     Button("Don't add", role: .destructive) { store.discardQueuedShow(showId: entry.showId); dismiss() }
                 case .failed:
                     Notice(title: "Couldn't be added", text: entry.problem ?? "The server didn't accept this show.",
-                           symbol: "exclamationmark.triangle", tint: .amber,
+                           symbol: "exclamationmark.triangle", tint: .danger,
                            action: ("Delete", { store.discardQueuedShow(showId: entry.showId); dismiss() }))
                 }
             }

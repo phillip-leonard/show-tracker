@@ -29,7 +29,7 @@ struct PersonSheet: View {
                     VStack(spacing: Space.x2) {
                         PersonAvatar(name: name, photoURL: profile?.photoURL, size: 72)
                         Text(name).font(.brand(.lg, weight: .semibold))
-                        if let handle { Text("@\(handle)").font(.brand(.sm)).foregroundStyle(.secondary) }
+                        if let handle { Text("@\(handle)").font(.brand(.sm)).foregroundStyle(Color.textSecondary) }
                         if isBlocked {
                             Text("Blocked").font(.caption.weight(.semibold)).foregroundStyle(Color.danger)
                         } else if isFriend {
@@ -60,7 +60,7 @@ struct PersonSheet: View {
                             Button("Remove friend", role: .destructive) { confirmRemove = true }
                                 .disabled(busy)
                         } else if store.hasSentRequest(to: person.uid) {
-                            Label("Request sent", systemImage: "paperplane").foregroundStyle(.secondary)
+                            Label("Request sent", systemImage: "paperplane").foregroundStyle(Color.textSecondary)
                         } else if let request = store.incoming.first(where: { $0.from == person.uid }) {
                             Button("Accept friend request") { run { await store.accept(request) } }
                                 .disabled(store.busy.contains(request.id))
@@ -146,7 +146,7 @@ struct ReportProfileSheet: View {
                 Section {
                     Text("Reports are reviewed within 24 hours. Anything that breaks the Community Guidelines is removed, and repeat offenders lose their account.")
                         .font(.brand(.sm))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
                 .brandRow()
 
@@ -168,7 +168,7 @@ struct ReportProfileSheet: View {
                 } header: {
                     Text(reason?.requiresDetails == true ? "What happened?" : "Anything else we should know?")
                 } footer: {
-                    if let problem { Text(problem).foregroundStyle(Color.amber) }
+                    if let problem { Text(problem).foregroundStyle(Color.danger) }
                 }
                 .brandRow()
 

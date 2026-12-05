@@ -36,7 +36,7 @@ struct NotificationsView: View {
                                 Label(friends.incoming.count == 1 ? "1 friend request" : "\(friends.incoming.count) friend requests",
                                       systemImage: "person.badge.plus")
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.textMuted)
                             }
                         }
                     }
@@ -48,7 +48,7 @@ struct NotificationsView: View {
                 if !inbox.loaded {
                     HStack { Spacer(); ProgressView("Loading notifications…"); Spacer() }
                 } else if let problem = inbox.loadProblem, inbox.notifications.isEmpty {
-                    Text(problem).foregroundStyle(.secondary)
+                    Text(problem).foregroundStyle(Color.textSecondary)
                 } else if visible.isEmpty {
                     emptyState
                 }
@@ -95,7 +95,7 @@ struct NotificationsView: View {
                  ? "Follow a band and you'll see it here when they announce a tour, a date at a venue on your bucket list, or a show going on sale near you."
                  : "Replies and likes on your comments and photos, and news from the bands you follow, show up here.")
                 .font(.brand(.sm))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
         }
         .padding(.vertical, Space.x2)
     }
@@ -169,7 +169,7 @@ private struct NotificationRow: View {
                 if let s = d.url, let url = URL(string: s) {
                     Link(line, destination: url).font(.brand(.xs))
                 } else {
-                    Text(line).font(.brand(.xs)).foregroundStyle(.secondary)
+                    Text(line).font(.brand(.xs)).foregroundStyle(Color.textSecondary)
                 }
             }
             let more = (n.dateCount ?? n.dates.count) - n.dates.count
@@ -181,12 +181,12 @@ private struct NotificationRow: View {
     private var onsaleDetails: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(n.windows.enumerated()), id: \.offset) { _, w in
-                (Text("\(w.label): ").foregroundStyle(Color.textMuted) + Text(w.when).foregroundStyle(.secondary))
+                (Text("\(w.label): ").foregroundStyle(Color.textMuted) + Text(w.when).foregroundStyle(Color.textSecondary))
                     .font(.brand(.xs))
             }
             if let code = n.presaleCode {
                 // One run of text, so the source wraps instead of being cut off.
-                (Text("Presale code: ").foregroundStyle(.secondary)
+                (Text("Presale code: ").foregroundStyle(Color.textSecondary)
                  + Text(code).font(.system(.caption, design: .monospaced).weight(.semibold))
                  + Text(n.codeSource.map { " (\($0))" } ?? "").foregroundStyle(Color.textMuted))
                     .font(.brand(.xs))

@@ -123,7 +123,7 @@ struct NameEditor: View {
                     .submitLabel(.done)
                     .onSubmit { Task { await save() } }
             } footer: {
-                if let problem { Text(problem).foregroundStyle(Color.amber) }
+                if let problem { Text(problem).foregroundStyle(Color.danger) }
                 else { Text("Shown next to anything you share, and to friends.") }
             }
             .brandRow()
@@ -178,7 +178,7 @@ struct HandleClaim: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: Space.x1) {
-                    if let problem { Text(problem).foregroundStyle(Color.amber) }
+                    if let problem { Text(problem).foregroundStyle(Color.danger) }
                     Text("3–20 characters: lowercase letters, numbers and underscores. It can't be changed once it's set, so choose carefully.")
                 }
             }
@@ -248,7 +248,7 @@ struct PhotoURLEditor: View {
                     .accessibilityLabel("Photo preview")
                 }
             } footer: {
-                if let problem { Text(problem).foregroundStyle(Color.amber) }
+                if let problem { Text(problem).foregroundStyle(Color.danger) }
                 else { Text("A link to a picture already online. Leave it empty for no photo.") }
             }
             .brandRow()

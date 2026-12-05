@@ -62,9 +62,22 @@ The decisions behind the native iOS app, approved by Phillip. **This file is the
 
 ## Design
 
-- **The shipped colors** (D-5), from `app/globals.css`, not `DESIGN_SYSTEM_GUIDE.md`: brand green `#10B981`, amber `#FFB700`, purple `#D946EF`, background `#2A2A4E`/`#1F1F3A`. Dark only in v1.
+- ~~**The shipped colors** (D-5), from `app/globals.css`~~ **Superseded for native by Setlist-First (2026-12-05, below).** The web keeps D-5's colors (`fixtures/design/tokens.json`, checked against `app/globals.css`).
 - Plus Jakarta Sans, bundled as the `.ttf` files from Google Fonts (OFL) in Part 3 and scaled with Dynamic Type. Navigation and tab bars keep the system font.
 - System materials and components first, so iOS 26 provides Liquid Glass.
+
+### Setlist-First restyle (decided 2026-12-05)
+
+The plan and the Part 1 audit are [`RESTYLE-AUDIT.md`](RESTYLE-AUDIT.md); the mockups are the Setlist-First canvas (SF01–SF30), a visual reference only.
+
+- **Look:** the setlist is the hero of every show card. Colors (native only): background `#0D1B26`, raised surface `#132634`, pressed `#1C3242`, separators `#23394A`, strong borders `#2E4A5E`, text `#E8EEF2` / `#9FB3C2` / muted `#8A9FAF`, mint `#34D399` (primary actions, set labels, debuts, ratings), orange `#FB923C` (bustouts and gaps; `attention` is the same orange for notices), danger `#F87171`. The table is `fixtures/design/native-tokens.json`, checked against the asset catalog by DesignSystemTests, which also checks every text color at 4.5:1 on every surface.
+- **Type:** Plus Jakarta Sans for the UI; SF Mono (`Font.mono`, `.monoDate`, `.monoLabel`, `.monoCount`, `.monoCaption`, system text styles, so Dynamic Type) for dates, set labels, gaps, counts and durations. No bundled mono face.
+- **Chrome stays the system's:** `TabView`, `NavigationStack`, toolbars, `.searchable`, sheets; Liquid Glass on iOS 26. Content cards are solid (`surface` + hairline border) on every iOS version; glass is only on the system chrome. The mockups' tab bar and headers are illustrations.
+- **Radii:** cards 16, tiles and buttons 12, tags 6 (`Radius.card`, `.tile`, `.tag`).
+- **Shared components** in DesignSystem, each with previews: `SetlistSummary`, `ShowCard`, `StatTile` / `StatGrid`, `FilterChip`, `ToggleChip`, `Tag`, `SectionHeader`, `FlowLayout`. They take plain values, so DesignSystem still doesn't depend on Core.
+- **Rules:** a tag or tile with no data is hidden, never 0. Bustout and debut always carry their "gap N" / "debut" label. A show card is one VoiceOver element. No color is written in a feature screen: only `Color.<token>` (a grep in each PR).
+- **Dark only for now; a light palette later** (Part 1 question 2). The catalog keeps an appearance slot per color.
+- **Saved searches move to Firestore**, shared by web and app (Part 1 question 6), in their own web + rules + native PR. **Advanced search** gets shared contract fixtures run by JS and Swift. **Gaps:** Phish's `sourceGap` only for now; "new for you" and the Chase list are computed on the device.
 
 ## Xcode Cloud (Q-07, D-7)
 
@@ -139,7 +152,7 @@ Not during the Year in Review peak (Dec 2 to mid-January), because the cutover m
 
 - **Tabs:** Shows · Friends · Stats · Me, plus the system Search tab (`Tab(role: .search)`), each its own NavigationStack. `.sidebarAdaptable` makes them a sidebar on a wide iPad window. Every screen is a placeholder until its feature is built. Shows has the Shows/Upcoming segment and a + that does nothing yet.
 - **Me** has identity, "Create your account" (guests), sign out, delete account, the legal links and the version. This is the deletion path the privacy policy should name at cutover (above).
-- **The colors are the web's, in an asset catalog** (`DesignSystem/Resources/Colors.xcassets`, dark appearance set). `fixtures/design/tokens.json` is the table: DesignSystemTests checks the catalog against it, and `lib/__tests__/designTokens.test.js` checks `app/globals.css`. Screens sit on `#2A2A4E` with `#1F1F3A` rows (`brandScreen()`, `brandRow()`). Bars and the tab bar are left to the system, which gives them Liquid Glass on iOS 26; a card is glass there and the surface color on iOS 18 (`brandCard()`).
+- **The colors are in an asset catalog** (`DesignSystem/Resources/Colors.xcassets`, dark appearance set). They were the web's until native 4.0.60; since then they're the Setlist-First palette (Design, above), with `fixtures/design/native-tokens.json` as the table. Screens sit on the background with raised rows (`brandScreen()`, `brandRow()`). Bars and the tab bar are left to the system, which gives them Liquid Glass on iOS 26; cards are solid on both versions (`brandCard()`).
 - **Deep links:** `Core/DeepLink` is `lib/deepLinks.js` ported, and both run `fixtures/deep-links/links.json` (which also pins the route list to `lib/navRoutes.js`). Show, band, song, venue and Year in Review open their placeholder. Every other claimed path opens the same page in SFSafariViewController, and so does one of our pages the app doesn't claim (`/reset/*`). SFSafariViewController doesn't share the app's sign-in, so a page that needs an account shows the web's signed-out view.
 - **D-6 is live:** the AASA file claims `/` with a `ref` query only (`{"/": "/", "?": {"ref": "*"}}`, the only component with a query). `deepLinks.test.js` applies Apple's documented matching rules to the file: `/?ref=…` opens the app; `/`, `/?utm_source=…`, `/artist/*`, `/reset/*` and the other unclaimed pages stay in Safari. A `?ref=` is kept until the next account sign-in or guest upgrade, or used at once when an account is already signed in (the web does the same on load). The Capacitor app opens these links too, where `AppContext` already keeps the ref.
 - **Crashlytics:** Release builds report. A hidden Developer screen (Debug only: tap the version in Me five times) turns collection on for a Debug build and has a test error and a test crash.

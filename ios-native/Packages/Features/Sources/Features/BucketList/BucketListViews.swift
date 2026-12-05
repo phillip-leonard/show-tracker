@@ -59,7 +59,7 @@ struct BucketListScreen: View {
             if let loadProblem {
                 Section {
                     HStack {
-                        Text(loadProblem).foregroundStyle(Color.amber)
+                        Text(loadProblem).foregroundStyle(Color.danger)
                         Spacer()
                         Button("Try again") { attempt += 1 }.buttonStyle(.borderless)
                     }

@@ -28,7 +28,7 @@ public struct SignInView: View {
                         .font(.jakarta(size: 34, weight: .bold, relativeTo: .largeTitle))
                     Text("Every show you've seen, every song you've heard.")
                         .font(.jakarta(size: 16, relativeTo: .body))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.top, 48)
@@ -93,13 +93,13 @@ public struct SignInView: View {
                 if let error {
                     Text(error)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.danger)
                         .multilineTextAlignment(.center)
                 }
 
                 Text("Guests keep their shows on this account until they sign up. Ticket scanning, friends and anything other people see need an account.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                     .multilineTextAlignment(.center)
 
                 LegalLinks()
@@ -151,10 +151,10 @@ struct CheckboxToggleStyle: ToggleStyle {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
                     .font(.title3)
-                    .foregroundStyle(configuration.isOn ? Color.accentColor : .secondary)
+                    .foregroundStyle(configuration.isOn ? Color.brand : Color.textSecondary)
                 configuration.label
                     .multilineTextAlignment(.leading)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.textPrimary)
             }
         }
         .buttonStyle(.plain)

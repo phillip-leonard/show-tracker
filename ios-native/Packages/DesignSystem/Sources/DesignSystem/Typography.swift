@@ -41,3 +41,29 @@ public extension Font {
         .jakarta(size: step.size, weight: weight, relativeTo: step.textStyle)
     }
 }
+
+/// SF Mono (the system's monospaced design) for dates, set labels, gaps,
+/// counts and durations. Each is a system text style, so it scales with
+/// Dynamic Type up to the accessibility sizes. JetBrains Mono in the mockups
+/// maps to this; nothing is bundled.
+public extension Font {
+    /// SF Mono in the text style a step of the scale stands in for.
+    static func mono(_ step: TypeScale, weight: Font.Weight = .regular) -> Font {
+        mono(step.textStyle, weight: weight)
+    }
+
+    /// SF Mono in a text style (caption2 11, caption 12, footnote 13,
+    /// subheadline 15, body 17, title3 20 at the default size).
+    static func mono(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
+        .system(textStyle, design: .monospaced, weight: weight)
+    }
+
+    /// A show's date on cards and headers ("2026-11-22"): 13pt.
+    static let monoDate = Font.mono(.footnote, weight: .medium)
+    /// A set label ("I", "II", "E", "SET I"): 11pt bold. Uppercase it.
+    static let monoLabel = Font.mono(.caption2, weight: .bold)
+    /// The number in a tile: 20pt bold.
+    static let monoCount = Font.mono(.title3, weight: .bold)
+    /// A gap, a duration, "×3", "in 5 days": 11pt semibold.
+    static let monoCaption = Font.mono(.caption2, weight: .semibold)
+}

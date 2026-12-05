@@ -24,7 +24,7 @@ struct ShowMediaSection: View {
                 MediaTitle(category: .photo, count: nil)
                 Text("Photos, videos, posters and setlist photos from everyone at this show are for accounts.")
                     .font(.brand(.sm))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                 Button("Create an account to see photos") { upgrading = true }
                     .buttonStyle(.bordered)
                     .tint(.brand)
@@ -121,7 +121,7 @@ private struct ShowMediaGalleries: View {
                     onOpen: { index in viewing = MediaViewerState(items: items, index: index) })
             }
             if let notice {
-                Text(notice.text).font(.brand(.sm)).foregroundStyle(notice.error ? Color.amber : Color.textMuted)
+                Text(notice.text).font(.brand(.sm)).foregroundStyle(notice.error ? Color.danger : Color.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -189,7 +189,7 @@ private struct MediaGalleryCard: View {
                         Label(sort.label, systemImage: "arrow.up.arrow.down")
                             .font(.caption.weight(.semibold))
                     }
-                    .tint(.secondary)
+                    .tint(Color.textSecondary)
                     .accessibilityLabel("Sort \(category.title)")
                     .accessibilityValue(sort.label)
                 }
@@ -208,12 +208,12 @@ private struct MediaGalleryCard: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.vertical, Space.x3)
             case .offline where items.isEmpty:
                 Text("Photos will show when you're back online.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             case .failed(let message) where items.isEmpty:
-                Text(message).font(.brand(.sm)).foregroundStyle(.secondary)
+                Text(message).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             default:
                 if items.isEmpty {
-                    Text(category.emptyText).font(.brand(.sm)).foregroundStyle(.secondary)
+                    Text(category.emptyText).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 } else {
                     LazyVGrid(columns: columns, spacing: Space.x2) {
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -245,7 +245,7 @@ struct MediaThumbnail: View {
                         if let image = phase.image {
                             image.resizable().scaledToFill()
                         } else if phase.error != nil {
-                            Image(systemName: "photo").foregroundStyle(.secondary)
+                            Image(systemName: "photo").foregroundStyle(Color.textSecondary)
                         } else {
                             ProgressView()
                         }
@@ -259,7 +259,7 @@ struct MediaThumbnail: View {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 30))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.35))
+                        .foregroundStyle(Color.onMedia, Color.mediaBackdrop.opacity(0.35))
                 }
             }
             .clipShape(RoundedRectangle.brand(Radius.lg))

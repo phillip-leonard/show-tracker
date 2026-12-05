@@ -21,7 +21,7 @@ struct CommentsSection: View {
                 CommentsTitle(count: nil)
                 Text("Comments from everyone at this show are for accounts.")
                     .font(.brand(.sm))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                 Button("Create an account to see comments") { upgrading = true }
                     .buttonStyle(.bordered)
                     .tint(.brand)
@@ -82,13 +82,13 @@ private struct CommentsThreadView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.vertical, Space.x3)
             case .offline:
                 Text("Comments will show when you're back online.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             case .failed(let message) where thread.entries.isEmpty:
-                Text(message).font(.brand(.sm)).foregroundStyle(.secondary)
+                Text(message).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             default:
                 if thread.entries.isEmpty {
                     Text("No comments yet. Be the first to share a memory from this show.")
-                        .font(.brand(.sm)).foregroundStyle(.secondary)
+                        .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 } else {
                     VStack(alignment: .leading, spacing: Space.x4) {
                         ForEach(thread.entries) { entry in entryView(entry) }
@@ -97,7 +97,7 @@ private struct CommentsThreadView: View {
             }
 
             if let notice {
-                Text(notice.text).font(.brand(.sm)).foregroundStyle(notice.error ? Color.amber : Color.textMuted)
+                Text(notice.text).font(.brand(.sm)).foregroundStyle(notice.error ? Color.danger : Color.textMuted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,7 +187,7 @@ private struct CommentRow: View {
                     }
                     if let at = comment.createdAt {
                         Text(at, format: .relative(presentation: .named))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Color.textSecondary)
                     }
                     if isNew {
                         Text("New").font(.caption2.weight(.bold)).foregroundStyle(Color.brand)
@@ -200,7 +200,7 @@ private struct CommentRow: View {
                     } label: {
                         Image(systemName: "ellipsis").frame(width: 32, height: 24).contentShape(Rectangle())
                     }
-                    .tint(.secondary)
+                    .tint(Color.textSecondary)
                     .accessibilityLabel("More for \(comment.authorName)'s comment")
                 }
                 Text(comment.text)
@@ -210,12 +210,12 @@ private struct CommentRow: View {
                     Button(action: onLike) {
                         Label(likeCount > 0 ? "\(likeCount)" : "Like", systemImage: liked ? "heart.fill" : "heart")
                     }
-                    .tint(liked ? Color.danger : .secondary)
+                    .tint(liked ? Color.danger : Color.textSecondary)
                     .disabled(busy || mine)
                     .accessibilityLabel(liked ? "Unlike" : "Like")
                     .accessibilityValue(likeCount == 1 ? "1 like" : "\(likeCount) likes")
                     if canReply {
-                        Button("Reply", systemImage: "arrowshape.turn.up.left", action: onReply).tint(.secondary)
+                        Button("Reply", systemImage: "arrowshape.turn.up.left", action: onReply).tint(Color.textSecondary)
                     }
                 }
                 .font(.caption.weight(.semibold))
@@ -297,7 +297,7 @@ private struct CommentComposer: View {
                 }
             }
             if let problem {
-                Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber)
+                Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger)
             }
         }
         .onAppear { if focusOnAppear { focused = true } }
@@ -338,7 +338,7 @@ struct ReportContentSheet: View {
             Form {
                 Section {
                     Text("Reports are reviewed within 24 hours. Anything that breaks the Community Guidelines is removed, and repeat offenders lose their account.")
-                        .font(.brand(.sm)).foregroundStyle(.secondary)
+                        .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
                 .brandRow()
                 Section("What's wrong with it?") {
@@ -356,7 +356,7 @@ struct ReportContentSheet: View {
                 } header: {
                     Text(reason?.requiresDetails == true ? "What happened?" : "Anything else we should know?")
                 } footer: {
-                    if let problem { Text(problem).foregroundStyle(Color.amber) }
+                    if let problem { Text(problem).foregroundStyle(Color.danger) }
                 }
                 .brandRow()
             }

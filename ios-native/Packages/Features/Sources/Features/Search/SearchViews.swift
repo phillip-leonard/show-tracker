@@ -656,7 +656,7 @@ struct ArtistGroupsScreen: View {
                             Text(ShowSearch.average(group.averageRating) ?? "--")
                                 .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
                                 .monospacedDigit()
-                                .foregroundStyle(group.averageRating == nil ? Color.textMuted : Color.amber)
+                                .foregroundStyle(group.averageRating == nil ? Color.textMuted : Color.brand)
                                 .frame(minWidth: 52, alignment: .trailing)
                                 .accessibilityLabel(group.averageRating.map { String(format: "average rating %.1f", $0) } ?? "not rated")
                         }

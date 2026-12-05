@@ -18,15 +18,15 @@ public struct TermsGateView: View {
                 Text("Community Guidelines")
                     .font(.jakarta(size: 28, weight: .bold, relativeTo: .title))
                 Text("To keep using MySetlists, please agree to our Terms of Service.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.textSecondary)
                 ForEach(Terms.summary, id: \.title) { item in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title).font(.headline)
-                        Text(item.body).font(.subheadline).foregroundStyle(.secondary)
+                        Text(item.body).font(.subheadline).foregroundStyle(Color.textSecondary)
                     }
                 }
                 Link("Read the full Terms of Service", destination: Terms.url)
-                if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+                if let error { Text(error).foregroundStyle(Color.danger).font(.footnote) }
                 Button {
                     busy = true
                     Task {
@@ -58,16 +58,16 @@ public struct SuspendedView: View {
 
     public var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "shield.slash").font(.system(size: 40)).foregroundStyle(.red)
+            Image(systemName: "shield.slash").font(.system(size: 40)).foregroundStyle(Color.danger)
             Text("Your account has been suspended")
                 .font(.jakarta(size: 22, weight: .bold, relativeTo: .title2))
                 .multilineTextAlignment(.center)
             Text("This account was suspended for breaking the [Community Guidelines](\(Terms.url.absoluteString)). Its posts have been removed and it can no longer be used.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
             Text("If you think this was a mistake, email [\(Terms.supportEmail)](mailto:\(Terms.supportEmail)) and we'll look at it again.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
             Button("Sign out") { Task { await session.signOut() } }
                 .buttonStyle(.bordered)
                 .frame(minHeight: 44)
@@ -79,7 +79,7 @@ public struct SuspendedView: View {
             Text("You can delete this account now, while you're still signed in. After you sign out, email [\(Terms.supportEmail)](mailto:\(Terms.supportEmail)) to delete it or to get a copy of your data.")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
         }
         .padding(24)
         .frame(maxWidth: 480)
@@ -100,9 +100,9 @@ public struct UpdateRequiredView: View {
                 .font(.jakarta(size: 22, weight: .bold, relativeTo: .title2))
             Text("This version of the app is no longer supported. Update to keep using MySetlists. Your shows are safe in your account.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.textSecondary)
             if let reason = session.appConfig?.reason {
-                Text(reason).font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                Text(reason).font(.footnote).multilineTextAlignment(.center).foregroundStyle(Color.textSecondary)
             }
             Link(destination: AppVersion.appStoreURL) {
                 Text("Update on the App Store").frame(maxWidth: .infinity, minHeight: 44)

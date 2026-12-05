@@ -127,7 +127,7 @@ struct VenueScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                 Text(name)
                     .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.brand)
                     .accessibilityAddTraits(.isHeader)
                 if venue?.isVerified == true { VerifiedBadge(size: 22) }
             }
@@ -154,7 +154,7 @@ struct VenueScreen: View {
                         .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
                 }
                 .buttonStyle(.bordered)
-                .tint(onList ? Color.brand : Color.secondary)
+                .tint(onList ? Color.brand : Color.textSecondary)
                 .disabled(bucketBusy)
                 .accessibilityHint(onList ? "Takes \(name) off your venue bucket list" : "You'll hear when a band you follow plays here")
             }
@@ -529,7 +529,7 @@ struct VenueRatingSheet: View {
                     Text("Review (optional)")
                 } footer: {
                     HStack {
-                        if let problem { Text(problem).foregroundStyle(Color.amber) }
+                        if let problem { Text(problem).foregroundStyle(Color.danger) }
                         Spacer()
                         Text("\(draft.review.count)/\(VenueRatings.maxReview)").monospacedDigit()
                     }
@@ -659,7 +659,7 @@ struct ReportVenueSheet: View {
                 } header: {
                     Text("Additional details (optional)")
                 } footer: {
-                    if let problem { Text(problem).foregroundStyle(Color.amber) }
+                    if let problem { Text(problem).foregroundStyle(Color.danger) }
                 }
                 .brandRow()
             }
@@ -703,9 +703,4 @@ struct VerifiedBadge: View {
             .foregroundStyle(Color.verified)
             .accessibilityLabel("Verified venue")
     }
-}
-
-extension Color {
-    /// The web's verified blue (Tailwind blue-500).
-    static let verified = Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255)
 }

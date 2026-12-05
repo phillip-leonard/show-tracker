@@ -92,13 +92,13 @@ private struct ImportStartView: View {
                 Section {
                     HStack(spacing: Space.x2) {
                         ProgressView()
-                        Text("Reading it…").font(.brand(.sm)).foregroundStyle(.secondary)
+                        Text("Reading it…").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                 }
                 .brandRow()
             }
             if let problem = model.problem {
-                Section { Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber) }
+                Section { Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger) }
                     .brandRow()
             }
         }
@@ -133,10 +133,10 @@ private struct ImportColumnsView: View {
         List {
             Section {
                 Text("\(rowsText(table?.rows.count ?? 0)) in \(model.fileName). Fix any column that's wrong.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 if table?.truncated == true {
                     Text("Only the first 2,000 rows and 30 columns are imported, and very long cells are cut.")
-                        .font(.brand(.sm)).foregroundStyle(Color.amber)
+                        .font(.brand(.sm)).foregroundStyle(Color.attention)
                 }
             }
             .brandRow()
@@ -161,7 +161,7 @@ private struct ImportColumnsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(value(row, "artist").isEmpty ? "No artist" : value(row, "artist")).font(.brand(.sm, weight: .semibold))
                             Text([value(row, "date"), value(row, "venue"), value(row, "city")].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(Color.textSecondary)
                         }
                     }
                 }
@@ -171,10 +171,10 @@ private struct ImportColumnsView: View {
             Section {
                 if !model.missingColumns.isEmpty {
                     Text("Choose the column for \(model.missingColumns.map(\.label).joined(separator: " and ")).")
-                        .font(.brand(.sm)).foregroundStyle(Color.amber)
+                        .font(.brand(.sm)).foregroundStyle(Color.attention)
                 }
                 if let problem = model.problem {
-                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber)
+                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger)
                 }
             }
             .brandRow()
@@ -211,14 +211,14 @@ private struct ImportReviewView: View {
         List {
             Section {
                 Text("Each show is matched to its setlist. Untick anything you don't want. Nothing is saved until you import.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             .brandRow()
 
             if model.needsDateOrder {
                 Section {
                     Text("\(model.ambiguousCount == 1 ? "1 date" : "\(model.ambiguousCount) dates") could be read two ways (like 03/04/2019). How does this file write dates?")
-                        .font(.brand(.sm)).foregroundStyle(Color.amber)
+                        .font(.brand(.sm)).foregroundStyle(Color.attention)
                     Button("Month first (03/04 is March 4)") { Task { await model.setDateOrder("mdy") } }
                     Button("Day first (03/04 is 3 April)") { Task { await model.setDateOrder("dmy") } }
                 }
@@ -247,7 +247,7 @@ private struct ImportReviewView: View {
             .brandRow()
 
             if let problem = model.problem {
-                Section { Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber) }
+                Section { Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger) }
                     .brandRow()
             }
         }
@@ -276,19 +276,19 @@ private struct ImportReviewView: View {
         if model.checking {
             HStack(spacing: Space.x2) {
                 ProgressView()
-                Text("Finding setlists: \(model.checkedCount) of \(total)").font(.brand(.sm)).foregroundStyle(.secondary)
+                Text("Finding setlists: \(model.checkedCount) of \(total)").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 Spacer()
                 Button("Stop") { model.stopChecking() }.buttonStyle(.borderless)
             }
         } else if model.checkedCount < total {
             HStack {
                 Text("\(total - model.checkedCount) not checked yet; they'll be checked as they're saved.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 Spacer()
                 Button("Check now") { Task { await model.checkSetlists() } }.buttonStyle(.borderless)
             }
         } else if total > 0 {
-            Text("All \(total) checked.").font(.brand(.sm)).foregroundStyle(.secondary)
+            Text("All \(total) checked.").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
         }
     }
 }
@@ -317,10 +317,10 @@ private struct ImportShowRow: View {
                 HStack(spacing: 4) {
                     Text(show.artist.isEmpty ? "No artist" : show.artist).font(.brand(.base, weight: .semibold))
                     if let m = match, !m.unknownArtist, !m.artist.isEmpty, m.artist != show.artist {
-                        Text("→ \(m.artist)").font(.brand(.sm)).foregroundStyle(.secondary)
+                        Text("→ \(m.artist)").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                 }
-                Text(place).font(.caption).foregroundStyle(.secondary)
+                Text(place).font(.caption).foregroundStyle(Color.textSecondary)
                 status(match).font(.caption)
                 if show.canSplit, show.problem.isEmpty {
                     Button(model.split.contains(show.rowIndex) ? "Keep as one show" : "Split into separate shows", systemImage: "scissors") {
@@ -344,13 +344,13 @@ private struct ImportShowRow: View {
         if !show.problem.isEmpty {
             Text("Can't import: \(show.problem)").foregroundStyle(Color.danger)
         } else if let dup = show.duplicate {
-            Text("Skipped: \(dup)").foregroundStyle(.secondary)
+            Text("Skipped: \(dup)").foregroundStyle(Color.textSecondary)
         } else if let m {
             if let setlist = m.setlist {
                 Text("Setlist from \(m.sourceLabel.isEmpty ? setlist.source : m.sourceLabel) · \(setlist.count == 1 ? "1 song" : "\(setlist.count) songs")")
                     .foregroundStyle(Color.brand)
             } else if m.proposal {
-                Text("Setlist from a tape on the Internet Archive, to review").foregroundStyle(Color.amber)
+                Text("Setlist from a tape on the Internet Archive, to review").foregroundStyle(Color.attention)
             } else if m.unknownArtist, show.canSplit, !model.split.contains(show.rowIndex) {
                 Text("Not matched: this row lists more than one artist. Split it to match each one.").foregroundStyle(Color.danger)
             } else if m.unknownArtist {
@@ -358,10 +358,10 @@ private struct ImportShowRow: View {
             } else if let skip = m.skip {
                 Text("Can't import: \(skip)").foregroundStyle(Color.danger)
             } else {
-                Text("No setlist found\(m.status == "error" ? " (\(m.reason))" : ""); imports without one").foregroundStyle(.secondary)
+                Text("No setlist found\(m.status == "error" ? " (\(m.reason))" : ""); imports without one").foregroundStyle(Color.textSecondary)
             }
         } else {
-            Text("Checking…").foregroundStyle(.secondary)
+            Text("Checking…").foregroundStyle(Color.textSecondary)
         }
     }
 }
@@ -402,10 +402,10 @@ private struct ImportDoneView: View {
                 Text(result.summary).font(.brand(.sm))
                 if result.toReview > 0 {
                     Text("Tape setlists from the Internet Archive are waiting for you to review on the show's page. Tape setlists can be incomplete, so nothing is written until you accept one.")
-                        .font(.brand(.sm)).foregroundStyle(.secondary)
+                        .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
                 if let problem = model.problem {
-                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber)
+                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger)
                 }
             }
             .brandRow()
@@ -415,7 +415,7 @@ private struct ImportDoneView: View {
                     ForEach(Array(result.unmatched.prefix(100).enumerated()), id: \.offset) { _, miss in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name(miss)).font(.brand(.sm, weight: .semibold))
-                            Text(miss.reason).font(.caption).foregroundStyle(.secondary)
+                            Text(miss.reason).font(.caption).foregroundStyle(Color.textSecondary)
                         }
                     }
                     if let csvURL {

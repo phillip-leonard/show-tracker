@@ -89,7 +89,7 @@ struct SongListRow: View {
                     Text("★ \(rating.formatted(.number.precision(.fractionLength(1))))")
                         .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
                         .monospacedDigit()
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.brand)
                 }
             }
         }
@@ -181,7 +181,7 @@ struct SongPage: View {
             NavigationLink(value: AppRoute.band(slug: song.artistSlug)) {
                 Text(song.artistName)
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(Color.brandLight)
+                    .foregroundStyle(Color.brand)
             }
             .buttonStyle(.plain)
         }
@@ -254,7 +254,7 @@ struct SongPage: View {
                                 Text("\(perf.rating ?? 0)/10")
                                     .font(.jakarta(size: 14, weight: .bold, relativeTo: .subheadline))
                                     .monospacedDigit()
-                                    .foregroundStyle(Color.amber)
+                                    .foregroundStyle(Color.brand)
                             }
                             .frame(minHeight: TouchTarget.minimum)
                             .contentShape(Rectangle())
@@ -278,7 +278,7 @@ struct SectionTitle: View {
         Text(text.uppercased())
             .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
             .tracking(0.8)
-            .foregroundStyle(Color.brandLight)
+            .foregroundStyle(Color.brand)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -356,7 +356,7 @@ struct PerformanceRow: View {
                 Text("★ \(rating)/10")
                     .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
                     .monospacedDigit()
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.brand)
             }
         }
         .padding(.vertical, Space.x3)

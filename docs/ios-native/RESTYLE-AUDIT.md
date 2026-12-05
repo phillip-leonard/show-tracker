@@ -1,0 +1,287 @@
+# Setlist-First restyle: Part 1 audit (2026-12-05)
+
+**Answered by Phillip (2026-12-05), Part 1 approved:**
+- **Light mode:** ship dark now, light palette later (option b). Colors stay in the asset catalog; no screen hard-codes a color.
+- **Saved searches:** move to Firestore, shared by web and app (option b), in its own web + rules + native PR before the Shows-tab toggles.
+- **Advanced-search contract:** shared `fixtures/advanced-search/` run by JS and Swift; that PR bumps web, Capacitor and native and wires `advancedSearch.test.js` into `test:unit`.
+- **Gap, debut and bustout data:** Phish-only (`sourceGap`) for now; tags stay hidden where there's no data. "New for you" and the Chase list are computed on the device. No server change.
+
+Read-only audit for the native restyle (Setlist-First look, web-parity filters, segmented Me). Native is at **4.0.59** on `main`; no open PRs. Sources: the brief, the Setlist-First canvas (artboards SF01–SF30), `DECISIONS.md`, and the code. `claude/design-direction-setlist-first.md` is not in the repo (nor anywhere on this Mac); this audit works from the brief and the mockups.
+
+---
+
+## 1. Design system
+
+### What `Packages/DesignSystem` defines today
+
+| Area | Today | File |
+|---|---|---|
+| Colors | `BrandColor` enum, 17 named colors in `Colors.xcassets` (any + dark appearances, identical values): `brand #10B981`, `brandLight`, `brandSubtle` (12%), `amber #FFB700`, `amberLight`, `amberSubtle`, `accentPurple`, `bgBase #2A2A4E`, `surface #1F1F3A`, `surfaceHover #35355E`, `textPrimary #F5F5F5`, `textSecondary #B0B0B0`, `textMuted #82829C`, `borderSubtle`/`borderActive` (green at 15%/40%), `success`, `danger #E05555` | `Colors.swift` |
+| Color contract | `fixtures/design/tokens.json` is checked against the catalog (`TokenTests`) **and** against the web's `app/globals.css` (`lib/__tests__/designTokens.test.js`). D-5: "the colors are the web's" | `TokenTests.swift`, `DECISIONS.md:65, 142` |
+| Spacing | `Space.x1…x8` (4–32) | `Metrics.swift` |
+| Radii | `Radius.lg 8`, `xl 12` (default card), `xl2 16`, `xl3 24`; `RoundedRectangle.brand(_:)` continuous | `Metrics.swift` |
+| Touch | `TouchTarget.minimum 44` | `Metrics.swift` |
+| Type | `TypeScale xs…xl4` (12–36) mapped to text styles; `Font.brand(_:weight:)`, `Font.jakarta(size:weight:relativeTo:)`; Plus Jakarta Sans variable TTFs registered from the bundle | `Typography.swift`, `Fonts.swift` |
+| Surfaces | `brandCard(radius:)` (Liquid Glass on iOS 26, `surface` + `borderSubtle` on 18), `brandScreen()` (navigation container background + hidden list background), `brandRow()` (`listRowBackground(surface)`), `brandBackground()` | `Surfaces.swift` |
+| Mono | **Nothing.** 55 ad hoc `.monospaced` and 51 `.monospacedDigit` call sites in Features | — |
+
+Usage in Features: `brandRow` 228, `brandScreen` 61, `brandCard` 33, `.jakarta(` 376, `Font.brand` ~150, `Space.x*` 484, `Radius.*` 75. Color tokens by use: `brand` ~366 (includes `.brand(` font calls), `textSecondary` 146, `textPrimary` 127, `textMuted` 110, `amber` 105, `surface` 25, `borderSubtle` 23, `success` 18, `brandLight` 18, `surfaceHover` 16, `danger` 14, `accentPurple` **0**.
+
+### Proposal: keep the semantic names, re-point the values
+
+Nearly every screen already draws through `BrandColor`, so changing what the names resolve to restyles the whole app in one step. Part 2 then adds the few roles the mockups need.
+
+| Role (existing name) | New value | Note |
+|---|---|---|
+| `bgBase` | `#0D1B26` | background |
+| `surface` | `#132634` | raised surface, cards, rows |
+| `surfaceHover` | `#1C3242` | pressed/selected; used in the mockups |
+| `borderSubtle` | `#23394A` | separators |
+| `borderActive` | `#2E4A5E` | strong borders, outlined tags |
+| `textPrimary` | `#E8EEF2` | |
+| `textSecondary` | `#9FB3C2` | |
+| `textMuted` | `#8A9FAF` (new, not in the mockups) | the mockups have two text levels; the app uses a third 110 times. `#8A9FAF` passes 4.5:1 on bg, surface and surfaceHover |
+| `brand` | mint `#34D399` | primary actions, set labels, debuts, ratings (the mockups color ratings mint) |
+| `brandSubtle` | mint at 12% | |
+| `danger` | `#F87171` | the mockups' destructive red |
+| new `bustout` | orange `#FB923C` | bustouts and gaps |
+| new `onAccent` / `onBustout` | `#062A1D` / `#2A1300` | text on filled mint / orange tags |
+| retire | `amber*`, `brandLight`, `success`, `accentPurple` | `amber` (ratings, highlights) folds into mint; `success` into mint; `accentPurple` is unused |
+
+**Contrast (WCAG, text):** every text pair passes 4.5:1 on bg, surface and surfaceHover. The lowest: `danger` on surfaceHover 4.79, `bustout` on surfaceHover 5.86, `textSecondary` on surfaceHover 6.12. On filled tags: `onAccent` on mint 8.05, `onBustout` on orange 7.79. Mint and orange are close in lightness (0.50 vs 0.41), so they can't be told apart without color vision: the "gap N" / "debut" label is required, as the brief says. Borders `#2E4A5E` on surface are 1.67:1, fine for decoration; the outlined "+N friends" tag carries its meaning in text.
+
+**The web parity contract has to split.** The new palette is native-only, so `fixtures/design/tokens.json` can no longer describe both. Plan: add `fixtures/design/native-tokens.json`, point `TokenTests` (and the `DesignTokens.json` symlink) at it, leave the web's table and test alone, and amend D-5 in `DECISIONS.md` ("native uses the Setlist-First palette; the web keeps its own"). That stays a native-only PR (`fixtures/`, `docs/`, `ios-native/`).
+
+**New pieces in Part 2:**
+- Mono: `Font.mono(_ step: TypeScale, weight:)` = `.system(size:weight:design: .monospaced)` relative to the step's text style, plus named styles `monoDate`, `monoLabel` (set labels, uppercase), `monoCount`, `monoCaption`. Then the 106 ad hoc call sites move to them over Parts 3–8.
+- Radii: `Radius.card 16`, `Radius.tile 12` (tiles and buttons), `Radius.tag 6`; the card default moves 12 → 16.
+- Cards: the mockups draw flat raised cards with a hairline border. **Recommendation:** content cards become solid `surface` + `borderSubtle` on both iOS 18 and 26, and glass stays on the system chrome (bars, tab bar, sheets, toolbars), which is where Apple puts it. Today `brandCard()` is glass on 26; this changes that.
+
+### Screens that hard-code a color
+
+Outside DesignSystem (tests excluded):
+
+| File | What |
+|---|---|
+| `Media/MediaViewer.swift` | 9: black backdrop, white text/controls, `.white.opacity(0.7)`, `.tint(.red)`. A full-screen photo viewer; black/white is right here, but they should become named tokens (`mediaBackdrop`, `onMedia`) so the grep is clean |
+| `Auth/AccountViews.swift` (3), `Auth/EmailSignInView.swift` (2), `Auth/SignInView.swift` (1), `Auth/GateViews.swift` (2) | `.foregroundStyle(.red)` for errors → `danger` |
+| `Auth/SignInView.swift:183` | `ASAuthorizationAppleIDButton` `.white` style: Apple's required button, stays |
+| `Stats/StatsHome.swift:582, 591` | heatmap top level `Color(red: 0x8A…)` and `Color(white: 0.96)` |
+| `Stats/YearInReviewViews.swift:183` | gradient of two RGB colors |
+| `Venues/VenueViews.swift:710` | `Color.verified` blue `#3B82F6` |
+| `Friends/FriendsHome.swift:154` | `.tint(.gray)` |
+
+Also off-palette: **116 uses of the system `.secondary`** (and 2 `.tertiary`, 3 `.primary`) in 25 files, which render iOS's gray, not `#9FB3C2`: `Comments/CommentsSection`, `Auth/SignInView`, `Auth/AccountViews`, `Auth/GateViews`, `Bands/PosterViews`, `Alerts/BandAlertViews`, `Me/ProfileExtrasViews`, `Me/HelpViews`, `Me/MeView`, `Me/BlockedAccountsView`, `Me/PushViews`, `Venues/VenueViews`, `Friends/ShowSocialViews`, `Friends/PersonSheet`, `Friends/ActivityViews`, `Friends/FriendsHome`, `Friends/AddFriendSheet`, `Friends/TagFriendsSheet`, `Shows/ShowExtrasViews`, `Shows/ImportShows`, `Stats/YearInReviewViews`, `Notifications/NotificationsView`, `Media/MediaUploadSheet`, `Media/ShowMediaSection`, `Media/SetlistPhotosScreen`. Part 2 converts these and the table above, so the acceptance grep is clean from Part 2 on.
+
+---
+
+## 2. Light mode
+
+**The app is dark only today**, forced twice: `UIUserInterfaceStyle = Dark` in `Config/Info.plist:70` and `.preferredColorScheme(.dark)` in `App/MySetlistsApp.swift:19` ("dark only in v1", D-5). Every color set's "any" and "dark" appearances are identical, so nothing has a light value.
+
+Options (your call):
+- **(a) Force dark permanently.** No extra work. The mockups are dark only. Risk: none for the restyle; some users want light.
+- **(b) Ship dark now, light palette later.** Also no extra work now, provided tokens stay in the asset catalog (they will) and no screen hard-codes a color (the Part 2 sweep). A light palette later is a catalog change, a mockup pass for contrast, and removing the two overrides; roughly 2–3 days plus design time.
+
+**Recommendation: (b).** It costs nothing extra in these PRs: the catalog already has an appearance slot per color, and the sweep is required anyway.
+
+---
+
+## 3. Setlist data on cards, by source
+
+All sources go through `normalize-show` (`lib/normalizeShow.js`); `sanitizeSong` keeps what the adapter wrote. Swift decodes `set`, `setBreak`, `tape`, `transitionMark`, `footnote`, `jamchart`, `jamchartNote`, `sourceGap`, `debut`, `songId`, `songSlug`, `rating`, `comment` (`Core/Models/Show.swift:132-186`); it does **not** decode `duration` or the song's `tags`.
+
+| Field | elgoose | phish.net | Internet Archive | setlist.fm |
+|---|---|---|---|---|
+| Set / encore | yes (`set`) | yes | partial: only when the tape description has set headers; tracks-only tapes aren't written | yes |
+| Segues | yes (`transitionMark` `>`/`->`) | yes | yes (parsed from the description) | **no** (see the bug below) |
+| Durations | no (upstream `tracktime` not mapped) | no | no (stripped) | no |
+| Gap | no | yes, `sourceGap` (field names marked unverified against live phish.net) | no | no |
+| Debut | no (hard-coded `false`) | no (hard-coded `false`) | no | no |
+| Jam chart | yes (`jamchart`, `jamchartNote`) | yes | no | no |
+
+Relisten is a recordings source only; it never writes a setlist.
+
+So on stored shows:
+- **Durations: no source stores one.** The mockups' `22:14` can't be filled; the duration slot stays hidden everywhere.
+- **Debut: never true from any source.** The web shows a debut from the user's own `tags` on a song, which Swift doesn't decode.
+- **Gap: Phish only** (`sourceGap`, decoded but displayed nowhere today, on web or iOS).
+- **Band-wide per-performance gaps exist off the show**, in the artist snapshot's `shows/<slug>.json` (where a `null` gap means a debut), for the four full-archive bands (Goose, Phish, Umphrey's, King Gizzard). A bustout there is a gap of **50+ shows** (`BUST_OUT_MIN_GAP`). Native only reads that data for posters (`/api/artist-shows?slug=&code=`, which needs a selection code).
+
+**Missing server function (flag, not building it):** nothing gives the app "gaps and debuts for this one show". To show "gap N", "debut" and "N bustouts" for Goose/Umphrey's/KGLW, the server would need either those fields written onto the show's setlist by `normalize-show`/resync from the snapshot, or a small read endpoint keyed by artist + date. Without it, those tags appear only for Phish gaps (and debuts only from user tags, once Swift decodes `tags`). Per the rules, the tags stay hidden when empty, so Parts 2–4 can ship without it.
+
+**Pre-existing bug (both platforms, not in scope):** setlist.fm's `tape` means "played from tape over the PA", but `lib/setlistParser.js:45` stores it as `tape`, which the web (`lib/songIndex.js:156-161`) and native (`ShowDetail.swift:875-879`) read as "segues into the next song". A taped intro shows as a segue.
+
+---
+
+## 4. "New for you" and the Chase list
+
+**No server doc has either.** `userStats/{uid}` holds counts, top-10 lists and the `years` block; `topSongs` is `{name, artist, count}` with no dates, and `computeUserStats` isn't even given show ids. Year in Review's recap counts new bands and venues, not songs.
+
+What exists:
+- **First heard per song** is computed on device: `SongIndex` (`firstSeen.showId`, Swift port of `lib/songIndex.js`), from cached shows, with keys pinned by `fixtures/song-index/keys.json`. `RunIndex` already uses it for "new songs on a tour".
+- **The band's song catalog** is in `/api/artist`, which native already decodes (`BandSnapshot.swift:131-187`): `songs[]` with `isOriginal`, `timesPlayed`, `currentGap`, plus `mostPlayed` (top 25), `overdueOriginals`, `notPlayedSince`. The full `songs[]` exists only for the four full-archive bands; the 16 setlist.fm bands have only `mostPlayed`; any other band has nothing. Phish data can be shown only for 24 hours after fetch.
+- **A chase list already exists on the web**: "Songs you're still chasing" in the Songs I've heard tool (`heardRecord.js:356-360`): the band's originals you haven't heard, minus Jam/Drums/Space, by times played, top 10.
+- Matching your songs to the band's uses normalized titles plus `config/song-title-aliases.json`; `BandPersonal.swift:22-80` already does this.
+
+**Trap:** the plain song index doesn't apply aliases or the loose band key ("Goose (US)" is a separate band; "SOS" and "Same Old Shenanigans" are two songs). Counting "new for you" straight from `firstSeen` over-counts; it has to go through `BandPersonal`'s normalization.
+
+| Option | Effort | Notes |
+|---|---|---|
+| **On device from cached shows (recommended)** | ~1.5 days native (web out of scope) | "N new for you": songs whose normalized `firstSeen` is this show. Chase list: port of `heardRecord` 356-360 over `BandSnapshot.songs` (full for 4 bands, top 25 for 16, hidden for the rest). Shared fixture if the web adopts it later |
+| New server field via `recompute-my-stats` | ~4–6 days, web + server | Needs show ids and a song → first-show map in `lib/stats` (grows with unique songs), the stats job reading Blobs snapshots for every user every 6 h, staleness between runs, and a conflict with phish.net's 24-hour display limit. The per-show join still happens on device |
+
+One rule to settle in Part 3: on your **first show of a band**, every song is "new for you". My proposal is to show the count anyway (it's true), and nothing else changes.
+
+---
+
+## 5. Filters
+
+**Native already ports most of Advanced search.** `Core/Search/ShowSearch.swift` (446 lines) ports `lib/advancedSearch.js` and `lib/savedSearches.js` (same storage keys and caps), `Features/Search/SearchViews.swift` holds the screens, and `ShowSearchTests.swift` (13 tests) mirrors every web test case. The gaps are on the **Shows tab**.
+
+### Web control → native today
+
+| Web control | Native today | Part 3 work |
+|---|---|---|
+| Text filter, artist **or** venue, case-insensitive substring, not trimmed (`showFilters.js:17-22`) | `.searchable` matching artist, venue, **city and setlist songs**, trimmed, accent-insensitive (`ShowList.swift:107-126`) | Narrow to artist/venue to match; song/city search remains on the Search tab |
+| Year (only with >1 year) | Picker in `filterMenu` | Move into the sheet |
+| Single date, raw-string match; date clears year and year clears date (page handlers, `page.jsx:655-656`) | **missing** | Add |
+| Band / Venue pickers | native-only | Remove (not on web) |
+| Badge count = text + year + date + saved search (`extraActiveCount`) | counts year/band/venue, not text | Match the web's count |
+| Sort | web: only "Artist" and "Rating" buttons, default date, **no way back to date** (bug); native: none | Newest / Oldest / Artist / Rating per the brief (Newest = web's default `date`; Oldest is new) |
+| View: Timeline / By artist (follows filters and sort; avg `toFixed(1)`/10 or `--`) | By artist is a separate Search-tab screen, not filter-aware, own sort | Make it a view of the Shows list, filter- and sort-aware (SF04) |
+| Saved-search toggles (replace the simple filters; list sorted newest, ignoring sort) | Search tab only | Add; blocked on question 6 |
+| "Advanced search" link | Search tab only | Add a row in the sheet |
+| Tiles (Shows / Artists / Venues / Avg rating, server numbers with a local fallback, **unfiltered even while filtering**, `--` when none, `★`) | `ShowsSummary`: Bands/Venues label, no fallback, replaced by "N of M shows" while filtered | Use the web's four, unfiltered, with "N of M shows" kept as a line under the chips |
+| Past / Upcoming | native-only segmented control (web has an inline section) | Keep, with counts |
+| Arriving filtered (`?artist=` / `?venue=` seed the **text filter**: substring on artist OR venue; header "Your[ YEAR] shows at X", back link) | Stats rows push `MyShowsList` with exact `bandKey` / venue-key match; `/shows?artist=` opens unfiltered | Keep native's exact-key match (counts agree with Stats; the web's substring match can over-match "Phish & Friends"), add the title and the way back |
+
+### Can Swift reproduce `advancedSearch.js` exactly?
+
+Yes, with these deliberate native differences to remove (each is a one-line change in `ShowSearch.swift` plus its test):
+1. Whitespace-only fields count as active on web; native trims.
+2. Date range: web compares the raw stored string; native normalizes legacy `DD-MM-YYYY` first (moot: all stored dates are ISO now).
+3. Unreadable dates: web puts them **first** in Newest and last in Oldest; native the reverse.
+4. Ratings: native decodes `Int?` 1–10; the web compares the raw number (7.5 stays 7.5). Only matters if a non-integer rating exists.
+5. Text: JS `toLowerCase().includes` is UTF-16, no normalization; Swift `contains` is canonical-equivalence aware. Exact parity means comparing `lowercased().utf16` sequences.
+6. Ordering of option lists: web `.sort()` / `localeCompare`; native `localizedStandardCompare`.
+
+`matchedFields` labels are identical on both, in the same order: "matched your notes", "matched a song in the setlist", "matched tagged friend", joined with " · ".
+
+**Contract tests:** the shared-fixture pattern already exists (`fixtures/` symlinked into CoreTests; `FixtureLoader` on Swift, `fs.readdirSync` + `UPDATE_FIXTURES=1` on JS). A `fixtures/advanced-search/*.json` (shows, filters, id sets, expected ids + `matchedFields`, sorts) fits it. **But** the JS runner means a file in `lib/__tests__/` and a `package.json` change, which makes that PR non-native-only (web + Capacitor + native bumps). Also, `lib/__tests__/advancedSearch.test.js` **isn't in `test:unit`, so it doesn't run in CI today**. See question C below.
+
+**Recent searches:** the brief says "the web keeps 5"; the code keeps **8** (`MAX_HISTORY = 8`, `lib/savedSearches.js:10`). Native keeps 8 too. Plan: keep 8 (matches the web) unless you want both changed.
+
+---
+
+## 6. Saved searches
+
+Web: `localStorage`, keys `advSearch:<uid>:saved` (max 20, `{name, filters, savedAt}`, same name replaces) and `advSearch:<uid>:history` (max 8, `{summary, at}`). Nothing on the server. Native mirrors it in UserDefaults under the same keys, so each device has its own list today.
+
+| Option | Effort | What it touches |
+|---|---|---|
+| **(a) Native-only storage** | ~0.5 day (the storage exists; only the Shows-tab toggles are new) | `ios-native/` only. Web and app lists stay separate |
+| **(b) Firestore, shared** | ~3 days | `users/{uid}/savedSearches/{id}` (owner-only rules, guests allowed: it's their own data) + rules tests; web `lib/savedSearches.js` goes async (Advanced search and the Shows page), with a one-time copy from localStorage on first load and a migrated flag; native reads/writes the same collection and copies its UserDefaults list once. Recent searches stay per device. A web + rules + native PR (all three versions bump). Tour and festival keys in saved filters already resolve the same way on both (shared `buildTourIndex` fixtures) |
+
+Your lean is (b); I agree. Not building either until you answer.
+
+---
+
+## 7. Recordings
+
+Native's `ListeningViews.swift` already covers nearly all of it: list, Soundboard/label, ★ rating and review count, taper and transfer credits, the chain on one truncated line, the pick (`archivalAudioPick` written by `ShowsStore.pickRecording` as a single-field `updateData`), first recording as default, the "Listen" button with `linkLabel` opening SFSafariViewController, and hidden when there's nothing. The server (`archival-audio-lookup`) has no band allow-list: any artist on Relisten gets a lookup.
+
+Gaps for Part 4:
+1. **Footnote**: native "Recordings are hosted by Relisten and its sources, not by MySetlists."; the brief's "Hosted by the Internet Archive via Relisten, not by MySetlists." wins.
+2. **One recording**: web makes it selectable and writes the pick; native shows a static row and never writes. With one recording the default is already right, so I'd keep native's static row (no write needed).
+3. **Show all**: native shows 3 + "Show all N" (a deliberate native choice, DECISIONS.md:272); web lists all. Keep.
+4. **Offline**: when the lookup fails native also hides "Where to stream this show"; web keeps it. Fix by decoupling the two.
+5. Section order: native puts recordings before streaming; web the reverse. SF06 has only recordings; keep native's order.
+6. No Core tests for `Listening` decoding and selection; add them.
+7. Relisten's free-text `source.source` label can be a paragraph or HTML; neither app cleans it. Strip tags and clamp to one line in Part 4.
+8. Native skips web's `requestStatsRecompute()` after the pick. The pick isn't a stat, so no change.
+
+---
+
+## 8. Me inventory → Library | Profile | Settings
+
+Order in `MeView` today, with where each goes. G = guests see it, A = accounts.
+
+| # | Row (today) | Write path / target | Goes to |
+|---|---|---|---|
+| 0 | Update banner (`safeAreaInset`) | App Store link | Stays on Me, above the segments |
+| 1 | Identity header (name, "Signed in with …") | read-only | **Header above the segments** (SF28), plus Share my page (only with handle + public) |
+| 2 | Library: Tours, Runs, Festivals (A), Wishlist, Bucket list, Setlist photos (A) | routes | **Library** |
+| 3 | "Create your account" (G) | `GuestUpgradeView` | **Profile** for guests (replaces Profile) |
+| 4 | Profile: Name, Handle, Photo | `moderate-content`; `userProfiles.photoURL` | **Profile** |
+| 4 | Public profile toggle, link, Share, Preview | `userProfiles.publicProfile` | **Profile** |
+| 4 | Show my activity to friends | `userProfiles.shareActivity` + `friends` | **Profile** |
+| 4 | Community leaderboard | `userProfiles.showOnLeaderboard` + `recompute-my-stats` | **Profile** |
+| 5 | Email: Product news, All emails (A with an email) | `update-email-preferences` | **Settings › Notifications** |
+| 6 | Blocked accounts (A) | `friends` `unblock` | **Settings › Account** |
+| 7 | Your notes (G, A) | read-only screen | **Library** |
+| 8 | Push notifications (3 states) | `PushCenter` | **Settings › Notifications** |
+| 9 | Bands you follow (G, A) | `userProfiles.favoriteArtists` + `resolve-artist` | **Library** |
+| 9 | Alert settings | `notificationPrefs.*`, `alertSettings/{uid}` | **Settings › Notifications** ("Band alerts") |
+| 10 | Signed in with | read-only | **Settings › Account** |
+| 11 | How to use, Send feedback, Terms, Privacy, Guidelines, Contact support | routes / SFSafari / mailto | **Settings › Help** |
+| 11 | What's new, Roadmap, Release notes (website) | three rows | **Settings › Help**, one "What's new & roadmap" row opening those three |
+| 11 | Request a copy of your data (under Help today) | mailto | **Settings › Account** |
+| 12 | Sign out, Delete my account | `signOutPrompt`, `delete-account` | **Settings** |
+| 13 | Version + five-tap debug rows | — | **Settings** |
+
+Rows that don't fit cleanly, and my proposal:
+- **Bands you follow** leaves Alert settings' section. `FollowedBandsView` keeps a link to Alert settings; Settings' "Band alerts" row shows "N bands" as in SF29.
+- **Release notes (website)** isn't in the brief's Help list; it goes under "What's new & roadmap".
+- **The public profile link** opens the external browser, unlike the other web rows (SFSafari). It's the user's own page, so the external browser is fine; I'd leave it.
+- **Email section** is hidden without an email, so Notifications can be just push + alerts. Fine.
+- **Library counts** (mono, hidden when unknown): Tours, Runs, notes and followed bands are already in memory. Wishlist, bucket list, festivals and setlist photos need their stores loaded, so they show a count once loaded and no number until then.
+
+Deep links and routes:
+- `/runs`, `/tours`, `/wishlist`, `/bucket-list`, `/festivals`, `/setlist-photos` → Library; `/how-to-use`, `/feedback`, `/roadmap` → Settings (the roadmap push too). `DeepLinkTests` (13 `.me` assertions) and `LibraryDestinationTests` get updated.
+- `/profile` opens Me's root. Server emails use it for "Open email settings", "Change your on-sale alert preferences" (both Settings) and "See the bands you follow" (Library). Without a server change, `/profile` should land on **Settings**, since two of the three are there.
+- Your notes, Bands you follow, Alert settings, Blocked accounts and What's new have no `AppRoute`; Part 8 adds routes so they can be targeted.
+- Copy that names old paths: `PersonSheet.swift:180`, `FriendsParts.swift:88` ("Me → Blocked accounts"), `ShowDetail.swift:177` ("Me → Public profile"), `VenueViews.swift:309`.
+- **Existing bug:** on the wide-iPad sidebar, `LibraryTabRoot` (`Shell/LibraryViews.swift:84-92`) has no `.setlistPhotos` case and shows the "Coming to the app" placeholder. Fixed in Part 8.
+
+Guests: Library without Festivals and Setlist photos; Profile replaced by "Create your account"; Settings keeps push, alerts (no email rows), Signed in with ("None yet"), Help, the "lose my shows" sign-out warning, Delete and Version. Matches the brief.
+
+---
+
+## 9. Where the mockups and the rules disagree (rules win)
+
+- SF06 shows a "0 debuts" tile → hidden.
+- SF06 shows a `22:14` duration → no source stores durations; never shown.
+- SF06 footnote ends "Opens outside the app." → the brief's footnote.
+- The mockups use JetBrains Mono → SF Mono.
+- The mockups' tab bar and headers are drawn → system `TabView`, `NavigationStack`, toolbars.
+- SF29 has no "Contact support" or release notes → kept, per the brief and the inventory.
+
+---
+
+## 10. Proposed PR split
+
+Each from the latest `main`, native patch bump, TestFlight checks in the PR. Versions assume nothing else lands in between.
+
+| PR | Part | Native | Contents |
+|---|---|---|---|
+| 1 | 2 | 4.0.60 | Tokens re-pointed, `native-tokens.json` split + D-5 amendment, mono styles, radii, solid cards, `SetlistSummary`, `ShowCard`, `StatTile`/grid, `FilterChip`, `Tag`, `SectionHeader` with previews; the hard-coded and `.secondary` sweep (whole app takes the new palette here) |
+| 2 | 3a | 4.0.61 | Shows home (Past/Upcoming, chips, tiles, year sections of `ShowCard`), "new for you" + chase list on device, filter & sort sheet without saved searches, By artist view, arriving filtered, Upcoming (SF05) |
+| 3 | 3b | 4.0.62 | Advanced search restyle (SF03) and the parity fixes from §5; contract fixtures (non-native-only if the JS runner is added; see question C) |
+| 4 | 3c | after Q6 | (b): a web + rules + native PR for Firestore saved searches, then the Shows-tab toggles. (a): toggles only, native-only |
+| 5 | 4 | next | Show detail (SF06) and recordings fixes |
+| 6 | 5 | next | Friends, person, notifications |
+| 7 | 6 | next | Stats, Stats lists, Year in Review, Community, Search tab |
+| 8 | 7a | next | Band, song, venue |
+| 9 | 7b | next | Tours, tour page, Runs, Festivals, Wishlist, Bucket list, Setlist photos |
+| 10 | 8 | next | Me segmented, routes and deep links, iPad Setlist photos fix |
+
+Part 7 is split because it's 10 screens; Part 3 because it's the biggest behavior change. Part 8 could run in parallel with 4–7 (different files) if you want it sooner.
+
+## 11. Found in passing, not in scope
+
+- setlist.fm `tape` shown as a segue (§3), web and native.
+- Web Shows sort can't return to date order once Artist or Rating is picked.
+- `lib/__tests__/advancedSearch.test.js` isn't in `test:unit`; no tests for `savedSearches`.
+- `DECISIONS.md:144` says only `/?ref=` is claimed in the AASA file; the file claims many more paths.
+- phish.net field names in `phishnetAdapter.js` are marked unverified against a live response.

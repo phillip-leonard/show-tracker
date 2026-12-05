@@ -23,14 +23,14 @@ struct FriendActivitySection: View {
             case .idle, .loading where shown.isEmpty:
                 HStack(spacing: Space.x2) {
                     ProgressView()
-                    Text("Loading activity…").font(.brand(.sm)).foregroundStyle(.secondary)
+                    Text("Loading activity…").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
             case .failed(let message) where shown.isEmpty:
-                Text(message).font(.brand(.sm)).foregroundStyle(.secondary)
+                Text(message).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             default:
                 if shown.isEmpty {
                     Text("When your friends add or rate a show, it shows up here.")
-                        .font(.brand(.sm)).foregroundStyle(.secondary)
+                        .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 } else {
                     ForEach(shown.prefix(Self.preview)) { item in
                         ActivityRow(item: item, person: $person)
@@ -124,12 +124,12 @@ struct ActivityScreen: View {
                         Text(filter == .all
                              ? "Nothing here yet. When your friends add or rate a show, it shows up here."
                              : "Nothing like that from your friends yet.")
-                            .font(.brand(.sm)).foregroundStyle(.secondary)
+                            .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                     ForEach(shown) { item in ActivityRow(item: item, person: $person) }
                 } footer: {
                     if let problem = activity.problem {
-                        Text(problem).foregroundStyle(Color.amber)
+                        Text(problem).foregroundStyle(Color.danger)
                     }
                 }
                 .brandRow()
@@ -204,12 +204,12 @@ struct ActivityRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text(item.timestamp, format: .relative(presentation: .named))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: icon)
                     .font(.footnote)
-                    .foregroundStyle(item.action == .ratedShow ? Color.amber : Color.brand)
+                    .foregroundStyle(item.action == .ratedShow ? Color.brand : Color.brand)
                     .accessibilityHidden(true)
             }
             .contentShape(Rectangle())

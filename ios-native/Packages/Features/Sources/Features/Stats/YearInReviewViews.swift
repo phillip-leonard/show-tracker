@@ -110,7 +110,7 @@ struct YearInReviewScreen: View {
     private func card<Actions: View>(title: String, text: String, @ViewBuilder actions: () -> Actions) -> some View {
         VStack(alignment: .leading, spacing: Space.x3) {
             Text(title).font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-            Text(text).font(.brand(.sm)).foregroundStyle(.secondary)
+            Text(text).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             actions()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,18 +169,18 @@ private struct YearRecapBody: View {
                 .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
                 .tracking(2)
                 .foregroundStyle(Color.brand)
-            (Text("Your ") + Text(String(year)).foregroundColor(Color.amber))
+            (Text("Your ") + Text(String(year)).foregroundColor(Color.brand))
                 .font(.jakarta(size: 36, weight: .heavy, relativeTo: .largeTitle))
             Text("in live music").font(.jakarta(size: 22, weight: .bold, relativeTo: .title2))
             Text("Updated through \(ShowDateText.display(recap.updatedThrough))")
-                .font(.brand(.sm)).foregroundStyle(.secondary)
+                .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 .padding(.top, Space.x1)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.vertical, Space.x6)
         .background(
-            LinearGradient(colors: [Color(red: 0.11, green: 0.11, blue: 0.21), Color(red: 0.16, green: 0.16, blue: 0.31)],
+            LinearGradient(colors: [Color.surface, Color.surfaceHover],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle.brand(Radius.xl2)
         )
@@ -200,7 +200,7 @@ private struct YearRecapBody: View {
             ])
             if recap.totalCities > 1 {
                 Text("Across \(plural(recap.totalCities, "city", "cities"))")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -243,7 +243,7 @@ private struct YearRecapBody: View {
                             .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
                             .foregroundStyle(Color.brand)
                         Text(rarest.name).font(.jakarta(size: 20, weight: .heavy, relativeTo: .title3))
-                        Text(rarestLine(rarest)).font(.brand(.sm)).foregroundStyle(.secondary)
+                        Text(rarestLine(rarest)).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .brandCard(radius: Radius.xl2)
@@ -261,7 +261,7 @@ private struct YearRecapBody: View {
                                     .font(.caption).foregroundStyle(Color.textMuted)
                             }
                             Spacer(minLength: Space.x2)
-                            Text("after \(plural(bust.gap, "show"))").font(.brand(.sm)).foregroundStyle(.secondary)
+                            Text("after \(plural(bust.gap, "show"))").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -291,7 +291,7 @@ private struct YearRecapBody: View {
                         Text(buddy.name).font(.jakarta(size: 20, weight: .heavy, relativeTo: .title3))
                             .foregroundStyle(Color.textPrimary).lineLimit(1)
                         Text("\(plural(buddy.shows, "show")) together in \(String(year))")
-                            .font(.brand(.sm)).foregroundStyle(.secondary)
+                            .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                     Spacer(minLength: Space.x2)
                     Text("Shows together").font(.brand(.sm, weight: .semibold)).foregroundStyle(Color.brand)
@@ -393,7 +393,7 @@ private struct YearRecapBody: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Missing a show?").font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
                 Text("Updated through \(ShowDateText.display(recap.updatedThrough)). Add it and every number here updates.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             Spacer(minLength: Space.x2)
             Button("Add it", systemImage: "plus", action: addShow).buttonStyle(.bordered)
@@ -426,11 +426,11 @@ private struct NoSetlistLine: View {
                         (Text("\(plural(shows.count, "show has", "shows have")) no setlist — ")
                             + Text("add \(shows.count == 1 ? "it" : "them") for full stats").foregroundColor(Color.brand).bold())
                             .font(.brand(.sm))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.textSecondary)
                             .multilineTextAlignment(.leading)
                         Image(systemName: "chevron.down").font(.caption)
                             .rotationEffect(.degrees(open ? 180 : 0))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.textSecondary)
                     }
                     .frame(minHeight: TouchTarget.minimum)
                 }
@@ -440,7 +440,7 @@ private struct NoSetlistLine: View {
                     RecapRows(shows, id: \.id) { show in
                         NavigationLink(value: AppRoute.show(id: show.id)) {
                             HStack(spacing: Space.x3) {
-                                Text(ShowDateText.display(show.date)).font(.brand(.sm)).foregroundStyle(.secondary)
+                                Text(ShowDateText.display(show.date)).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                                 Text(show.venue.isEmpty ? show.artist : "\(show.artist) · \(show.venue)")
                                     .font(.brand(.sm)).foregroundStyle(Color.textPrimary).lineLimit(1)
                                 Spacer(minLength: Space.x2)

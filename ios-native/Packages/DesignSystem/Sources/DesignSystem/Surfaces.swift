@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// System materials first (DECISIONS.md, "Design"): on iOS 26 and later a
-/// card is Liquid Glass; on iOS 18 it's the web's surface color with its
-/// subtle green border. Bars, tab bars, sheets and lists are left to the
-/// system, which gives them glass on its own.
+/// Surfaces (Setlist-First). Content cards are the raised surface with a
+/// hairline border on every iOS version; Liquid Glass stays on the system's
+/// own chrome (bars, the tab bar, toolbars, sheets), which gets it on iOS 26
+/// without any code here (DECISIONS.md, "Design").
 public extension View {
     /// A card: a grouped block of content on the app background.
-    func brandCard(radius: CGFloat = Radius.xl) -> some View {
+    func brandCard(radius: CGFloat = Radius.card) -> some View {
         modifier(BrandCard(radius: radius))
     }
 
-    /// The app's background (`#2A2A4E`) behind views that don't draw their
-    /// own: the sign-in and gate screens.
+    /// The app's background behind views that don't draw their own: the
+    /// sign-in and gate screens.
     func brandBackground() -> some View {
         background(Color.bgBase.ignoresSafeArea())
     }
@@ -24,10 +24,10 @@ public extension View {
             .scrollContentBackground(.hidden)
     }
 
-    /// A list or form row on the surface color (`#1F1F3A`). Apply to each
-    /// Section.
+    /// A list or form row on the raised surface. Apply to each Section.
     func brandRow() -> some View {
         listRowBackground(Color.surface)
+            .listRowSeparatorTint(Color.borderSubtle)
     }
 }
 
@@ -36,15 +36,9 @@ struct BrandCard: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle.brand(radius)
-        if #available(iOS 26, *) {
-            content
-                .padding(Space.x4)
-                .glassEffect(.regular, in: shape)
-        } else {
-            content
-                .padding(Space.x4)
-                .background(Color.surface, in: shape)
-                .overlay(shape.strokeBorder(Color.borderSubtle))
-        }
+        content
+            .padding(Space.x4)
+            .background(Color.surface, in: shape)
+            .overlay(shape.strokeBorder(Color.borderSubtle))
     }
 }

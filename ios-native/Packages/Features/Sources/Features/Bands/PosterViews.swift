@@ -32,7 +32,7 @@ struct MakePosterButton: View {
             .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
             .padding(.horizontal, Space.x3).padding(.vertical, Space.x2)
             .overlay(Capsule().strokeBorder(Color.borderSubtle))
-            .foregroundStyle(Color.amber)
+            .foregroundStyle(Color.brand)
             .frame(minHeight: TouchTarget.minimum)
     }
 }
@@ -53,7 +53,7 @@ struct HeardToolCard: View {
                     .foregroundStyle(Color.textPrimary)
                     .labelStyle(TintedIconLabel())
                 Text("Every song you've heard live, your rarest catches and bust-outs, and a poster to share.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Space.x2) {
                         ForEach(bands) { entry in
@@ -62,8 +62,8 @@ struct HeardToolCard: View {
                             } label: {
                                 HStack(spacing: 4) {
                                     Text(entry.band.name).fontWeight(.semibold)
-                                    Text("· \(entry.shows.count)").foregroundStyle(.secondary)
-                                    Image(systemName: "arrow.up.right").font(.caption2).foregroundStyle(.secondary)
+                                    Text("· \(entry.shows.count)").foregroundStyle(Color.textSecondary)
+                                    Image(systemName: "arrow.up.right").font(.caption2).foregroundStyle(Color.textSecondary)
                                 }
                                 .font(.brand(.sm))
                                 .padding(.horizontal, Space.x3).padding(.vertical, Space.x2)
@@ -138,7 +138,7 @@ struct MyPosterScreen: View {
     private func card<Actions: View>(title: String, text: String, @ViewBuilder actions: () -> Actions) -> some View {
         VStack(alignment: .leading, spacing: Space.x3) {
             Text(title).font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-            Text(text).font(.brand(.sm)).foregroundStyle(.secondary)
+            Text(text).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             actions()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,9 +166,9 @@ private struct PosterRecordView: View {
         VStack(alignment: .leading, spacing: Space.x3) {
             Text(record.name)
                 .font(.jakarta(size: 26, weight: .heavy, relativeTo: .largeTitle))
-                .foregroundStyle(Color.amber)
+                .foregroundStyle(Color.brand)
             Text("Songs you've heard live, from your \(record.shows == 1 ? "show" : "\(record.shows) shows") in MySetlists\(record.yearSpan.isEmpty ? "" : " · \(record.yearSpan)")")
-                .font(.brand(.sm)).foregroundStyle(.secondary)
+                .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             FigureGrid(figures: [
                 (record.shows.formatted(), record.shows == 1 ? "Show" : "Shows", nil),
                 (record.years.formatted(), record.years == 1 ? "Year" : "Years", nil),
@@ -180,7 +180,7 @@ private struct PosterRecordView: View {
                 Text(first.date == last.date
                      ? "\(ShowDateText.display(first.date)) at \(first.venue)"
                      : "First show \(ShowDateText.display(first.date)) at \(first.venue) · latest \(ShowDateText.display(last.date)) at \(last.venue)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Color.textSecondary)
             }
         }
 
@@ -190,7 +190,7 @@ private struct PosterRecordView: View {
                 PosterImagesView(artist: artist, name: record.name, shows: record.shows, songs: record.uniqueSongs)
             } else {
                 Text("Add setlists to at least \(MyPoster.minShowsWithSetlist) of your \(record.name) shows to make a poster.")
-                    .font(.brand(.sm)).foregroundStyle(.secondary)
+                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             Text(MyPoster.archiveNote).font(.caption).foregroundStyle(Color.textMuted)
         }
@@ -201,7 +201,7 @@ private struct PosterRecordView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(record.top.enumerated()), id: \.element.id) { i, song in
                         HStack {
-                            Text("\(i + 1)").font(.caption).foregroundStyle(.secondary).frame(width: 22, alignment: .leading)
+                            Text("\(i + 1)").font(.caption).foregroundStyle(Color.textSecondary).frame(width: 22, alignment: .leading)
                             Text(song.name).lineLimit(1)
                             Spacer()
                             Text("\(song.count)×").font(.brand(.sm, weight: .bold)).foregroundStyle(Color.brand)
@@ -231,7 +231,7 @@ private struct PosterRecordView: View {
                                 Text(song.firstHeard == song.lastHeard
                                      ? ShowDateText.display(song.firstHeard)
                                      : "First \(ShowDateText.display(song.firstHeard)) · last \(ShowDateText.display(song.lastHeard))")
-                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .font(.caption2).foregroundStyle(Color.textSecondary)
                             }
                             Spacer()
                             Text("\(song.count)×").font(.brand(.sm, weight: .bold)).foregroundStyle(Color.brand)
@@ -248,12 +248,12 @@ private struct PosterRecordView: View {
             VStack(alignment: .leading, spacing: Space.x2) {
                 PosterSectionTitle("Shows with no setlist (\(answer.noSetlist.count))")
                 Text("Counted in your shows and venues, but no songs yet. Add a setlist and its songs join your record.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Color.textSecondary)
                 VStack(spacing: 0) {
                     ForEach(answer.noSetlist) { show in
                         NavigationLink(value: AppRoute.show(id: show.id)) {
                             HStack {
-                                Text(ShowDateText.display(show.date)).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                                Text(ShowDateText.display(show.date)).foregroundStyle(Color.textSecondary).frame(width: 110, alignment: .leading)
                                 Text([show.venue, show.city].filter { !$0.isEmpty }.joined(separator: ", ")).lineLimit(1)
                                 Spacer()
                                 Text("Add setlist").font(.brand(.sm, weight: .semibold)).foregroundStyle(Color.brand)
@@ -356,7 +356,7 @@ struct ServerPosterImages: View {
                         .clipShape(RoundedRectangle.brand(Radius.lg))
                         .accessibilityLabel("\(alt), \(kind == .feed ? "feed" : "story") size")
                 } else if let problem {
-                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber)
+                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger)
                 } else {
                     ProgressView(drawingLabel).frame(maxWidth: .infinity, minHeight: 220)
                 }
@@ -385,9 +385,9 @@ struct ServerPosterImages: View {
                 }
             }
             if let linkProblem {
-                Text(linkProblem).font(.brand(.sm)).foregroundStyle(Color.amber)
+                Text(linkProblem).font(.brand(.sm)).foregroundStyle(Color.danger)
             }
-            Text(linkNote).font(.caption).foregroundStyle(.secondary)
+            Text(linkNote).font(.caption).foregroundStyle(Color.textSecondary)
         }
         .task(id: "\(requestKey)|\(kind.rawValue)") { await drawIfNeeded() }
     }
@@ -461,7 +461,7 @@ struct HeardSaveScreen: View {
             Label("Save these shows to MySetlists", systemImage: "music.note.list")
                 .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
             Text("Create a free account and the shows you picked are added with their setlists.")
-                .font(.brand(.sm)).foregroundStyle(.secondary)
+                .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             Button("Create your account") { upgrading = true }.buttonStyle(.borderedProminent).tint(.brand)
         } else if let result, let selection {
             Label("Saved", systemImage: "checkmark.circle.fill")
@@ -469,7 +469,7 @@ struct HeardSaveScreen: View {
             Text(summary(result)).font(.brand(.base))
             if !result.failed.isEmpty {
                 Text("\(result.failed.count == 1 ? "1 show" : "\(result.failed.count) shows") couldn't be added. Check your connection and try again.")
-                    .font(.brand(.sm)).foregroundStyle(Color.amber)
+                    .font(.brand(.sm)).foregroundStyle(Color.danger)
                 Button("Try again") { Task { await save(selection) } }.buttonStyle(.bordered).disabled(saving)
             }
             HStack {
@@ -494,7 +494,7 @@ struct HeardSaveScreen: View {
             .disabled(saving || n == 0)
             Button("Not now") { router.paths[.shows] = [] }.buttonStyle(.bordered).disabled(saving)
         } else if let problem {
-            Text(problem).font(.brand(.base)).foregroundStyle(.secondary)
+            Text(problem).font(.brand(.base)).foregroundStyle(Color.textSecondary)
             Button("Try again") { Task { await load() } }.buttonStyle(.bordered)
         } else {
             ProgressView("Getting the shows you picked…").frame(maxWidth: .infinity).padding(.top, Space.x8)

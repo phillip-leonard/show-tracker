@@ -50,7 +50,7 @@ struct RatingGrid: View {
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
                         .foregroundStyle(rating == n ? Color.bgBase : Color.textPrimary)
-                        .background(rating == n ? Color.amber : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
+                        .background(rating == n ? Color.brand : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(n) out of 10")
@@ -270,14 +270,14 @@ struct ProposalReviewSheet: View {
                         .font(.jakarta(size: 15, relativeTo: .body))
                         .foregroundStyle(Color.textSecondary)
                     ForEach(warnings, id: \.self) { warning in
-                        Notice(title: "Check this", text: warning, symbol: "exclamationmark.triangle", tint: .amber)
+                        Notice(title: "Check this", text: warning, symbol: "exclamationmark.triangle", tint: .attention)
                     }
                     ForEach(SetGroups.group(songs)) { group in
                         VStack(alignment: .leading, spacing: Space.x1) {
                             Text(group.label.uppercased())
                                 .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
                                 .tracking(0.8)
-                                .foregroundStyle(Color.brandLight)
+                                .foregroundStyle(Color.brand)
                             Text(group.songs.enumerated().map { i, song in
                                 song.name + (i < group.songs.count - 1 ? (song.tape == true ? " \(song.transitionMark.flatMap { $0.isEmpty ? nil : $0 } ?? ">") " : ", ") : "")
                             }.joined())

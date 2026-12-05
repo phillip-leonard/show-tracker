@@ -17,7 +17,7 @@ struct BlockedAccountsView: View {
             Section {
                 if store.blockedUids.isEmpty {
                     Text("You haven't blocked anyone. You can block someone from their row in Friends, or from their card.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
                 ForEach(store.blockedUids, id: \.self) { uid in
                     let name = names[uid] ?? "Blocked account"

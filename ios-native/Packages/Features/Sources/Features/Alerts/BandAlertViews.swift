@@ -103,7 +103,7 @@ struct FollowBandButton: View {
             Label(following ? "Following" : "Follow", systemImage: following ? "bell.fill" : "bell")
         }
         .buttonStyle(.bordered)
-        .tint(following ? .brand : .secondary)
+        .tint(following ? .brand : Color.textSecondary)
         .disabled(flow.busy || session.user == nil)
         .accessibilityLabel(following ? "Following \(name)" : "Follow \(name)")
         .accessibilityHint(following ? "Unfollows" : "Get tour and on-sale alerts")
@@ -140,7 +140,7 @@ struct FollowedBandsView: View {
 
             Section {
                 if follows.isEmpty {
-                    Text("You're not following any bands yet.").foregroundStyle(.secondary)
+                    Text("You're not following any bands yet.").foregroundStyle(Color.textSecondary)
                 }
                 ForEach(follows, id: \.name) { band in
                     NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: band.name))) { Text(band.name) }
@@ -196,7 +196,7 @@ struct AlertSettingsView: View {
             }
             if !isGuest { engagementSection }
             if let problem {
-                Section { Text(problem).foregroundStyle(Color.amber) }.brandRow()
+                Section { Text(problem).foregroundStyle(Color.danger) }.brandRow()
             }
         }
         .brandScreen()

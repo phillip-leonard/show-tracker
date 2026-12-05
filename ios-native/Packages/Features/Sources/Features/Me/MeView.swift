@@ -193,7 +193,7 @@ private struct Identity: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(.brand(.sm))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
         }

@@ -86,7 +86,7 @@ struct CommunityScreen: View {
             .brandRow()
 
             Section {
-                people(Community.raters(stats, blocked: blocked), friends: friendUids, one: "rating", many: "ratings", tint: .amber)
+                people(Community.raters(stats, blocked: blocked), friends: friendUids, one: "rating", many: "ratings", tint: .brand)
             } header: {
                 header("Top Raters", systemImage: "star.fill", tint: .danger)
             }
@@ -115,7 +115,7 @@ struct CommunityScreen: View {
                         }
                         Spacer(minLength: Space.x2)
                         VStack(alignment: .trailing, spacing: 2) {
-                            CountChip(text: Community.rating(song.avgRating), tint: .amber)
+                            CountChip(text: Community.rating(song.avgRating), tint: .brand)
                             Text(Community.count(song.ratingCount, "rating", "ratings"))
                                 .font(.jakarta(size: 12, relativeTo: .caption))
                                 .foregroundStyle(Color.textSecondary)
@@ -124,7 +124,7 @@ struct CommunityScreen: View {
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                header("Top Rated Songs", systemImage: "chart.line.uptrend.xyaxis", tint: .amber)
+                header("Top Rated Songs", systemImage: "chart.line.uptrend.xyaxis", tint: .brand)
             }
             .brandRow()
 
@@ -145,12 +145,12 @@ struct CommunityScreen: View {
                                 .foregroundStyle(Color.textSecondary)
                         }
                         Spacer(minLength: Space.x2)
-                        CountChip(text: Community.count(venue.showCount, "show", "shows"), tint: .amber)
+                        CountChip(text: Community.count(venue.showCount, "show", "shows"), tint: .brand)
                     }
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                header("Top Venues", systemImage: "building.2.fill", tint: .amber)
+                header("Top Venues", systemImage: "building.2.fill", tint: .brand)
             }
             .brandRow()
 

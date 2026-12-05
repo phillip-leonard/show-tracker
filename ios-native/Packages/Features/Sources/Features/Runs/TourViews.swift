@@ -136,7 +136,7 @@ private struct TourRow: View {
                 Text("★ \(avg.formatted(.number.precision(.fractionLength(1))))")
                     .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
                     .monospacedDigit()
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.brand)
             }
             FavoriteTourButton(tour: tour, compact: true)
         }
@@ -144,7 +144,7 @@ private struct TourRow: View {
     }
 }
 
-/// The star (`TourFavoriteButton`): filled amber when on, disabled while its write is in flight.
+/// The star (`TourFavoriteButton`): filled mint when on, disabled while its write is in flight.
 struct FavoriteTourButton: View {
     @Environment(FavoriteToursStore.self) private var favorites
     let tour: TourIndex.Tour
@@ -155,7 +155,7 @@ struct FavoriteTourButton: View {
         Button { favorites.toggle(tour) } label: {
             Image(systemName: on ? "star.fill" : "star")
                 .font(.system(size: compact ? 16 : 20, weight: .semibold))
-                .foregroundStyle(on ? Color.amber : Color.textMuted)
+                .foregroundStyle(on ? Color.brand : Color.textMuted)
                 .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
                 .contentShape(Rectangle())
         }
@@ -229,7 +229,7 @@ struct TourPage: View {
                     NavigationLink(value: AppRoute.band(slug: tour.artistSlug)) {
                         Text(tour.artistName)
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                            .foregroundStyle(Color.brandLight)
+                            .foregroundStyle(Color.brand)
                     }
                     .buttonStyle(.plain)
                     HStack(spacing: Space.x2) {
@@ -288,7 +288,7 @@ struct TourPage: View {
                                     Text("★ \(rating)/10")
                                         .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
                                         .monospacedDigit()
-                                        .foregroundStyle(Color.amber)
+                                        .foregroundStyle(Color.brand)
                                 }
                             }
                             .frame(minHeight: TouchTarget.minimum)
@@ -300,7 +300,7 @@ struct TourPage: View {
                             NavigationLink(value: AppRoute.venue(key: key)) {
                                 Text(stop.venue)
                                     .font(.jakarta(size: 12, relativeTo: .caption))
-                                    .foregroundStyle(Color.brandLight)
+                                    .foregroundStyle(Color.brand)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.trailing)
                                     .frame(maxWidth: 140, alignment: .trailing)

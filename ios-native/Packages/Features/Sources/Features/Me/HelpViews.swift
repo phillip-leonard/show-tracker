@@ -169,7 +169,7 @@ struct FeedbackScreen: View {
                         .foregroundStyle(Color.brand)
                     if isAccount {
                         Text("If it's an idea, it may appear on the roadmap once it's reviewed. You'll get a notification when it does.")
-                            .font(.brand(.sm)).foregroundStyle(.secondary)
+                            .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                     Button("Send more feedback") { draft = FeedbackDraft(); sent = false }
                     NavigationLink("See the roadmap", value: AppRoute.roadmap)
@@ -211,7 +211,7 @@ struct FeedbackScreen: View {
                     }
                     .buttonStyle(.borderedProminent).tint(.brand)
                     .disabled(!draft.canSend || sending)
-                    if let problem { Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber) }
+                    if let problem { Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger) }
                 }
                 .listRowBackground(Color.clear)
             }
@@ -280,14 +280,14 @@ struct RoadmapScreen: View {
                 .brandRow()
             }
             if let problem = store.problem {
-                Text(problem).font(.brand(.sm)).foregroundStyle(Color.amber).brandRow()
+                Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger).brandRow()
             }
             let top = RoadmapBoard.mostRequested(store.items)
             ForEach(RoadmapColumn.allCases) { column in
                 let items = RoadmapBoard.column(column, in: store.items)
                 Section {
                     if items.isEmpty {
-                        Text("Nothing here yet").font(.brand(.sm)).foregroundStyle(.secondary)
+                        Text("Nothing here yet").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                     ForEach(items) { item in
                         RoadmapRow(item: item, mostRequested: top.contains(item.id), voted: store.voted.contains(item.id),
