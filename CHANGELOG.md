@@ -4,6 +4,32 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.49] — 2026-12-05
+
+Ships in **iOS 3.13.65** (Capacitor, `MARKETING_VERSION` 3.13.64 → 3.13.65)
+and **native 4.0.62**. The website's Advanced search behaves exactly as before;
+the native app's now matches it.
+
+**Advanced search: one contract for the web and the native app.** The native
+Search tab's advanced search had six small differences from the web's
+(trimming, how dates compared, where an unreadable date sorted, Unicode
+matching, the order of the suggestion lists). Both now run the same cases.
+
+- New `fixtures/advanced-search/search.json`: shows, 22 searches and the
+  Artist/Venue/City suggestions, each with what the web finds, why
+  (`matchedFields`) and in what order. `lib/__tests__/advancedSearchFixtures.test.js`
+  checks the web against it (`UPDATE_FIXTURES=1` regenerates); the native
+  `ShowSearchFixtureTests` checks the app against the same file.
+- `lib/advancedSearch.js` gains `sortResults` and `searchOptions`, moved
+  unchanged out of `AdvancedSearchView.jsx` so the cases can reach them.
+- `lib/__tests__/advancedSearch.test.js` was never in `test:unit`; it and the
+  new fixture test now run in CI.
+- Native: the Advanced search screen takes the Setlist-First look (show cards
+  with a "matched your notes" hint, mono counts), lists nothing until a filter
+  is set (as the web does), and opens on your saved and recent searches.
+
+---
+
 ## [5.60.48] — 2026-12-04
 
 Ships in **iOS 3.13.64** (Capacitor, `MARKETING_VERSION` 3.13.63 → 3.13.64).
