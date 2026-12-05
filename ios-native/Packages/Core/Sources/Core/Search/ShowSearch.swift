@@ -5,6 +5,12 @@ import Foundation
 // components/search/AdvancedSearchView.jsx), with saved and recent searches
 // (lib/savedSearches.js) and the Shows page's "By artist" view. It reads the
 // shows already on this device; nothing is sent anywhere.
+//
+// Matching, order and suggestions are the web's to the character: both run
+// the cases in fixtures/advanced-search/ (ShowSearchFixtureTests.swift,
+// lib/__tests__/advancedSearchFixtures.test.js). That means JavaScript's
+// semantics, not Swift's: text compares as UTF-16 with no trimming, accent
+// folding or Unicode normalization, and dates compare as stored strings.
 
 /// The filters (`EMPTY_FILTERS`). Empty strings and a 0 rating mean "any".
 public struct ShowSearchFilters: Codable, Hashable, Sendable {
@@ -26,10 +32,11 @@ public struct ShowSearchFilters: Codable, Hashable, Sendable {
 
     public init() {}
 
-    /// `hasActiveFilters`: any field set.
+    /// `hasActiveFilters`: any field set. A field of spaces counts, as on
+    /// the web (`Boolean(value)`).
     public var isActive: Bool {
         minRating > 0 || ![artist, venue, city, country, dateFrom, dateTo, tourKey, festivalKey, notes, friendUid, song]
-            .allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .allSatisfy(\.isEmpty)
     }
 
     // Saved searches written by an older build may miss a field: read it as "any".
@@ -55,9 +62,23 @@ public enum ShowSearch {
         public var id: String { show.id }
     }
 
-    /// `includesCI`: a case-insensitive "contains" (the web's toLowerCase).
+    /// `includesCI`: `toLowerCase().includes()`, compared as UTF-16 code
+    /// units the way JavaScript does. Swift's own `contains` treats
+    /// canonically equivalent text as equal ("ó" and "o" + U+0301); the web
+    /// doesn't, so neither does this.
     static func includes(_ haystack: String?, _ needle: String) -> Bool {
-        (haystack ?? "").lowercased().contains(needle.lowercased())
+        let h = Array((haystack ?? "").lowercased().utf16), n = Array(needle.lowercased().utf16)
+        if n.isEmpty { return true }
+        guard n.count <= h.count else { return false }
+        for start in 0...(h.count - n.count) where h[start] == n[0] {
+            if h[start..<(start + n.count)].elementsEqual(n) { return true }
+        }
+        return false
+    }
+
+    /// JavaScript's default `sort()`: by UTF-16 code units.
+    static func jsLess(_ a: String, _ b: String) -> Bool {
+        a.utf16.lexicographicallyPrecedes(b.utf16)
     }
 
     /// `matchShow`: the fields that matched, or nil when the show doesn't.
@@ -74,9 +95,9 @@ public enum ShowSearch {
             guard includes(haystack, needle) else { return nil }
             fields.append(field)
         }
-        let day = show.isoDate
-        if !f.dateFrom.isEmpty, day.isEmpty || day < f.dateFrom { return nil }
-        if !f.dateTo.isEmpty, day.isEmpty || day > f.dateTo { return nil }
+        // The stored string, as the web compares it (`show.date < dateFrom`).
+        if !f.dateFrom.isEmpty, show.date.isEmpty || jsLess(show.date, f.dateFrom) { return nil }
+        if !f.dateTo.isEmpty, show.date.isEmpty || jsLess(f.dateTo, show.date) { return nil }
         if !f.tourKey.isEmpty {
             guard tourShowIds?.contains(show.id) == true else { return nil }
             fields.append(.tour)
@@ -115,6 +136,17 @@ public enum ShowSearch {
     public enum Sort: String, CaseIterable, Identifiable, Sendable {
         case newest, oldest, rating, artist
         public var id: String { rawValue }
+
+        /// The web's `sortBy` value (`SORTS` in lib/advancedSearch.js).
+        public init?(webKey: String) {
+            switch webKey {
+            case "date-desc": self = .newest
+            case "date-asc": self = .oldest
+            case "rating-desc": self = .rating
+            case "artist": self = .artist
+            default: return nil
+            }
+        }
         public var title: String {
             switch self {
             case .newest: "Newest first"
@@ -131,14 +163,25 @@ public enum ShowSearch {
             let x = a.element.show, y = b.element.show
             let order: ComparisonResult
             switch sort {
-            case .newest: order = compare(y.isoDate, x.isoDate)
-            case .oldest: order = compare(x.isoDate, y.isoDate)
+            case .newest: order = compareShowDates(y.date, x.date)
+            case .oldest: order = compareShowDates(x.date, y.date)
             case .rating: order = compare(y.rating ?? 0, x.rating ?? 0)
             case .artist: order = x.artist.localizedCompare(y.artist)
             }
             return order == .orderedSame ? a.offset < b.offset : order == .orderedAscending
         }
         .map { $0.element }
+    }
+
+    /// `compareShowDates` (lib/showDate.js): by day, an unreadable date after
+    /// a readable one. Newest first is `compareShowDates(b, a)`, so there an
+    /// unreadable date comes first, as on the web.
+    static func compareShowDates(_ a: String, _ b: String) -> ComparisonResult {
+        let x = ShowDate.isoDay(a), y = ShowDate.isoDay(b)
+        if x == y { return .orderedSame }
+        if x.isEmpty { return .orderedDescending }
+        if y.isEmpty { return .orderedAscending }
+        return x < y ? .orderedAscending : .orderedDescending
     }
 
     private static func compare<T: Comparable>(_ a: T, _ b: T) -> ComparisonResult {
@@ -180,7 +223,7 @@ public enum ShowSearch {
     /// formats a `YYYY-MM-DD` for display.
     public static func chips(_ f: ShowSearchFilters, tourName: String? = nil, festivalName: String? = nil,
                              friendName: String? = nil, day: (String) -> String = { $0 }) -> [Chip] {
-        func set(_ value: String) -> Bool { !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        func set(_ value: String) -> Bool { !value.isEmpty }
         var chips: [Chip] = []
         if set(f.artist) { chips.append(Chip(field: .artist, label: f.artist)) }
         if set(f.venue) { chips.append(Chip(field: .venue, label: "@ \(f.venue)")) }
@@ -276,9 +319,13 @@ public enum ShowSearch {
 
     // MARK: Choices
 
-    /// Every distinct non-empty value, A–Z (the web's datalists).
+    /// Every distinct non-empty value in JavaScript's `sort()` order, UTF-16
+    /// code units ("Zebra" before "apple"), as the web's datalists
+    /// (`searchOptions`).
     public static func options(_ values: [String]) -> [String] {
-        Array(Set(values.filter { !$0.isEmpty })).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        // Distinct by code units too: Swift's Set would merge "ó" with "o" + U+0301.
+        var seen = Set<[UInt16]>()
+        return values.filter { !$0.isEmpty && seen.insert(Array($0.utf16)).inserted }.sorted(by: jsLess)
     }
 
     /// A festival a show of yours is at: id and name.
@@ -296,7 +343,7 @@ public enum ShowSearch {
             if names[id] == nil || names[id]!.isEmpty { names[id] = show.festivalName ?? "" }
         }
         return names.map { FestivalOption(id: $0.key, name: $0.value.isEmpty ? "Festival" : $0.value) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }
 
     /// The show ids a festival filter matches.

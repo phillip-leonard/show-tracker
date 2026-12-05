@@ -175,6 +175,22 @@ All three run in `lib/__tests__/libraryFixtures.test.js`
 (`UPDATE_FIXTURES=1` to regenerate); the native app's Stage 4 PRs add the
 Swift side.
 
+## `advanced-search/` (5.60.49, native 4.0.62)
+
+`advanced-search/*.json`: `{ shows, cases, options }`. Each case is
+`{ name, filters, sortBy, tourShowIds?, festivalShowIds?, expected }`:
+`filters` are the set fields of `EMPTY_FILTERS`, `sortBy` one of `SORTS`
+(`date-desc`, `date-asc`, `rating-desc`, `artist`), and `expected` is
+`{ active, results: [{ id, matchedFields }] }` from `hasActiveFilters`,
+`filterShows` and `sortResults` (`lib/advancedSearch.js`). `options` is
+`searchOptions(shows)`, the Artist, Venue and City suggestions.
+
+The cases pin JavaScript's behavior on purpose: text isn't trimmed and
+compares as UTF-16 with no accent folding or Unicode normalization; the date
+range compares the stored string; newest first puts an unreadable date first;
+suggestions sort by code unit. Run by `lib/__tests__/advancedSearchFixtures.test.js`
+(`UPDATE_FIXTURES=1` to regenerate) and the native `ShowSearchFixtureTests`.
+
 ## `festivals/` (5.60.36, Stage 5)
 
 `festivals/dates.json`: `limits` (name length, year range, from

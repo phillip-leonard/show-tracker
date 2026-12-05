@@ -1,0 +1,621 @@
+{
+  "_comment": "Advanced search (lib/advancedSearch.js, Core/Search/ShowSearch.swift): which shows match, why (matchedFields), in what order, and the Artist/Venue/City suggestions. Run by lib/__tests__/advancedSearchFixtures.test.js and ShowSearchFixtureTests.swift. Regenerate `expected` with UPDATE_FIXTURES=1 and read the diff.",
+  "shows": [
+    {
+      "id": "s1",
+      "artist": "Phish",
+      "venue": "Dick's Sporting Goods Park",
+      "city": "Commerce City",
+      "country": "USA",
+      "date": "2023-07-15",
+      "rating": 8,
+      "comment": "Great second set",
+      "taggedFriendUids": [
+        "f1"
+      ],
+      "setlist": [
+        {
+          "name": "Tweezer"
+        },
+        {
+          "name": "Wilson"
+        },
+        {
+          "name": "Harry Hood"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "artist": "Goose",
+      "venue": "The Anthem",
+      "city": "Washington",
+      "country": "USA",
+      "date": "2024-11-22",
+      "rating": 9,
+      "comment": "",
+      "taggedFriendUids": [],
+      "setlist": [
+        {
+          "name": "Arcadia"
+        },
+        {
+          "name": "Hot Tea"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "artist": "Sigur Rós",
+      "venue": "Harpa",
+      "city": "Reykjavík",
+      "country": "Iceland",
+      "date": "2016-12-27",
+      "rating": 10,
+      "taggedFriendUids": [],
+      "setlist": [
+        {
+          "name": "Óveður"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "artist": "Phish",
+      "venue": "MSG",
+      "city": "New York",
+      "country": "USA",
+      "date": "2023-12-31",
+      "rating": 7,
+      "taggedFriendUids": [],
+      "setlist": [
+        {
+          "name": "Tweezer Reprise"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "artist": "Goose",
+      "venue": "Red Rocks",
+      "city": "Morrison",
+      "country": "USA",
+      "date": "15-07-2023",
+      "taggedFriendUids": [
+        "f1",
+        "f2"
+      ],
+      "setlist": []
+    },
+    {
+      "id": "s6",
+      "artist": "Billy Strings",
+      "venue": "The Anthem",
+      "city": "Washington",
+      "country": "USA",
+      "date": "",
+      "rating": 6,
+      "taggedFriendUids": [],
+      "setlist": [
+        {
+          "name": "Dust in a Baggie"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "artist": "alt-J",
+      "venue": "Éclair Hall",
+      "city": "aarhus",
+      "country": "Denmark",
+      "date": "2022-05-05",
+      "rating": 8,
+      "festivalId": "fest-1",
+      "taggedFriendUids": [],
+      "setlist": [
+        {
+          "name": "Breezeblocks"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "No filter is no search: nothing is listed",
+      "filters": {},
+      "sortBy": "date-desc",
+      "expected": {
+        "active": false,
+        "results": []
+      }
+    },
+    {
+      "name": "Artist is a case-insensitive contains",
+      "filters": {
+        "artist": "phish"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s4",
+            "matchedFields": [
+              "artist"
+            ]
+          },
+          {
+            "id": "s1",
+            "matchedFields": [
+              "artist"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Text isn't trimmed: a trailing space must be in the name",
+      "filters": {
+        "artist": "Phish "
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": []
+      }
+    },
+    {
+      "name": "A field of spaces is a filter, and matches nothing here",
+      "filters": {
+        "artist": "   "
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": []
+      }
+    },
+    {
+      "name": "Venue, oldest first: an unreadable date sorts last",
+      "filters": {
+        "venue": "anthem"
+      },
+      "sortBy": "date-asc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s2",
+            "matchedFields": [
+              "venue"
+            ]
+          },
+          {
+            "id": "s6",
+            "matchedFields": [
+              "venue"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Venue, newest first: an unreadable date sorts first (compareShowDates(b, a))",
+      "filters": {
+        "venue": "anthem"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s6",
+            "matchedFields": [
+              "venue"
+            ]
+          },
+          {
+            "id": "s2",
+            "matchedFields": [
+              "venue"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "City with an accent",
+      "filters": {
+        "city": "reykjav"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s3",
+            "matchedFields": [
+              "city"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Case folds, accents don't",
+      "filters": {
+        "artist": "RÓS"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s3",
+            "matchedFields": [
+              "artist"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "No accent folding: ros is not Rós",
+      "filters": {
+        "artist": "ros"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": []
+      }
+    },
+    {
+      "name": "No Unicode normalization: a decomposed ó is not the stored ó",
+      "filters": {
+        "artist": "rós"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": []
+      }
+    },
+    {
+      "name": "From a date: the stored string is compared, so a legacy DD-MM-YYYY date drops out",
+      "filters": {
+        "dateFrom": "2023-01-01"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s2",
+            "matchedFields": []
+          },
+          {
+            "id": "s4",
+            "matchedFields": []
+          },
+          {
+            "id": "s1",
+            "matchedFields": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Until a date, inclusive: the legacy date compares as a string and stays in; sorting reads it as a date",
+      "filters": {
+        "dateTo": "2023-12-31"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s4",
+            "matchedFields": []
+          },
+          {
+            "id": "s1",
+            "matchedFields": []
+          },
+          {
+            "id": "s5",
+            "matchedFields": []
+          },
+          {
+            "id": "s7",
+            "matchedFields": []
+          },
+          {
+            "id": "s3",
+            "matchedFields": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Minimum rating, highest first; unrated shows are out; ties keep their order",
+      "filters": {
+        "minRating": 8
+      },
+      "sortBy": "rating-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s3",
+            "matchedFields": []
+          },
+          {
+            "id": "s2",
+            "matchedFields": []
+          },
+          {
+            "id": "s1",
+            "matchedFields": []
+          },
+          {
+            "id": "s7",
+            "matchedFields": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Notes",
+      "filters": {
+        "notes": "SECOND"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s1",
+            "matchedFields": [
+              "notes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tagged friend; two shows on one day keep their order",
+      "filters": {
+        "friendUid": "f1"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s1",
+            "matchedFields": [
+              "friend"
+            ]
+          },
+          {
+            "id": "s5",
+            "matchedFields": [
+              "friend"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A song in the setlist",
+      "filters": {
+        "song": "tweezer"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s4",
+            "matchedFields": [
+              "song"
+            ]
+          },
+          {
+            "id": "s1",
+            "matchedFields": [
+              "song"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Artist A to Z (localeCompare); equal names keep their order",
+      "filters": {
+        "minRating": 6
+      },
+      "sortBy": "artist",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s7",
+            "matchedFields": []
+          },
+          {
+            "id": "s6",
+            "matchedFields": []
+          },
+          {
+            "id": "s2",
+            "matchedFields": []
+          },
+          {
+            "id": "s1",
+            "matchedFields": []
+          },
+          {
+            "id": "s4",
+            "matchedFields": []
+          },
+          {
+            "id": "s3",
+            "matchedFields": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tour: the caller's show ids, with artist",
+      "filters": {
+        "artist": "phish",
+        "tourKey": "phish-summer-2023"
+      },
+      "sortBy": "date-desc",
+      "tourShowIds": [
+        "s1",
+        "s4"
+      ],
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s4",
+            "matchedFields": [
+              "artist",
+              "tour"
+            ]
+          },
+          {
+            "id": "s1",
+            "matchedFields": [
+              "artist",
+              "tour"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Festival: the caller's show ids",
+      "filters": {
+        "festivalKey": "fest-1"
+      },
+      "sortBy": "date-desc",
+      "festivalShowIds": [
+        "s7"
+      ],
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s7",
+            "matchedFields": [
+              "festival"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "A tour with no show ids matches nothing",
+      "filters": {
+        "tourKey": "unknown-tour"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": []
+      }
+    },
+    {
+      "name": "Every filter must match",
+      "filters": {
+        "artist": "goose",
+        "friendUid": "f2"
+      },
+      "sortBy": "date-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s5",
+            "matchedFields": [
+              "artist",
+              "friend"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Country, highest rated first: unrated counts as 0",
+      "filters": {
+        "country": "usa"
+      },
+      "sortBy": "rating-desc",
+      "expected": {
+        "active": true,
+        "results": [
+          {
+            "id": "s2",
+            "matchedFields": [
+              "country"
+            ]
+          },
+          {
+            "id": "s1",
+            "matchedFields": [
+              "country"
+            ]
+          },
+          {
+            "id": "s4",
+            "matchedFields": [
+              "country"
+            ]
+          },
+          {
+            "id": "s6",
+            "matchedFields": [
+              "country"
+            ]
+          },
+          {
+            "id": "s5",
+            "matchedFields": [
+              "country"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "options": {
+    "artists": [
+      "Billy Strings",
+      "Goose",
+      "Phish",
+      "Sigur Rós",
+      "alt-J"
+    ],
+    "venues": [
+      "Dick's Sporting Goods Park",
+      "Harpa",
+      "MSG",
+      "Red Rocks",
+      "The Anthem",
+      "Éclair Hall"
+    ],
+    "cities": [
+      "Commerce City",
+      "Morrison",
+      "New York",
+      "Reykjavík",
+      "Washington",
+      "aarhus"
+    ]
+  }
+}

@@ -11,12 +11,12 @@ import { useRouter } from 'next/navigation';
 import { Search, X, Bookmark, Clock, ChevronDown } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import useRunIndex, { useTourIndex } from '@/hooks/useRunIndex';
-import { EMPTY_FILTERS, filterShows, hasActiveFilters } from '@/lib/advancedSearch';
+import { EMPTY_FILTERS, filterShows, hasActiveFilters, sortResults, searchOptions } from '@/lib/advancedSearch';
 import { getSavedSearches, addSavedSearch, deleteSavedSearch, getSearchHistory, pushSearchHistory } from '@/lib/savedSearches';
 import { Card, Button, Input, Select, PageHeader, EmptyState } from '@/components/ui';
 import ShowCard from '@/components/shows/ShowCard';
 import { showHref } from '@/lib/showRouting';
-import { today as localToday, compareShowDates } from '@/lib/showDate';
+import { today as localToday } from '@/lib/showDate';
 
 const MATCH_LABELS = {
   notes: 'matched your notes',
@@ -83,9 +83,7 @@ export default function AdvancedSearchView() {
 
   const set = (key) => (e) => setFilters(prev => ({ ...prev, [key]: e?.target ? e.target.value : e }));
 
-  const artistOptions = useMemo(() => Array.from(new Set(shows.map(s => s.artist).filter(Boolean))).sort(), [shows]);
-  const venueOptions = useMemo(() => Array.from(new Set(shows.map(s => s.venue).filter(Boolean))).sort(), [shows]);
-  const cityOptions = useMemo(() => Array.from(new Set(shows.map(s => s.city).filter(Boolean))).sort(), [shows]);
+  const { artists: artistOptions, venues: venueOptions, cities: cityOptions } = useMemo(() => searchOptions(shows), [shows]);
 
   const tourOptions = useMemo(
     () => Object.values(tourIndex).sort((a, b) => a.tourName.localeCompare(b.tourName)),
@@ -110,15 +108,7 @@ export default function AdvancedSearchView() {
 
   const results = useMemo(() => {
     if (!active) return [];
-    const matched = filterShows(shows, filters, { tourShowIds, festivalShowIds });
-    const sorted = matched.slice();
-    sorted.sort((a, b) => {
-      if (sortBy === 'date-asc') return compareShowDates(a.show.date, b.show.date);
-      if (sortBy === 'rating-desc') return (b.show.rating || 0) - (a.show.rating || 0);
-      if (sortBy === 'artist') return a.show.artist.localeCompare(b.show.artist);
-      return compareShowDates(b.show.date, a.show.date); // date-desc default
-    });
-    return sorted;
+    return sortResults(filterShows(shows, filters, { tourShowIds, festivalShowIds }), sortBy);
   }, [active, shows, filters, tourShowIds, festivalShowIds, sortBy]);
 
   const runIndex = useRunIndex();

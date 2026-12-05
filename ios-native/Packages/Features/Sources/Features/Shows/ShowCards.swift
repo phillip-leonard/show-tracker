@@ -109,11 +109,22 @@ struct ShowCardRow: View {
     let show: Show
     let newForYou: Int?
     let today: String
+    /// Why a search found it, when the card doesn't show it ("matched your notes").
+    var hint: String?
     @Environment(FestivalsStore.self) private var festivals: FestivalsStore?
 
     var body: some View {
         CardRow(route: .show(id: show.id)) {
-            ShowCard(ShowCard.Model(show, newForYou: newForYou, festival: festivals?.name(forAttendanceId: show.festivalId), today: today))
+            VStack(alignment: .leading, spacing: Space.x1) {
+                ShowCard(ShowCard.Model(show, newForYou: newForYou, festival: festivals?.name(forAttendanceId: show.festivalId), today: today))
+                if let hint {
+                    Label(hint, systemImage: "text.magnifyingglass")
+                        .font(.jakarta(size: 12, weight: .medium, relativeTo: .caption))
+                        .foregroundStyle(Color.brand)
+                        .padding(.horizontal, Space.x2)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }

@@ -299,3 +299,10 @@ Calls made while building the Shows tab, for the record:
 - **Bustouts**: phish.net `sourceGap` ≥ 50 only; the tag and the orange "gap N" appear on no other band's cards.
 - **Tiles**: shows from the list, the rest from `userStats`; a missing or zero number is left out. Native has no local `lib/stats` fallback, so until the server's stats arrive only the shows tile shows.
 - **Arriving filtered**: `/shows/?artist=…&year=…` and `/shows/?venue=…` now open `MyShowsList` (Stats' exact keys) with the web's heading ("Your 2026 shows seeing Goose"). A `?venue=` carries only the venue's name, so it matches that name in any city (`anyCity`); Stats' own venue rows keep the exact "Venue, City" key.
+
+## 13. Part 3b as built (web 5.60.49, Capacitor 3.13.65, native 4.0.62)
+
+- The six differences in §5 are gone: native now follows the web in every one (spaces are a filter, the date range compares the stored string, newest first puts an unreadable date first, text compares as UTF-16, suggestions sort by code unit, festivals by `localizedCompare`). Ratings stay `Int` on native; the web's raw-number compare differs only for a non-integer rating, which nothing writes.
+- `fixtures/advanced-search/` is the contract; both sides run it in CI.
+- Native Advanced search lists nothing until a filter is set (the web's `hasActiveFilters` gate); before that it shows saved and recent searches. Saved searches are still per device until 3c.
+- Native keeps two extras the web lacks: a Country suggestion list and the date presets.

@@ -34,7 +34,7 @@ struct ShowSearchTests {
         #expect(!ShowSearchFilters().isActive)
         #expect(with { $0.artist = "Phish" }.isActive)
         #expect(with { $0.minRating = 5 }.isActive)
-        #expect(!with { $0.artist = "  " }.isActive, "spaces alone aren't a filter")
+        #expect(with { $0.artist = "  " }.isActive, "spaces are a filter, as on the web (fixtures/advanced-search)")
     }
 
     @Test func textFiltersAreCaseInsensitiveSubstrings() throws {
@@ -44,14 +44,14 @@ struct ShowSearchTests {
         #expect(ShowSearch.match(s, with { $0.venue = "dick's"; $0.city = "commerce"; $0.country = "us" }) == [.venue, .city, .country])
     }
 
-    @Test func dateRangeIsInclusiveAndReadsLegacyDates() throws {
+    @Test func dateRangeIsInclusiveAndComparesTheStoredString() throws {
         let s = try show(date: "2023-07-15")
         #expect(ShowSearch.match(s, with { $0.dateFrom = "2023-07-15"; $0.dateTo = "2023-07-15" }) != nil)
         #expect(ShowSearch.match(s, with { $0.dateFrom = "2023-07-16" }) == nil)
         #expect(ShowSearch.match(s, with { $0.dateTo = "2023-07-14" }) == nil)
         let legacy = try show(date: "15-07-2023")
-        #expect(ShowSearch.match(legacy, with { $0.dateFrom = "2023-07-01"; $0.dateTo = "2023-07-31" }) != nil,
-                "a DD-MM-YYYY date is the same day (lib/showDate.js)")
+        #expect(ShowSearch.match(legacy, with { $0.dateFrom = "2023-07-01"; $0.dateTo = "2023-07-31" }) == nil,
+                "a DD-MM-YYYY date compares as a string, as the web's does")
     }
 
     @Test func minimumRatingExcludesLowerAndUnrated() throws {
@@ -182,6 +182,6 @@ struct ShowSearchTests {
         #expect(ShowSearch.chips(from).map(\.label) == ["From 2024-06-01"])
         var blank = ShowSearchFilters()
         blank.artist = "  "
-        #expect(ShowSearch.chips(blank).isEmpty, "whitespace isn't a filter")
+        #expect(ShowSearch.chips(blank).count == 1, "spaces are a filter, so they get a chip to clear them")
     }
 }

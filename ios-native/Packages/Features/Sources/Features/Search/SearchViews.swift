@@ -213,11 +213,17 @@ struct AdvancedSearchScreen: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: Space.x1, leading: 0, bottom: Space.x1, trailing: 0))
 
-            Section {
-                if !store.showsLoaded {
-                    ProgressView("Loading your shows").frame(maxWidth: .infinity)
-                } else if results.isEmpty {
-                    if filters.isActive {
+            if !store.showsLoaded {
+                Section {
+                    ProgressView("Loading your shows").frame(maxWidth: .infinity, minHeight: 200)
+                }
+                .listRowBackground(Color.clear)
+            } else if !filters.isActive {
+                startHere
+            } else {
+                let newForYou = store.newForYou
+                Section {
+                    if results.isEmpty {
                         ContentUnavailableView {
                             Label("No shows match", systemImage: "magnifyingglass")
                         } description: {
@@ -225,44 +231,34 @@ struct AdvancedSearchScreen: View {
                         } actions: {
                             Button("Edit filters") { editing = true }
                         }
-                    } else {
-                        ContentUnavailableView("No shows yet", systemImage: "music.mic",
-                                               description: Text("Shows you add are searchable here."))
+                        .listRowBackground(Color.clear)
                     }
-                }
-                ForEach(results) { match in
-                    NavigationLink(value: AppRoute.show(id: match.show.id)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            ShowRow(show: match.show, today: today)
-                            if let hint = ShowSearch.hint(match.fields) {
-                                Text(hint)
-                                    .font(.jakarta(size: 12, relativeTo: .caption))
-                                    .foregroundStyle(Color.textSecondary)
+                    ForEach(results) { match in
+                        ShowCardRow(show: match.show, newForYou: newForYou[match.show.id], today: today,
+                                    hint: ShowSearch.hint(match.fields))
+                    }
+                } header: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(ShowSearch.countLine(results.count))
+                            .font(.mono(.subheadline, weight: .semibold))
+                            .foregroundStyle(Color.textPrimary)
+                            .contentTransition(.numericText())
+                            .accessibilityAddTraits(.updatesFrequently)
+                        Spacer()
+                        Menu {
+                            Picker("Sort", selection: $sort) {
+                                ForEach(ShowSearch.Sort.allCases) { Text($0.title).tag($0) }
                             }
+                        } label: {
+                            Label(sort.title, systemImage: "arrow.up.arrow.down")
+                                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
+                                .foregroundStyle(Color.brand)
                         }
+                        .accessibilityLabel("Sort: \(sort.title)")
                     }
+                    .textCase(nil)
                 }
-            } header: {
-                HStack {
-                    Text(ShowSearch.countLine(results.count))
-                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.textPrimary)
-                        .contentTransition(.numericText())
-                        .accessibilityAddTraits(.updatesFrequently)
-                    Spacer()
-                    Menu {
-                        Picker("Sort", selection: $sort) {
-                            ForEach(ShowSearch.Sort.allCases) { Text($0.title).tag($0) }
-                        }
-                    } label: {
-                        Label(sort.title, systemImage: "arrow.up.arrow.down")
-                            .font(.footnote)
-                    }
-                    .accessibilityLabel("Sort: \(sort.title)")
-                }
-                .textCase(nil)
             }
-            .brandRow()
         }
         .brandScreen()
         .animation(.default, value: chips)
@@ -296,6 +292,58 @@ struct AdvancedSearchScreen: View {
         .onDisappear { record(tours: tours, festivals: festivals) }
     }
 
+    // MARK: Before a search
+
+    /// No filter yet: what can be searched, then saved and recent searches.
+    @ViewBuilder private var startHere: some View {
+        Section {
+            ContentUnavailableView {
+                Label("Search your shows", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text(store.shows.isEmpty
+                     ? "Shows you add are searchable here."
+                     : "By band, venue, city, dates, tour, festival, rating, your notes, a friend or a song.")
+            } actions: {
+                if !store.shows.isEmpty {
+                    Button("Choose filters") { editing = true }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.brand)
+                        .foregroundStyle(Color.onAccent)
+                        .fixedSize()
+                }
+            }
+        }
+        .listRowBackground(Color.clear)
+        if !saved.isEmpty {
+            Section {
+                ForEach(saved) { search in
+                    Button { filters = search.filters } label: {
+                        Label(search.name, systemImage: "bookmark.fill")
+                            .foregroundStyle(Color.textPrimary)
+                    }
+                }
+            } header: {
+                SectionHeader("Saved searches", count: "\(saved.count)")
+            }
+            .brandRow()
+        }
+        let runs = recent.filter { $0.filters != nil }
+        if !runs.isEmpty {
+            Section {
+                ForEach(runs) { item in
+                    Button { if let f = item.filters { filters = f } } label: {
+                        Label(item.summary, systemImage: "clock")
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(2)
+                    }
+                }
+            } header: {
+                SectionHeader("Recent searches")
+            }
+            .brandRow()
+        }
+    }
+
     // MARK: Chips
 
     private func chips(tours: [TourIndex.Tour], festivals: [ShowSearch.FestivalOption]) -> [ShowSearch.Chip] {
@@ -319,7 +367,7 @@ struct AdvancedSearchScreen: View {
                     }
                 } else {
                     ForEach(chips) { chip in
-                        FilterChip(label: chip.label) { filters = ShowSearch.clearing(chip.field, in: filters) }
+                        FilterChip(chip.label) { filters = ShowSearch.clearing(chip.field, in: filters) }
                     }
                     if chips.count > 1 {
                         Button("Clear all") { filters = ShowSearchFilters() }
@@ -372,7 +420,9 @@ struct AdvancedSearchScreen: View {
 
     // MARK: Results
 
+    /// Nothing until a filter is set, as on the web (`hasActiveFilters`).
     private func results() -> [ShowSearch.Match] {
+        guard filters.isActive else { return [] }
         let tourIds: Set<String>? = filters.tourKey.isEmpty ? nil : Set(store.tours[filters.tourKey]?.stops.map(\.showId) ?? [])
         let festivalIds = ShowSearch.festivalShowIds(store.shows, festivalId: filters.festivalKey)
         return ShowSearch.sorted(ShowSearch.filter(store.shows, filters, tourShowIds: tourIds, festivalShowIds: festivalIds), by: sort)
@@ -396,33 +446,6 @@ struct AdvancedSearchScreen: View {
         guard !name.isEmpty else { return }
         saved = SavedSearches(uid: uid).save(name: name, filters: filters)
         notice = "Saved “\(name)”."
-    }
-}
-
-/// An active filter above the results; tapping it removes it.
-private struct FilterChip: View {
-    let label: String
-    let remove: () -> Void
-
-    var body: some View {
-        Button(action: remove) {
-            HStack(spacing: Space.x1) {
-                Text(label).lineLimit(1)
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .accessibilityHidden(true)
-            }
-            .font(.jakarta(size: 14, weight: .medium, relativeTo: .subheadline))
-            .foregroundStyle(Color.brand)
-            .padding(.horizontal, Space.x3)
-            .padding(.vertical, 6)
-            .background(Color.brandSubtle, in: Capsule())
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityHint("Removes this filter")
     }
 }
 
@@ -455,7 +478,7 @@ private struct SearchFiltersSheet: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: Space.x4, bottom: 0, trailing: Space.x4))
 
-                Section("Who and where") {
+                Section {
                     SuggestField("Band", text: $filters.artist, prompt: "Any band",
                                  options: ShowSearch.options(store.shows.map(\.artist)))
                     SuggestField("Venue", text: $filters.venue, prompt: "Any venue",
@@ -464,16 +487,20 @@ private struct SearchFiltersSheet: View {
                                  options: ShowSearch.options(store.shows.map(\.city)))
                     SuggestField("Country", text: $filters.country, prompt: "Any country",
                                  options: ShowSearch.options(store.shows.compactMap(\.country)))
+                } header: {
+                    SectionHeader("Who and where")
                 }
                 .brandRow()
 
-                Section("When") {
+                Section {
                     DayField(title: "From", day: $filters.dateFrom)
                     DayField(title: "To", day: $filters.dateTo)
+                } header: {
+                    SectionHeader("When")
                 }
                 .brandRow()
 
-                Section("More") {
+                Section {
                     Picker("Tour", selection: $filters.tourKey) {
                         Text("Any tour").tag("")
                         ForEach(tours) { Text("\($0.tourName) (\($0.artistName))").tag($0.key) }
@@ -496,6 +523,8 @@ private struct SearchFiltersSheet: View {
                     }
                     LabeledField("My notes contain", text: $filters.notes, prompt: "Search your notes")
                     LabeledField("Setlist song", text: $filters.song, prompt: "e.g. Tweezer")
+                } header: {
+                    SectionHeader("More")
                 }
                 .brandRow()
             }
@@ -508,9 +537,21 @@ private struct SearchFiltersSheet: View {
                         .disabled(!filters.isActive)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Show \(ShowSearch.countLine(resultCount))") { dismiss() }
-                        .fontWeight(.semibold)
+                    Button("Done") { dismiss() }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button { dismiss() } label: {
+                    Text(filters.isActive ? "Show \(ShowSearch.countLine(resultCount))" : "Done")
+                        .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
+                        .contentTransition(.numericText())
+                        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.brand)
+                .foregroundStyle(Color.onAccent)
+                .padding(.horizontal, Space.x4)
+                .padding(.bottom, Space.x2)
             }
         }
     }
