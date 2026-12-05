@@ -4,19 +4,25 @@ import SwiftUI
 
 /// The Shows tab (Setlist-First, Part 3a): Past | Upcoming with counts,
 /// the web's filters (band or venue text, a year or one day) behind a
-/// Filter & sort sheet, tiles over every show, the Chase list, and the
-/// shows as cards by year, in one list, or by artist. Pull to refresh.
+/// Filter & sort sheet, saved searches as toggles (Part 3d), tiles over
+/// every show, the Chase list, and the shows as cards by year, in one list,
+/// or by artist. Pull to refresh.
 struct ShowsHome: View {
     enum Segment: String, CaseIterable { case past = "Past", upcoming = "Upcoming" }
 
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
+    @Environment(SavedSearchesStore.self) private var savedSearches
     @State private var segment = Segment.past
     /// The Past list's filter; its text is the search field.
     @State private var filter = ShowList.Filter()
     @State private var sort = ShowList.Sort.newest
     @State private var viewMode = ShowsViewMode.timeline
+    /// The saved search turned on, by name (the web's `activeSavedSearch`).
+    /// Read through `activeSaved`, so an edit on another device shows and a
+    /// deleted search turns off.
+    @State private var activeSavedName: String?
     @State private var upcomingQuery = ""
     @State private var filtering = false
     @State private var expandedArtists: Set<String> = []
@@ -39,6 +45,11 @@ struct ShowsHome: View {
     }
 
     private var isGuest: Bool { session.user?.isAnonymous == true }
+    private var activeSaved: SavedSearch? {
+        activeSavedName.flatMap { name in savedSearches.saved.first { $0.name == name } }
+    }
+    /// Nothing narrows the Past list: no filter and no saved search.
+    private var unfiltered: Bool { filter.isEmpty && activeSaved == nil }
     private var today: String { ShowDate.today() }
 
     var body: some View {
@@ -68,10 +79,16 @@ struct ShowsHome: View {
         .sheet(isPresented: $filtering) {
             ShowsFilterSheet(filter: $filter, sort: $sort, view: $viewMode,
                              years: ShowList.years(store.shows),
-                             matching: ShowList.filter(store.shows, filter).count) {
+                             matching: pastShows.count,
+                             savedSearch: activeSaved?.name,
+                             clearSavedSearch: { activeSavedName = nil }) {
                 router.paths[.shows, default: []].append(.advancedSearch)
             }
         }
+        // A saved search replaces the text, year and day filter (the web's
+        // toggleSavedSearch clears them); setting one of those turns the
+        // saved search off, rather than being ignored as on the web.
+        .onChange(of: filter) { _, value in if !value.isEmpty { activeSavedName = nil } }
         .task(id: store.fromCache) {
             // A launch's first snapshot is often the cache for a moment; only
             // a cache that lasts means the phone is offline.
@@ -85,9 +102,9 @@ struct ShowsHome: View {
     // MARK: Toolbar
 
     /// Filter & sort, with how many filters are on (the web's badge: text,
-    /// year and day).
+    /// year and day, and a saved search as one more).
     private var filterButton: some View {
-        let count = filter.activeCount
+        let count = filter.activeCount + (activeSaved == nil ? 0 : 1)
         return Button { filtering = true } label: {
             Image(systemName: count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 .overlay(alignment: .topTrailing) {
@@ -139,6 +156,7 @@ struct ShowsHome: View {
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, Space.x4)
+            if segment == .past, !store.shows.isEmpty, !savedSearches.saved.isEmpty { savedToggles }
             if segment == .past, !filter.isEmpty { activeFilters }
         }
         .padding(.vertical, Space.x2)
@@ -156,10 +174,44 @@ struct ShowsHome: View {
         }
     }
 
+    /// Saved searches from Advanced search as toggles (the web's "Saved:"
+    /// row on My Shows): one on at a time; tapping it again turns it off.
+    private var savedToggles: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.x2) {
+                Text("Saved")
+                    .font(.monoLabel)
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityHidden(true)
+                ForEach(savedSearches.saved) { search in
+                    ToggleChip(search.name, isOn: Binding(
+                        get: { activeSavedName == search.name },
+                        set: { on in
+                            if on { filter = ShowList.Filter() }
+                            activeSavedName = on ? search.name : nil
+                        }))
+                    .accessibilityLabel("Saved search: \(search.name)")
+                }
+            }
+            .padding(.horizontal, Space.x4)
+        }
+    }
+
+    /// The Past list as filtered: a saved search's matches, newest first,
+    /// when one is on; otherwise the text, year and day filter.
+    private var pastShows: [Show] {
+        if let saved = activeSaved {
+            let stops = saved.filters.tourKey.isEmpty ? nil : store.tours[saved.filters.tourKey].map { Set($0.stops.map(\.showId)) }
+            return ShowSearch.savedSearchShows(store.shows, saved.filters, tourStops: stops)
+        }
+        return ShowList.filter(store.shows, filter)
+    }
+
     // MARK: Past
 
     private var pastList: some View {
-        let filtered = ShowList.filter(store.shows, filter)
+        let filtered = pastShows
+        let saved = activeSaved
         let newForYou = store.newForYou
         return List {
             headerSection
@@ -170,7 +222,7 @@ struct ShowsHome: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            if filter.isEmpty, store.showsLoaded, let uid = session.user?.uid {
+            if unfiltered, store.showsLoaded, let uid = session.user?.uid {
                 if !reliveDismissed, let relive = ReliveThisNight.show(for: uid, shows: store.shows, today: today) {
                     ReliveThisNightSection(show: relive, today: today) {
                         ReliveThisNight.dismiss()
@@ -192,7 +244,11 @@ struct ShowsHome: View {
                 Section {
                     VStack(alignment: .leading, spacing: Space.x2) {
                         ShowsTiles(showCount: store.shows.count, stats: store.stats)
-                        if !filter.isEmpty {
+                        if let saved {
+                            Text("\u{201C}\(saved.name)\u{201D} · \(filtered.count) of \(store.shows.count) shows")
+                                .font(.mono(.footnote, weight: .medium))
+                                .foregroundStyle(Color.textSecondary)
+                        } else if !filter.isEmpty {
                             Text("\(filtered.count) of \(store.shows.count) shows")
                                 .font(.mono(.footnote, weight: .medium))
                                 .foregroundStyle(Color.textSecondary)
@@ -205,7 +261,7 @@ struct ShowsHome: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             }
-            if filter.isEmpty, viewMode == .timeline, let chase {
+            if unfiltered, viewMode == .timeline, let chase {
                 Section {
                     ChaseStrip(band: chase.band, songs: chase.songs, songPages: chase.songPages)
                 }
@@ -223,7 +279,11 @@ struct ShowsHome: View {
                 }
                 .brandRow()
             }
-            if !filtered.isEmpty {
+            if !filtered.isEmpty, saved != nil {
+                // The web draws a saved search as one date-sorted list,
+                // whatever the sort and view.
+                savedTimeline(filtered, newForYou: newForYou)
+            } else if !filtered.isEmpty {
                 switch viewMode {
                 case .timeline: timeline(filtered, newForYou: newForYou)
                 case .byArtist: byArtist(filtered, newForYou: newForYou)
@@ -267,6 +327,20 @@ struct ShowsHome: View {
             } header: {
                 SectionHeader(sort == .artist ? "By artist name" : "By rating",
                               count: shows.count == 1 ? "1 show" : "\(shows.count) shows")
+            }
+        }
+    }
+
+    /// A saved search's matches by year, in the order given (the web's,
+    /// `ShowSearch.savedSearchShows`), not re-sorted.
+    private func savedTimeline(_ shows: [Show], newForYou: [String: Int]) -> some View {
+        ForEach(ShowList.yearSections(inOrder: shows)) { section in
+            Section {
+                ForEach(section.shows) { show in
+                    ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                }
+            } header: {
+                YearHeader(year: section.year, count: section.shows.count)
             }
         }
     }
@@ -372,18 +446,29 @@ struct ShowsHome: View {
         }
     }
 
-    private var noResults: some View {
-        let others = filter.activeCount - (filter.text.isEmpty ? 0 : 1)
-        return ContentUnavailableView {
-            Label("No shows match", systemImage: "magnifyingglass")
-        } description: {
-            Text(filter.text.isEmpty
-                 ? "Nothing matches these filters."
-                 : "No band or venue matches \u{201C}\(filter.text)\u{201D}\(others > 0 ? " with these filters" : "").")
-        } actions: {
-            Button("Clear search and filters") { filter = ShowList.Filter() }
-                .buttonStyle(.borderless)
-            addShowButton
+    @ViewBuilder private var noResults: some View {
+        if let saved = activeSaved {
+            ContentUnavailableView {
+                Label("No shows match", systemImage: "bookmark")
+            } description: {
+                Text("None of your shows match the saved search \u{201C}\(saved.name)\u{201D}.")
+            } actions: {
+                Button("Turn off saved search") { activeSavedName = nil }
+                    .buttonStyle(.borderless)
+            }
+        } else {
+            let others = filter.activeCount - (filter.text.isEmpty ? 0 : 1)
+            ContentUnavailableView {
+                Label("No shows match", systemImage: "magnifyingglass")
+            } description: {
+                Text(filter.text.isEmpty
+                     ? "Nothing matches these filters."
+                     : "No band or venue matches \u{201C}\(filter.text)\u{201D}\(others > 0 ? " with these filters" : "").")
+            } actions: {
+                Button("Clear search and filters") { filter = ShowList.Filter() }
+                    .buttonStyle(.borderless)
+                addShowButton
+            }
         }
     }
 

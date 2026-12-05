@@ -11,7 +11,8 @@ enum ShowsViewMode: String, CaseIterable, Identifiable {
 
 /// Filter & sort for the Past list (SF02), the web's My Shows filter card:
 /// a year or one day (each clears the other), the sort, Timeline or By
-/// artist, and Advanced search. The text filter is the list's search
+/// artist, and Advanced search. A saved search turned on in the list shows
+/// here too; setting a filter turns it off. The text filter is the list's search
 /// field. Changes apply as they're made; the button closes the sheet.
 struct ShowsFilterSheet: View {
     @Binding var filter: ShowList.Filter
@@ -20,6 +21,9 @@ struct ShowsFilterSheet: View {
     let years: [String]
     /// How many shows the current filter leaves.
     let matching: Int
+    /// The saved search turned on in the list, if any.
+    var savedSearch: String? = nil
+    var clearSavedSearch: () -> Void = {}
     let openAdvancedSearch: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -73,6 +77,15 @@ struct ShowsFilterSheet: View {
                         DatePicker("Day", selection: $day, displayedComponents: .date)
                             .onChange(of: day) { _, value in filter.setDate(ManualShowForm.isoDay(value)) }
                     }
+                    if let savedSearch {
+                        HStack {
+                            Text("Saved search \u{201C}\(savedSearch)\u{201D}")
+                                .foregroundStyle(Color.textSecondary)
+                            Spacer(minLength: Space.x2)
+                            Button("Turn off") { clearSavedSearch() }
+                                .foregroundStyle(Color.brand)
+                        }
+                    }
                     if !filter.text.isEmpty {
                         HStack {
                             Text("Band or venue contains \u{201C}\(filter.text)\u{201D}")
@@ -98,8 +111,11 @@ struct ShowsFilterSheet: View {
                         Label("Advanced search", systemImage: "line.3.horizontal.decrease.circle")
                             .foregroundStyle(Color.textPrimary)
                     }
-                    if filter.activeCount > 0 {
-                        Button("Clear filters", role: .destructive) { filter = ShowList.Filter() }
+                    if filter.activeCount > 0 || savedSearch != nil {
+                        Button("Clear filters", role: .destructive) {
+                            filter = ShowList.Filter()
+                            clearSavedSearch()
+                        }
                             .foregroundStyle(Color.danger)
                     }
                 } footer: {

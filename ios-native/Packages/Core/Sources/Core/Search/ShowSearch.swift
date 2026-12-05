@@ -351,6 +351,17 @@ public enum ShowSearch {
         festivalId.isEmpty ? nil : Set(shows.filter { $0.festivalId == festivalId }.map(\.id))
     }
 
+    /// A saved search turned on in the Shows list (`savedSearchShows` in
+    /// app/shows/page.jsx): its matches, newest first (an unreadable date
+    /// first, `compareShowDates(b, a)`). `tourStops` is the tour's show ids,
+    /// nil when the search has no tour; a tour you have no shows on matches
+    /// nothing.
+    public static func savedSearchShows(_ shows: [Show], _ f: ShowSearchFilters, tourStops: Set<String>?) -> [Show] {
+        let tourIds: Set<String>? = f.tourKey.isEmpty ? nil : (tourStops ?? [])
+        let matches = filter(shows, f, tourShowIds: tourIds, festivalShowIds: festivalShowIds(shows, festivalId: f.festivalKey))
+        return sorted(matches, by: .newest).map(\.show)
+    }
+
     // MARK: By artist
 
     /// One row of "By artist" (`artistGroups`, `ArtistShowsRow`).

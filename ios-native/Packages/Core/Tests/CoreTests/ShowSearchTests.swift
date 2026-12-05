@@ -113,6 +113,26 @@ struct ShowSearchTests {
                 == "Phish · @ MSG · 2024-01-01 → … · tour: Summer Tour · 8★+ · notes: \"rain\" · with Sam · song: \"Tweezer\"")
     }
 
+    @Test func aSavedSearchInTheShowsListIsItsMatchesNewestFirst() throws {
+        let shows = try [
+            show("old", artist: "Goose", date: "2023-01-01"),
+            show("new", artist: "Goose", date: "2025-06-01"),
+            show("odd", artist: "Goose", date: "someday"),
+            show("phish", artist: "Phish", date: "2026-01-01"),
+            show("fest", artist: "Goose", date: "2024-01-01", festivalId: "f1"),
+        ]
+        var f = ShowSearchFilters()
+        f.artist = "goose"
+        #expect(ShowSearch.savedSearchShows(shows, f, tourStops: nil).map(\.id) == ["odd", "new", "fest", "old"],
+                "an unreadable date first, as compareShowDates(b, a) puts it")
+        f.festivalKey = "f1"
+        #expect(ShowSearch.savedSearchShows(shows, f, tourStops: nil).map(\.id) == ["fest"])
+        f.festivalKey = ""
+        f.tourKey = "goose|tour"
+        #expect(ShowSearch.savedSearchShows(shows, f, tourStops: ["old", "phish"]).map(\.id) == ["old"])
+        #expect(ShowSearch.savedSearchShows(shows, f, tourStops: nil).isEmpty, "a tour you have no shows on matches nothing")
+    }
+
     @Test func recentSearchesStayPerPersonAndCapped() throws {
         let defaults = try #require(UserDefaults(suiteName: "ShowSearchTests-\(UUID().uuidString)"))
         let mine = SavedSearches(uid: "u1", defaults: defaults)
