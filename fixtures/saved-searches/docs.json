@@ -1,0 +1,557 @@
+{
+  "about": "Saved Advanced searches in Firestore (lib/savedSearchDoc.js, SavedSearchDoc.swift): the document id for a name, the cleaned document, and the order and overflow. Regenerate `expected` with UPDATE_FIXTURES=1 (lib/__tests__/savedSearchDocFixtures.test.js), then read the diff.",
+  "ids": [
+    {
+      "name": "Goose 2026",
+      "id": "s_476f6f73652032303236"
+    },
+    {
+      "name": "AC/DC at MSG",
+      "id": "s_41432f4443206174204d5347"
+    },
+    {
+      "name": "Sigur Rós",
+      "id": "s_53696775722052c3b373"
+    },
+    {
+      "name": "Sigur Rós",
+      "id": "s_536967757220526fcc8173"
+    },
+    {
+      "name": "🎸 riffs",
+      "id": "s_f09f8eb8207269666673"
+    },
+    {
+      "name": ".",
+      "id": "s_2e"
+    }
+  ],
+  "docs": [
+    {
+      "name": "plain",
+      "input": {
+        "name": "Goose",
+        "filters": {
+          "artist": "goose"
+        },
+        "savedAt": 1764892800000
+      },
+      "expected": {
+        "id": "s_476f6f7365",
+        "doc": {
+          "name": "Goose",
+          "filters": {
+            "artist": "goose",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 1764892800000
+        }
+      }
+    },
+    {
+      "name": "name is trimmed",
+      "input": {
+        "name": "  Phish summer  ",
+        "filters": {
+          "artist": "phish",
+          "dateFrom": "2026-06-01"
+        },
+        "savedAt": 1764892800000
+      },
+      "expected": {
+        "id": "s_50686973682073756d6d6572",
+        "doc": {
+          "name": "Phish summer",
+          "filters": {
+            "artist": "phish",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "2026-06-01",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 1764892800000
+        }
+      }
+    },
+    {
+      "name": "empty name is refused",
+      "input": {
+        "name": "   ",
+        "filters": {
+          "artist": "x"
+        },
+        "savedAt": 1
+      },
+      "expected": null
+    },
+    {
+      "name": "80 characters is the longest name",
+      "input": {
+        "name": "12345678901234567890123456789012345678901234567890123456789012345678901234567890",
+        "filters": {},
+        "savedAt": 1
+      },
+      "expected": {
+        "id": "s_3132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334353637383930",
+        "doc": {
+          "name": "12345678901234567890123456789012345678901234567890123456789012345678901234567890",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 1
+        }
+      }
+    },
+    {
+      "name": "81 characters is refused",
+      "input": {
+        "name": "123456789012345678901234567890123456789012345678901234567890123456789012345678901",
+        "filters": {},
+        "savedAt": 1
+      },
+      "expected": null
+    },
+    {
+      "name": "80 emoji is 80 characters",
+      "input": {
+        "name": "🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸",
+        "filters": {},
+        "savedAt": 1
+      },
+      "expected": {
+        "id": "s_f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8f09f8eb8",
+        "doc": {
+          "name": "🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸🎸",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 1
+        }
+      }
+    },
+    {
+      "name": "a field of spaces stays",
+      "input": {
+        "name": "spaces",
+        "filters": {
+          "venue": "  "
+        },
+        "savedAt": 2
+      },
+      "expected": {
+        "id": "s_737061636573",
+        "doc": {
+          "name": "spaces",
+          "filters": {
+            "artist": "",
+            "venue": "  ",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 2
+        }
+      }
+    },
+    {
+      "name": "unknown keys are dropped",
+      "input": {
+        "name": "extra",
+        "filters": {
+          "song": "Tweezer",
+          "html": "<b>",
+          "sortBy": "date-asc"
+        },
+        "savedAt": 3
+      },
+      "expected": {
+        "id": "s_6578747261",
+        "doc": {
+          "name": "extra",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "Tweezer",
+            "minRating": 0
+          },
+          "savedAt": 3
+        }
+      }
+    },
+    {
+      "name": "a non-string field becomes any",
+      "input": {
+        "name": "types",
+        "filters": {
+          "artist": 5,
+          "city": null,
+          "notes": [
+            "x"
+          ]
+        },
+        "savedAt": 4
+      },
+      "expected": {
+        "id": "s_7479706573",
+        "doc": {
+          "name": "types",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 4
+        }
+      }
+    },
+    {
+      "name": "minRating as text",
+      "input": {
+        "name": "rating string",
+        "filters": {
+          "minRating": "7"
+        },
+        "savedAt": 5
+      },
+      "expected": {
+        "id": "s_726174696e6720737472696e67",
+        "doc": {
+          "name": "rating string",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 7
+          },
+          "savedAt": 5
+        }
+      }
+    },
+    {
+      "name": "minRating out of range",
+      "input": {
+        "name": "rating 11",
+        "filters": {
+          "minRating": 11
+        },
+        "savedAt": 6
+      },
+      "expected": {
+        "id": "s_726174696e67203131",
+        "doc": {
+          "name": "rating 11",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 6
+        }
+      }
+    },
+    {
+      "name": "minRating not whole",
+      "input": {
+        "name": "rating 7.5",
+        "filters": {
+          "minRating": 7.5
+        },
+        "savedAt": 7
+      },
+      "expected": {
+        "id": "s_726174696e6720372e35",
+        "doc": {
+          "name": "rating 7.5",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 7
+        }
+      }
+    },
+    {
+      "name": "savedAt is rounded",
+      "input": {
+        "name": "fraction",
+        "filters": {},
+        "savedAt": 1764892800000.6
+      },
+      "expected": {
+        "id": "s_6672616374696f6e",
+        "doc": {
+          "name": "fraction",
+          "filters": {
+            "artist": "",
+            "venue": "",
+            "city": "",
+            "country": "",
+            "dateFrom": "",
+            "dateTo": "",
+            "tourKey": "",
+            "festivalKey": "",
+            "notes": "",
+            "friendUid": "",
+            "song": "",
+            "minRating": 0
+          },
+          "savedAt": 1764892800001
+        }
+      }
+    },
+    {
+      "name": "every filter",
+      "input": {
+        "name": "all",
+        "filters": {
+          "artist": "a",
+          "venue": "v",
+          "city": "c",
+          "country": "US",
+          "dateFrom": "2020-01-01",
+          "dateTo": "2020-12-31",
+          "tourKey": "goose|2026",
+          "festivalKey": "f1",
+          "minRating": 8,
+          "notes": "n",
+          "friendUid": "u1",
+          "song": "s"
+        },
+        "savedAt": 8
+      },
+      "expected": {
+        "id": "s_616c6c",
+        "doc": {
+          "name": "all",
+          "filters": {
+            "artist": "a",
+            "venue": "v",
+            "city": "c",
+            "country": "US",
+            "dateFrom": "2020-01-01",
+            "dateTo": "2020-12-31",
+            "tourKey": "goose|2026",
+            "festivalKey": "f1",
+            "notes": "n",
+            "friendUid": "u1",
+            "song": "s",
+            "minRating": 8
+          },
+          "savedAt": 8
+        }
+      }
+    }
+  ],
+  "order": {
+    "input": [
+      {
+        "name": "b",
+        "savedAt": 100
+      },
+      {
+        "name": "a",
+        "savedAt": 100
+      },
+      {
+        "name": "c",
+        "savedAt": 300
+      },
+      {
+        "name": "d",
+        "savedAt": 1
+      },
+      {
+        "name": "e",
+        "savedAt": 2
+      },
+      {
+        "name": "f",
+        "savedAt": 3
+      },
+      {
+        "name": "g",
+        "savedAt": 4
+      },
+      {
+        "name": "h",
+        "savedAt": 5
+      },
+      {
+        "name": "i",
+        "savedAt": 6
+      },
+      {
+        "name": "j",
+        "savedAt": 7
+      },
+      {
+        "name": "k",
+        "savedAt": 8
+      },
+      {
+        "name": "l",
+        "savedAt": 9
+      },
+      {
+        "name": "m",
+        "savedAt": 10
+      },
+      {
+        "name": "n",
+        "savedAt": 11
+      },
+      {
+        "name": "o",
+        "savedAt": 12
+      },
+      {
+        "name": "p",
+        "savedAt": 13
+      },
+      {
+        "name": "q",
+        "savedAt": 14
+      },
+      {
+        "name": "r",
+        "savedAt": 15
+      },
+      {
+        "name": "s",
+        "savedAt": 16
+      },
+      {
+        "name": "t",
+        "savedAt": 17
+      },
+      {
+        "name": "u",
+        "savedAt": 18
+      },
+      {
+        "name": "Z",
+        "savedAt": 100
+      }
+    ],
+    "expected": {
+      "sorted": [
+        "c",
+        "Z",
+        "a",
+        "b",
+        "u",
+        "t",
+        "s",
+        "r",
+        "q",
+        "p",
+        "o",
+        "n",
+        "m",
+        "l",
+        "k",
+        "j",
+        "i",
+        "h",
+        "g",
+        "f",
+        "e",
+        "d"
+      ],
+      "overflow": [
+        "s_65",
+        "s_64"
+      ]
+    }
+  }
+}

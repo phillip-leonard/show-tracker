@@ -25,6 +25,9 @@ public struct AppShell: View {
     @State private var inbox = NotificationsStore()
     /// Starred tours (Stage 4, 4-6): guests too, on their own document.
     @State private var favoriteTours = FavoriteToursStore()
+    /// Saved Advanced searches, shared with the web (Part 3c): guests too,
+    /// on their own documents.
+    @State private var savedSearches = SavedSearchesStore()
     /// Your festivals (Stage 5, 5-3): accounts only, so a guest never starts it.
     @State private var festivals = FestivalsStore()
     /// Your friends' activity (Stage 6, 6-6): accounts only.
@@ -86,6 +89,7 @@ public struct AppShell: View {
         .environment(friends)
         .environment(inbox)
         .environment(favoriteTours)
+        .environment(savedSearches)
         .environment(festivals)
         .environment(activity)
         .tabViewStyle(.sidebarAdaptable)
@@ -109,6 +113,9 @@ public struct AppShell: View {
         .task(id: session.user?.uid) {
             if let uid = session.user?.uid { favoriteTours.start(uid: uid) } else { favoriteTours.stop() }
         }
+        .task(id: session.user?.uid) {
+            if let uid = session.user?.uid { savedSearches.start(uid: uid) } else { savedSearches.stop() }
+        }
         .task(id: "\(session.user?.uid ?? "")|\(session.user?.isAnonymous == true)") {
             if let user = session.user, !user.isAnonymous { festivals.start(uid: user.uid, api: session.api) } else { festivals.stop() }
         }
@@ -120,7 +127,7 @@ public struct AppShell: View {
         .task(id: session.user?.uid) { await PushCenter.shared.signedIn(uid: session.user?.uid) }
         // What's New once after an update (6-11, F-5).
         .modifier(WhatsNewPresenter())
-        .onDisappear { shows.stop(); friends.stop(); inbox.stop(); favoriteTours.stop(); festivals.stop(); activity.stop() }
+        .onDisappear { shows.stop(); friends.stop(); inbox.stop(); favoriteTours.stop(); savedSearches.stop(); festivals.stop(); activity.stop() }
         .sheet(item: $router.web) { page in
             SafariView(url: page.url).ignoresSafeArea()
         }

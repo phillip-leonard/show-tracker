@@ -183,7 +183,7 @@ Web: `localStorage`, keys `advSearch:<uid>:saved` (max 20, `{name, filters, save
 | **(a) Native-only storage** | ~0.5 day (the storage exists; only the Shows-tab toggles are new) | `ios-native/` only. Web and app lists stay separate |
 | **(b) Firestore, shared** | ~3 days | `users/{uid}/savedSearches/{id}` (owner-only rules, guests allowed: it's their own data) + rules tests; web `lib/savedSearches.js` goes async (Advanced search and the Shows page), with a one-time copy from localStorage on first load and a migrated flag; native reads/writes the same collection and copies its UserDefaults list once. Recent searches stay per device. A web + rules + native PR (all three versions bump). Tour and festival keys in saved filters already resolve the same way on both (shared `buildTourIndex` fixtures) |
 
-Your lean is (b); I agree. Not building either until you answer.
+Your lean is (b); I agree. **Decided (b); built in 3c (§14).**
 
 ---
 
@@ -304,5 +304,15 @@ Calls made while building the Shows tab, for the record:
 
 - The six differences in §5 are gone: native now follows the web in every one (spaces are a filter, the date range compares the stored string, newest first puts an unreadable date first, text compares as UTF-16, suggestions sort by code unit, festivals by `localizedCompare`). Ratings stay `Int` on native; the web's raw-number compare differs only for a non-integer rating, which nothing writes.
 - `fixtures/advanced-search/` is the contract; both sides run it in CI.
-- Native Advanced search lists nothing until a filter is set (the web's `hasActiveFilters` gate); before that it shows saved and recent searches. Saved searches are still per device until 3c.
+- Native Advanced search lists nothing until a filter is set (the web's `hasActiveFilters` gate); before that it shows saved and recent searches. Saved searches were still per device until 3c.
 - Native keeps two extras the web lacks: a Country suggestion list and the date presets.
+
+## 14. Part 3c as built (web 5.60.50, Capacitor 3.13.66, native 4.0.63)
+
+- **Saved searches are in Firestore**: `users/{uid}/savedSearches/{id}`, `{ name, filters, savedAt }`. The id is "s_" + the name's UTF-8 bytes in hex, so saving under an existing name replaces it everywhere (the old "same name replaces"), with no read first and no query. `lib/savedSearchDoc.js` (CommonJS, no imports) is the definition; `fixtures/saved-searches/` pins it for the web, the native app and the rules test.
+- **Rules**: owner-only, guests included. The shape is checked (exactly `name`, `filters`, `savedAt`; only the Advanced search's twelve filters; text fields text; `minRating` an int 0–10). Caps in the rules (name 320, field 1,000) are slack for abuse; the apps keep names to 80 characters and the list to 20 (the oldest past 20 are deleted after a save).
+- **No migrated flag**: each device copies its old list (localStorage on the web, UserDefaults on native) after the first answer from the server, only the names the account lacks, each with its own `savedAt`, then deletes the local list. Its absence is the flag. A failure leaves it for the next load; the writes are idempotent.
+- **Cleaning on the way in**: a migrated search keeps only the twelve filters; a non-text field becomes "any", and `minRating` must be a whole number from 0 to 10 (both apps already stored it as a number).
+- **Recent searches stay per device** (localStorage, UserDefaults).
+- **Deletion**: `savedSearches` joins `USER_SUBTREE` in `userDataPurge.js`.
+- **Not in 3c**: the native Shows tab's saved-search toggles (the web's "Saved:" row on My Shows). They read `SavedSearchesStore.saved`; that's the next native PR.

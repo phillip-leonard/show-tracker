@@ -141,7 +141,7 @@ const TOMBSTONES = [
 ];
 
 /** Subcollections under users/{uid}. recursiveDelete covers any we forget. */
-const USER_SUBTREE = ['shows', 'friends', 'festivals', 'discover'];
+const USER_SUBTREE = ['shows', 'friends', 'festivals', 'discover', 'savedSearches'];
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
