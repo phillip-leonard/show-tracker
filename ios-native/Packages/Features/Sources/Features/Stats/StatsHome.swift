@@ -131,7 +131,10 @@ struct StatsHome: View {
                 ? (year == nil ? AppRoute.songs : AppRoute.statsList(.songs, year: year), year.map { "All your songs in \($0)" } ?? "All your songs")
                 : nil
             topSection("Top songs", numbers.topSongs.map {
-                TopEntry(filter: ShowsFilter(kind: .song, title: $0.name, artist: $0.artist), detail: $0.artist.isEmpty ? nil : $0.artist, count: $0.count)
+                // A song opens your history with it, as it does everywhere
+                // else (the song page); one with no band, the shows list.
+                TopEntry(filter: ShowsFilter(kind: .song, title: $0.name, artist: $0.artist), detail: $0.artist.isEmpty ? nil : $0.artist, count: $0.count,
+                         route: $0.artist.isEmpty ? nil : .song(artist: SongIndex.artistSlug($0.artist), song: SongIndex.songSlug($0.name)))
             }, all: songList)
             topSection("Top venues", numbers.topVenues.map { TopEntry(filter: ShowsFilter(kind: .venue, title: $0.name), detail: nil, count: $0.count) },
                        all: numbers.venueCount > numbers.topVenues.count ? (AppRoute.statsList(.venues, year: year), "All \(numbers.venueCount.formatted()) venues") : nil)
@@ -260,7 +263,7 @@ struct StatsHome: View {
             let most = entries.map(\.count).max() ?? 1
             Section {
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                    NavigationLink(value: AppRoute.myShows(entry.filter)) {
+                    NavigationLink(value: entry.route ?? AppRoute.myShows(entry.filter)) {
                         TopRow(place: index + 1, entry: entry, most: most)
                     }
                 }
@@ -296,6 +299,8 @@ struct TopEntry: Hashable {
     let filter: ShowsFilter
     let detail: String?
     let count: Int
+    /// Where the row goes instead of the filtered shows list (a song's page).
+    var route: AppRoute? = nil
 }
 
 /// Shows, bands, venues, songs heard, song titles, (all time) years and

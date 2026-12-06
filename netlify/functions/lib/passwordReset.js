@@ -154,9 +154,43 @@ function noPasswordEmail({ providers }) {
   };
 }
 
+/**
+ * For an address no account uses (5.60.51). Until then nothing was sent,
+ * so someone who typed a different address from the one on their account
+ * (an Apple sign-in hides the real one behind privaterelay.appleid.com)
+ * waited for an email that never came. The screen and the response stay
+ * the same for every address; only the owner of the inbox learns that
+ * there's no account, which is the person entitled to know.
+ */
+function noAccountEmail() {
+  return {
+    subject: 'No MySetlists account uses this address',
+    html: wrapEmail(`
+    <h2 style="color:#111827;margin:0 0 16px;font-size:22px">No account with this address</h2>
+    <p style="margin:0 0 12px">Someone asked to reset a MySetlists password for this email address, but no account uses it.</p>
+    <p style="margin:0 0 8px">If you signed up with a different address, request the reset with that one.</p>
+    <p style="margin:0 0 8px">If you signed in with Apple on your iPhone, your account may use a private relay address from Apple. Choose <strong style="color:#111827">Sign in with Apple</strong> in the app instead; there's no password to reset.</p>
+    <p style="margin:0 0 8px">If you signed in with Google, choose <strong style="color:#111827">Continue with Google</strong>.</p>
+    ${button('Go to MySetlists', `${APP_URL}/?login=1`)}
+    ${muted('If you didn’t request this, ignore this email. Nothing has been created or changed.')}
+    `, { darkMode: true, preheader: 'No account uses this address.' }),
+  };
+}
+
+/**
+ * The outcomes the function records, one document each, with no address
+ * and no uid (5.60.51): the log lines alone never showed why a reset
+ * didn't arrive.
+ */
+const LOG_COLLECTION = 'passwordResetLog';
+const OUTCOMES = Object.freeze([
+  'link sent', 'provider note sent', 'no account note sent', 'disabled account',
+  'send failed', 'lookup failed',
+]);
+
 module.exports = {
-  COLLECTION, TOKEN_LENGTH, TOKEN_TTL_MS, INVALID_LINK,
+  COLLECTION, LOG_COLLECTION, OUTCOMES, TOKEN_LENGTH, TOKEN_TTL_MS, INVALID_LINK,
   generateToken, isWellFormedToken, hashToken, resetUrl, normalizeResetEmail,
   hasPasswordProvider, signInProviderNames,
-  passwordResetEmail, noPasswordEmail,
+  passwordResetEmail, noPasswordEmail, noAccountEmail,
 };
