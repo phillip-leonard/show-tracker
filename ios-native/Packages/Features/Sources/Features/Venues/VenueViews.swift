@@ -127,7 +127,7 @@ struct VenueScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                 Text(name)
                     .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 if venue?.isVerified == true { VerifiedBadge(size: 22) }
             }
@@ -207,10 +207,11 @@ struct VenueScreen: View {
         var items: [(value: String, label: String, detail: String?)] = [("\(mine.count)", "Your shows here", nil)]
         if isAccount {
             let average = VenueRatings.average(ratings)
-            items.append((loaded ? ratings.count.formatted() : "…", "Community ratings", nil))
-            items.append((average.map { "\($0)/5" } ?? "—", "Avg. rating", nil))
+            // Hidden until there's a number (FigureGrid leaves out an empty value).
+            if loaded, !ratings.isEmpty { items.append((ratings.count.formatted(), "Community ratings", nil)) }
+            items.append((average.map { "\($0)/5" } ?? "", "Avg. rating", nil))
         }
-        items.append((VenueText.capacity(venue?.capacity) ?? "—", "Capacity", nil))
+        items.append((VenueText.capacity(venue?.capacity) ?? "", "Capacity", nil))
         return FigureGrid(figures: items)
     }
 
@@ -225,7 +226,7 @@ struct VenueScreen: View {
             Button("Try again") { attempt += 1 }.buttonStyle(.bordered).tint(.brand)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .brandCard(radius: Radius.xl2)
+        .brandCard(radius: Radius.card)
     }
 
     // MARK: Your rating
@@ -260,7 +261,7 @@ struct VenueScreen: View {
         .buttonStyle(.plain)
         .disabled(!loaded)
         .padding(.horizontal, Space.x3)
-        .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+        .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
         .accessibilityLabel(myRating.map { "Your rating, \($0.overallRating) of 5 stars. Edit" } ?? "Rate this venue")
     }
 
@@ -273,7 +274,7 @@ struct VenueScreen: View {
                 .font(.jakarta(size: 14, relativeTo: .subheadline))
                 .foregroundStyle(Color.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .brandCard(radius: Radius.xl2)
+                .brandCard(radius: Radius.card)
         }
         if let venue, venue.officialWebsite != nil || venue.yearOpened != nil || venue.address != nil {
             VStack(alignment: .leading, spacing: Space.x2) {
@@ -296,7 +297,7 @@ struct VenueScreen: View {
                 .font(.jakarta(size: 14, relativeTo: .subheadline))
                 .foregroundStyle(Color.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .brandCard(radius: Radius.xl2)
+                .brandCard(radius: Radius.card)
             }
         }
     }
@@ -311,7 +312,7 @@ struct VenueScreen: View {
                 .foregroundStyle(Color.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .brandCard(radius: Radius.xl2)
+        .brandCard(radius: Radius.card)
     }
 }
 
@@ -319,6 +320,7 @@ struct VenueScreen: View {
 
 /// "Your shows here": the ten newest, and all of them in your show list.
 private struct VenueShowsSection: View {
+    @Environment(ShowsStore.self) private var store
     let shows: [Show]
     /// "Venue, City", as Stats' venue list names it, for the filtered list.
     let filterTitle: String
@@ -332,19 +334,18 @@ private struct VenueShowsSection: View {
                     .font(.jakarta(size: 14, relativeTo: .subheadline))
                     .foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .brandCard(radius: Radius.xl2)
+                    .brandCard(radius: Radius.card)
             } else {
-                VStack(spacing: 0) {
-                    let top = Array(shows.prefix(10))
-                    ForEach(Array(top.enumerated()), id: \.element.id) { i, show in
-                        NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
-                            .buttonStyle(.plain)
-                            .padding(.vertical, Space.x1)
-                        if i < top.count - 1 { Divider().overlay(Color.borderSubtle) }
+                // Show cards, the setlist first (Part 7a).
+                LazyVStack(spacing: Space.x3) {
+                    let newForYou = store.newForYou
+                    ForEach(shows.prefix(10)) { show in
+                        NavigationLink(value: AppRoute.show(id: show.id)) {
+                            ShowCard(ShowCard.Model(show, newForYou: newForYou[show.id], festival: nil, today: today))
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, Space.x3)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
                 if shows.count > 10 {
                     NavigationLink(value: AppRoute.myShows(ShowsFilter(kind: .venue, title: filterTitle))) {
                         Label("All \(shows.count) shows here", systemImage: "music.note.list")
@@ -385,7 +386,7 @@ private struct VenueAnnouncementsSection: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .brandCard(radius: Radius.xl2)
+                .brandCard(radius: Radius.card)
             }
         }
     }

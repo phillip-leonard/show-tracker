@@ -40,7 +40,7 @@ struct BandScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x6) {
                 header
-                YouAndBand(name: name, personal: personal, slugs: slugs, bandSlug: publicBand?.slug)
+                YouAndBand(name: name, personal: personal, slugs: slugs, bandSlug: publicBand?.slug, snapshot: readySnapshot)
                 AboutBand(name: name)
                 snapshotSections(personal)
             }
@@ -56,6 +56,11 @@ struct BandScreen: View {
         .followFlow(follow, session: session)
         .refreshable { attempt += 1 }
         .task(id: "\(slug)|\(attempt)") { await load() }
+    }
+
+    private var readySnapshot: BandSnapshot? {
+        if case .ready(let s) = snapshot { return s }
+        return nil
     }
 
     private var slugs: BandSongSlugs? {
@@ -82,7 +87,7 @@ struct BandScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
                 Text(name)
                     .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Space.x2)
                 FollowBandButton(name: name, flow: follow)
@@ -91,13 +96,13 @@ struct BandScreen: View {
             if case .ready(let s) = snapshot {
                 let stats = s.band
                 Text(BandText.showsLine(stats))
-                    .font(.jakarta(size: 14, relativeTo: .subheadline))
+                    .font(.mono(.footnote))
                     .foregroundStyle(Color.textSecondary)
                 FigureGrid(figures: [
                     (stats.totalShows.formatted(), "Shows", nil),
                     (stats.songCount.formatted(), stats.isWindowed(s.artist) ? "Songs (recent)" : "Songs", nil),
-                    (ShowDateText.display(stats.firstShow?.date ?? ""), "First show", nil),
-                    (ShowDateText.display(stats.lastShow?.date ?? ""), "Last show", nil),
+                    (ShowDate.isoDay(stats.firstShow?.date ?? ""), "First show", nil),
+                    (ShowDate.isoDay(stats.lastShow?.date ?? ""), "Last show", nil),
                 ])
                 if stats.isWindowed(s.artist), let c = s.artist.coverage {
                     Text("Song stats cover the \((c.shows ?? 0).formatted()) most recent setlists, \(ShowDateText.display(c.from ?? "")) to \(ShowDateText.display(c.to ?? "")).")
@@ -147,14 +152,13 @@ private struct BandStatsSections: View {
             BandSection(title: "Most played \(name) songs", note: nil) {
                 ForEach(Array(stats.mostPlayed.enumerated()), id: \.offset) { i, song in
                     songRow(song) {
-                        Text(song.timesPlayed.formatted())
-                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                            .monospacedDigit()
+                        Text("×\(song.timesPlayed.formatted())")
+                            .font(.mono(.subheadline, weight: .semibold))
                             .foregroundStyle(Color.textPrimary)
+                            .accessibilityLabel("played \(BandText.times(song.timesPlayed))")
                     } leading: {
                         Text("\(i + 1)")
-                            .font(.jakarta(size: 12, relativeTo: .caption))
-                            .monospacedDigit()
+                            .font(.mono(.caption, weight: .semibold))
                             .foregroundStyle(Color.textMuted)
                             .frame(minWidth: 20, alignment: .leading)
                     }
@@ -179,13 +183,11 @@ private struct BandStatsSections: View {
                 ForEach(Array(stats.bustOuts.enumerated()), id: \.offset) { i, song in
                     VStack(alignment: .leading, spacing: 2) {
                         songRow(song) {
-                            Text("\((song.longestGap ?? 0).formatted()) shows")
-                                .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                                .monospacedDigit()
-                                .foregroundStyle(Color.textPrimary)
+                            Tag("gap \((song.longestGap ?? 0).formatted())", style: .bustout)
+                                .accessibilityLabel("\((song.longestGap ?? 0)) shows without it")
                         } leading: { EmptyView() }
-                        Text("\(ShowDateText.display(song.gapStart?.date ?? "")) to \(ShowDateText.display(song.gapEnd?.date ?? ""))")
-                            .font(.jakarta(size: 11, relativeTo: .caption2))
+                        Text("\(ShowDate.isoDay(song.gapStart?.date ?? "")) → \(ShowDate.isoDay(song.gapEnd?.date ?? ""))")
+                            .font(.mono(.caption2))
                             .foregroundStyle(Color.textMuted)
                         if let show = personal.show(on: song.gapEnd?.date) { ThereBadge(showId: show.id) }
                     }
@@ -214,12 +216,12 @@ private struct BandStatsSections: View {
                 ForEach(Array(list.enumerated()), id: \.offset) { i, song in
                     songRow(song) {
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text("\(song.currentGap.formatted()) shows")
-                                .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                                .monospacedDigit()
-                                .foregroundStyle(Color.textPrimary)
-                            Text("last \(ShowDateText.display(song.lastPlayed ?? ""))")
-                                .font(.jakarta(size: 11, relativeTo: .caption2))
+                            Text("gap \(song.currentGap.formatted())")
+                                .font(.mono(.subheadline, weight: .semibold))
+                                .foregroundStyle(Color.bustout)
+                                .accessibilityLabel("\(song.currentGap) shows since")
+                            Text("last \(ShowDate.isoDay(song.lastPlayed ?? ""))")
+                                .font(.mono(.caption2))
                                 .foregroundStyle(Color.textMuted)
                         }
                     } leading: { EmptyView() }
@@ -268,6 +270,9 @@ private struct YouAndBand: View {
     let personal: BandPersonal
     let slugs: BandSongSlugs?
     let bandSlug: String?
+    /// The band's public snapshot, when it has one: "Songs heard X / Y"
+    /// (full-archive bands) and Still chasing (RESTYLE-AUDIT §4).
+    let snapshot: BandSnapshot?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x3) {
@@ -279,11 +284,15 @@ private struct YouAndBand: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .brandCard(radius: Radius.xl2)
             } else {
+                let progress = snapshot.flatMap { ShowCardFacts.heardProgress($0, personal: personal) }
+                let heard: (value: String, label: String, detail: String?) = progress.map {
+                    (value: "\($0.heard) / \($0.total)", label: "Songs heard", detail: "of their originals")
+                } ?? (value: "\(personal.songs.count)", label: "Songs heard", detail: nil)
                 FigureGrid(figures: [
                     ("\(personal.shows.count)", "Your shows", nil),
-                    ("\(personal.songs.count)", "Songs heard", nil),
-                    (ShowDateText.display(personal.shows.last?.date ?? ""), "Your first", nil),
-                    (ShowDateText.display(personal.shows.first?.date ?? ""), "Your last", nil),
+                    heard,
+                    (ShowDate.isoDay(personal.shows.last?.date ?? ""), "Your first", nil),
+                    (ShowDate.isoDay(personal.shows.first?.date ?? ""), "Your last", nil),
                 ])
                 NavigationLink(value: AppRoute.myShows(ShowsFilter(kind: .band, title: personal.artistName))) {
                     Label(personal.shows.count == 1 ? "Your show" : "Your \(personal.shows.count) shows", systemImage: "music.note.list")
@@ -292,18 +301,14 @@ private struct YouAndBand: View {
                 .tint(.brand)
                 let top = Array(personal.songs.prefix(10))
                 if !top.isEmpty {
-                    Text("YOUR MOST HEARD")
-                        .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                        .tracking(0.6)
-                        .foregroundStyle(Color.textMuted)
+                    SectionHeader("Your most heard")
                         .padding(.top, Space.x1)
                     VStack(spacing: 0) {
                         ForEach(Array(top.enumerated()), id: \.element.key) { i, entry in
                             NavigationLink(value: route(for: entry)) {
                                 HStack(spacing: Space.x3) {
                                     Text("\(i + 1)")
-                                        .font(.jakarta(size: 12, relativeTo: .caption))
-                                        .monospacedDigit()
+                                        .font(.mono(.caption, weight: .semibold))
                                         .foregroundStyle(Color.textMuted)
                                         .frame(minWidth: 20, alignment: .leading)
                                     Text(entry.title)
@@ -311,9 +316,8 @@ private struct YouAndBand: View {
                                         .foregroundStyle(Color.textPrimary)
                                         .lineLimit(1)
                                     Spacer(minLength: Space.x2)
-                                    Text("\(entry.timesSeen)×")
-                                        .font(.jakarta(size: 14, weight: .bold, relativeTo: .subheadline))
-                                        .monospacedDigit()
+                                    Text("×\(entry.timesSeen)")
+                                        .font(.mono(.subheadline, weight: .bold))
                                         .foregroundStyle(Color.brand)
                                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
                                 }
@@ -325,8 +329,48 @@ private struct YouAndBand: View {
                         }
                     }
                     .padding(.horizontal, Space.x3)
-                    .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+                    .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
                 }
+                stillChasing
+            }
+        }
+    }
+
+    /// The band's originals you haven't heard, most played first (the web's
+    /// "Songs you're still chasing"). Only with a snapshot that says which
+    /// songs are originals, and only once you've seen the band.
+    @ViewBuilder private var stillChasing: some View {
+        if let snapshot {
+            let chase = ShowCardFacts.chaseList(snapshot, personal: personal)
+            if !chase.isEmpty {
+                SectionHeader("Still chasing", count: "\(chase.count)")
+                    .padding(.top, Space.x1)
+                VStack(spacing: 0) {
+                    ForEach(Array(chase.enumerated()), id: \.element.id) { i, song in
+                        let row = HStack(spacing: Space.x3) {
+                            Text(song.name)
+                                .font(.jakarta(size: 15, relativeTo: .body))
+                                .foregroundStyle(Color.textPrimary)
+                                .lineLimit(1)
+                            Spacer(minLength: Space.x2)
+                            Text("×\(song.timesPlayed.formatted())")
+                                .font(.mono(.footnote, weight: .medium))
+                                .foregroundStyle(Color.textSecondary)
+                                .accessibilityLabel("played \(BandText.times(song.timesPlayed))")
+                        }
+                        .frame(minHeight: TouchTarget.minimum)
+                        .contentShape(Rectangle())
+                        if let bandSlug, snapshot.artist.songPages, let slug = song.slug {
+                            NavigationLink(value: AppRoute.bandSong(band: bandSlug, song: slug)) { row }
+                                .buttonStyle(.plain)
+                        } else {
+                            row
+                        }
+                        if i < chase.count - 1 { Divider().overlay(Color.borderSubtle) }
+                    }
+                }
+                .padding(.horizontal, Space.x3)
+                .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
             }
         }
     }
@@ -408,6 +452,7 @@ private struct BandSongPage: View {
                         Text(artist.name)
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .subheadline))
                             .foregroundStyle(Color.brand)
+                            .frame(minHeight: TouchTarget.minimum)
                     }
                     .buttonStyle(.plain)
                     Text(song.name)
@@ -420,9 +465,14 @@ private struct BandSongPage: View {
                     FigureGrid(figures: Self.figures(song))
                     .padding(.top, Space.x2)
                     if let gap = song.longestGap, let from = song.gapStart, let to = song.gapEnd {
-                        Text("Longest gap ever: \(gap.formatted()) shows, \(ShowDateText.display(from.date)) to \(ShowDateText.display(to.date)).")
-                            .font(.jakarta(size: 12, relativeTo: .caption))
-                            .foregroundStyle(Color.textMuted)
+                        HStack(spacing: Space.x2) {
+                            Tag("gap \(gap.formatted())", style: .bustout)
+                            Text("Longest gap ever, \(ShowDate.isoDay(from.date)) → \(ShowDate.isoDay(to.date))")
+                                .font(.mono(.caption))
+                                .foregroundStyle(Color.textMuted)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Longest gap ever: \(gap) shows, \(ShowDateText.spoken(from.date)) to \(ShowDateText.spoken(to.date))")
                     }
                 }
 
@@ -454,8 +504,8 @@ extension BandSongPage {
     static func figures(_ song: BandSongSnapshot.Song) -> [(value: String, label: String, detail: String?)] {
         var out: [(value: String, label: String, detail: String?)] = [
             (song.timesPlayed.formatted(), "Times played", nil),
-            (ShowDateText.display(song.firstPlayed?.date ?? ""), "First played", song.firstPlayed?.venue),
-            (ShowDateText.display(song.lastPlayed?.date ?? ""), "Last played", song.lastPlayed?.venue),
+            (ShowDate.isoDay(song.firstPlayed?.date ?? ""), "First played", song.firstPlayed?.venue),
+            (ShowDate.isoDay(song.lastPlayed?.date ?? ""), "Last played", song.lastPlayed?.venue),
             (song.currentGap.formatted(), "Shows since played", nil),
             (song.longestGap.map { $0.formatted() } ?? "–", "Longest gap (shows)", nil),
         ]
@@ -478,18 +528,15 @@ private struct YourSongStats: View {
                 let gap = mine.currentGap.shows
                 FigureGrid(figures: [
                     ("\(mine.timesSeen)", "Times heard", nil),
-                    (ShowDateText.display(mine.firstSeen.date), "First heard", mine.firstSeen.venue),
-                    (ShowDateText.display(mine.lastSeen.date), "Last heard", mine.lastSeen.venue),
+                    (ShowDate.isoDay(mine.firstSeen.date), "First heard", mine.firstSeen.venue),
+                    (ShowDate.isoDay(mine.lastSeen.date), "Last heard", mine.lastSeen.venue),
                     ("\(gap)", "Your gap (shows)", nil),
                 ])
                 Text(gap == 0 ? "You heard it at your most recent \(bandName) show."
                      : "\(gap) of your \(bandName) show\(gap == 1 ? "" : "s") since you last heard it.")
                     .font(.jakarta(size: 15, relativeTo: .body))
                     .foregroundStyle(Color.textSecondary)
-                Text("YOUR SHOWS WITH \(songName.uppercased())")
-                    .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                    .tracking(0.6)
-                    .foregroundStyle(Color.textMuted)
+                SectionHeader("Your shows with \(songName)")
                     .padding(.top, Space.x1)
                 VStack(spacing: 0) {
                     ForEach(Array(mine.performances.enumerated()), id: \.offset) { i, perf in
@@ -673,23 +720,26 @@ enum BandText {
     static func times(_ n: Int) -> String { "\(n.formatted()) time\(n == 1 ? "" : "s")" }
 }
 
-/// Figures in cards, two to a row (value, label, an optional line under it).
+/// Figures as Setlist-First tiles, two to a row (value in mono, label, an
+/// optional line under it). A figure with no value (a date that can't be
+/// read, "–") is left out rather than shown empty.
 struct FigureGrid: View {
     let figures: [(value: String, label: String, detail: String?)]
 
     var body: some View {
+        let shown = figures.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty && $0.value != "–" }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.x2), GridItem(.flexible(), spacing: Space.x2)], spacing: Space.x2) {
-            ForEach(Array(figures.enumerated()), id: \.offset) { _, f in
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, f in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(f.value)
-                        .font(.jakarta(size: 18, weight: .bold, relativeTo: .title3))
-                        .monospacedDigit()
+                        .font(.mono(.title3, weight: .bold))
                         .foregroundStyle(Color.textPrimary)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                    Text(f.label)
-                        .font(.jakarta(size: 12, relativeTo: .caption))
-                        .foregroundStyle(Color.textMuted)
+                    Text(f.label.uppercased())
+                        .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
+                        .tracking(0.4)
+                        .foregroundStyle(Color.textSecondary)
                     if let d = f.detail, !d.isEmpty {
                         Text(d)
                             .font(.jakarta(size: 12, relativeTo: .caption))
@@ -699,7 +749,8 @@ struct FigureGrid: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
                 .padding(Space.x3)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+                .background(Color.surface, in: RoundedRectangle.brand(Radius.tile))
+                .overlay(RoundedRectangle.brand(Radius.tile).strokeBorder(Color.borderSubtle))
                 .accessibilityElement(children: .combine)
             }
         }
@@ -714,10 +765,7 @@ private struct BandSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            Text(title)
-                .font(.jakarta(size: 18, weight: .bold, relativeTo: .headline))
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeader(title)
             if let note {
                 Text(note)
                     .font(.jakarta(size: 12, relativeTo: .caption))
@@ -727,7 +775,7 @@ private struct BandSection<Content: View>: View {
                 .padding(.horizontal, Space.x3)
                 .padding(.vertical, Space.x1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+                .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
         }
     }
 }
@@ -739,11 +787,11 @@ private struct NightRow: View {
 
     var body: some View {
         HStack(spacing: Space.x3) {
-            Text(ShowDateText.display(night.date))
-                .font(.jakarta(size: 13, relativeTo: .footnote))
-                .monospacedDigit()
+            Text(ShowDate.isoDay(night.date).isEmpty ? night.date : ShowDate.isoDay(night.date))
+                .font(.monoDate)
                 .foregroundStyle(Color.textSecondary)
-                .frame(width: 104, alignment: .leading)
+                .frame(minWidth: 92, alignment: .leading)
+                .accessibilityLabel(ShowDateText.spoken(night.date))
             Text(venueLine(night.venue, night.city))
                 .font(.jakarta(size: 14, relativeTo: .subheadline))
                 .foregroundStyle(Color.textPrimary)
@@ -759,12 +807,7 @@ private struct NightRow: View {
 private struct HeardBadge: View {
     let count: Int
     var body: some View {
-        Label("heard \(count)×", systemImage: "ear")
-            .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-            .foregroundStyle(Color.brand)
-            .padding(.horizontal, Space.x2)
-            .padding(.vertical, 2)
-            .background(Color.brandSubtle, in: Capsule())
+        Tag("heard \(count)×", style: .outline)
             .accessibilityLabel("You've heard it \(count) time\(count == 1 ? "" : "s")")
     }
 }
@@ -781,7 +824,7 @@ private struct ThereBadge: View {
                 .foregroundStyle(Color.brand)
                 .padding(.horizontal, Space.x2)
                 .padding(.vertical, 2)
-                .background(Color.brandSubtle, in: Capsule())
+                .background(Color.brandSubtle, in: RoundedRectangle.brand(Radius.tag))
         }
         .buttonStyle(.plain)
     }
@@ -793,11 +836,7 @@ private struct RowDivider: View {
 
 private struct CoverTag: View {
     var body: some View {
-        Text("Cover")
-            .font(.jakarta(size: 10, relativeTo: .caption2))
-            .foregroundStyle(Color.textMuted)
-            .padding(.horizontal, 6)
-            .overlay(Capsule().stroke(Color.borderSubtle))
+        Tag("cover", style: .outline)
     }
 }
 

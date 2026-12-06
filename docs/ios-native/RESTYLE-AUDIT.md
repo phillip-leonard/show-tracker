@@ -358,6 +358,17 @@ Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF1
 - **Community**: section headers, mono counts, and the totals as tiles. The user total stays behind `UserCount.shouldShow` (1,000), as before.
 - **Search tab**: the field searches your own shows and groups what it finds: All | Bands | Songs | Venues | My shows (`.searchScopes`, `QuickSearch`). "All" lists three of each with "See all". Every row has a type icon and a mono count or date. Saved and recent searches use the same section headers. Everything still reads the shows on the device, so it works offline and for guests.
 
+## 19. Part 7a as built (native 4.0.71)
+
+The band page, the band's song page, your song page and the venue page (SF16–SF19), restyled through their shared pieces.
+
+- **Shared pieces**: `FigureGrid` (band, song, venue, poster and profile figures) is now Setlist-First tiles: the value in mono, the label in caps, radius 12, a quiet border. A figure with no value (a date that can't be read, "–", "—") is left out. `SectionTitle` draws `SectionHeader`. Band lists use `SectionHeader` on 16-pt cards.
+- **Band page**: the name in primary text, the band's shows line and dates in mono (ISO). Most played shows "×N". Overdue and not-played lists show "gap N" in orange with "last YYYY-MM-DD", and bust-outs an orange "gap N" tag with the span in mono. "heard N×" and "cover" are `Tag`s. Recent nights show mono ISO dates.
+- **Songs heard X / Y** (You and <band>): the band's originals you've heard, out of all its originals, with jams, solos and covers left out and aliases counted (`ShowCardFacts.heardProgress`). It appears only where §4 says the data exists, the four full-archive bands; any other band keeps the plain count of songs heard.
+- **Still chasing**: under Your most heard, the band's originals you haven't heard, most played first, ten at most, each opening the band's song page (`ShowCardFacts.chaseList`, the Shows tab's chase list). It shows for any public band whose snapshot marks originals (the full list or the 25 most played), once you've logged a show of the band, and is hidden when there's nothing left to chase.
+- **Song pages**: mono tiles, the current gap in orange ("gap N", or "last show"), mono performance dates and marks, and the longest gap as an orange tag.
+- **Venue page**: the name in primary text; "Your shows here" as `ShowCard`s; community ratings, average and capacity tiles hidden until they have a value.
+
 ## 20. Part 7b as built (native 4.0.69)
 
 Tours, the tour page, Runs, Festivals, Wishlist, Bucket list and Setlist photos (SF20–SF25), restyled with the shared components. Restyle only: every write keeps its path (festival remove, wishlist stars, bucket list add, remove and "I went", photo like, report and delete).
