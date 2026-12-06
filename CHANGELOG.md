@@ -4,6 +4,19 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.56] — 2026-12-06
+
+Ships in **iOS 3.13.72** (Capacitor, `MARKETING_VERSION` 3.13.68 → 3.13.72;
+the open PRs #512, #510 and #513 took 3.13.69 to 3.13.71). Native unchanged.
+
+**Removes a stray `node_modules` link from the repository.** #509 (5.60.52)
+committed a worktree's symlink to a shared `node_modules` on one Mac. In a
+fresh checkout it pointed nowhere, so `npm ci` would have to replace it. The
+link is gone, and `.gitignore` now also ignores a `node_modules` file or link
+(`/node_modules`), which `node_modules/` alone doesn't match.
+
+---
+
 ## [5.60.54] — 2026-12-05
 
 Ships in **iOS 3.13.70** (Capacitor, `MARKETING_VERSION` 3.13.66 → 3.13.70)
@@ -34,19 +47,6 @@ this only reads.
 - Tests: `tests/setlists/communityRating.test.js` (parser against a real page,
   permalink validation, cache, limit, the function) and
   `CommunityRatingTests` (native).
-
----
-
-## [5.60.56] — 2026-12-06
-
-Ships in **iOS 3.13.72** (Capacitor, `MARKETING_VERSION` 3.13.68 → 3.13.72;
-the open PRs #512, #510 and #513 took 3.13.69 to 3.13.71). Native unchanged.
-
-**Removes a stray `node_modules` link from the repository.** #509 (5.60.52)
-committed a worktree's symlink to a shared `node_modules` on one Mac. In a
-fresh checkout it pointed nowhere, so `npm ci` would have to replace it. The
-link is gone, and `.gitignore` now also ignores a `node_modules` file or link
-(`/node_modules`), which `node_modules/` alone doesn't match.
 
 ---
 
