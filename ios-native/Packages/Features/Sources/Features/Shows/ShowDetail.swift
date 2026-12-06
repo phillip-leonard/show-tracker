@@ -58,6 +58,8 @@ struct ShowDetailView: View {
     let onDelete: () -> Void
 
     @State private var source: SetlistSourceAnswer?
+    /// The band archive's fans' score (5.60.54), only for a band source.
+    @State private var communityRating: CommunityRating?
     @State private var festival: String?
     @State private var editingNote = false
     @State private var confirmingDelete = false
@@ -115,6 +117,7 @@ struct ShowDetailView: View {
                 }
                 ShowTiles(show: show, newForYou: store.newForYou[show.id])
                 ShowRatingButtons(show: show)
+                if let communityRating { CommunityRatingLink(rating: communityRating) }
                 SetlistSection(show: show, source: source, undo: $undo, reviewStoredProposal: { review = .stored },
                                bandSongs: bandSongs, resync: resyncButton)
                 if let listening {
@@ -193,7 +196,10 @@ struct ShowDetailView: View {
         } message: {
             Text(store.writeProblem ?? "")
         }
-        .task(id: SetlistSourceAnswer.query(for: show)) { source = await store.setlistSource(for: show) }
+        .task(id: SetlistSourceAnswer.query(for: show)) {
+            source = await store.setlistSource(for: show)
+            communityRating = source?.source.isBandSource == true ? await store.communityRating(for: show) : nil
+        }
         .task(id: show.festivalId) { festival = await store.festivalName(for: show) }
         // The ISO day, so a legacy stored date asks the same question.
         // Which setlist songs have a band song page (a public band with song
@@ -511,6 +517,38 @@ struct ShowTiles: View {
             .count(debuts, one: "debut", many: "debuts"),
             show.venueRating.map { StatTile.Model(value: "\($0)/10", label: "venue rating", spoken: "Venue rating, \($0) out of 10") },
         ].compactMap { $0 }
+    }
+}
+
+/// "El Goose fans ★ 4.3/5 · 20 ratings", opening the show's page there
+/// (5.60.54). Read only; your rating is the tiles' and the buttons'.
+struct CommunityRatingLink: View {
+    @Environment(AppRouter.self) private var router
+    let rating: CommunityRating
+
+    var body: some View {
+        Button {
+            if let url = URL(string: rating.url) { router.show(url) }
+        } label: {
+            HStack(spacing: Space.x2) {
+                Text("\(rating.label) fans")
+                    .foregroundStyle(Color.textSecondary)
+                Text("★ \(rating.averageText)/\(rating.scale)")
+                    .font(.mono(.subheadline, weight: .bold))
+                    .foregroundStyle(Color.brand)
+                Text("· \(rating.countText)")
+                    .foregroundStyle(Color.textMuted)
+                Image(systemName: "arrow.up.right")
+                    .font(.caption)
+                    .foregroundStyle(Color.textMuted)
+            }
+            .font(.jakarta(size: 14, relativeTo: .subheadline))
+            .frame(minHeight: TouchTarget.minimum)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(rating.spoken)
+        .accessibilityHint("Opens \(rating.site)")
     }
 }
 

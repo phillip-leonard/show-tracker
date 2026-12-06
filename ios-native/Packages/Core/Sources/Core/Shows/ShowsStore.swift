@@ -69,6 +69,7 @@ public final class ShowsStore {
     private var reportedDecodeFailure = false
     var api: APIClient?
     private var sources: SetlistSourceCache?
+    private var communityRatings: CommunityRatingCache?
     private var recompute: Task<Void, Never>?
     private var festivalNames: [String: String] = [:]
     /// Song edits not yet applied to the stored setlist, oldest first
@@ -110,6 +111,7 @@ public final class ShowsStore {
         if let api {
             self.api = api
             if sources == nil { sources = SetlistSourceCache(api: api) }
+            if communityRatings == nil { communityRatings = CommunityRatingCache(api: api) }
         }
         guard uid != self.uid else { return }
         stop()
@@ -608,6 +610,11 @@ public final class ShowsStore {
     /// `setlist-source` for this show's band, cached for the session.
     public func setlistSource(for show: Show) async -> SetlistSourceAnswer? {
         await sources?.answer(for: show)
+    }
+
+    /// The band archive's own fans' score for this show (5.60.54), or nil.
+    public func communityRating(for show: Show) async -> CommunityRating? {
+        await communityRatings?.rating(for: show)
     }
 
     /// The festival this show is part of, by name: the person's attendance
