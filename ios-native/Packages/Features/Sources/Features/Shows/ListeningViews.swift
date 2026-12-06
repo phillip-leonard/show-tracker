@@ -26,7 +26,7 @@ struct ListenSection: View {
                         .labelStyle(TintedIconLabel())
                     Spacer()
                     Text(recordings.count == 1 ? "1 recording" : "\(recordings.count) recordings")
-                        .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
+                        .font(.monoCaption)
                         .foregroundStyle(Color.textMuted)
                 }
                 .accessibilityElement(children: .combine)
@@ -68,7 +68,7 @@ struct ListenSection: View {
                 .tint(.brand)
                 .disabled(selected.url == nil)
 
-                Text("Recordings are hosted by Relisten and its sources, not by MySetlists.")
+                Text("Hosted by the Internet Archive via Relisten, not by MySetlists.")
                     .font(.jakarta(size: 11, relativeTo: .caption2))
                     .foregroundStyle(Color.textMuted)
                     .frame(maxWidth: .infinity)
@@ -96,16 +96,17 @@ private struct RecordingRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Space.x2) {
-                    // Some sources' labels are paragraphs (or HTML); two lines is enough.
+                    // Cleaned to one line (`Listening.oneLine`): some sources' labels are paragraphs.
                     Text(recording.title)
                         .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(Color.textPrimary)
-                        .lineLimit(2)
+                        .lineLimit(1)
                     if let rating = recording.avgRating {
                         Text("★ \(rating.formatted(.number.precision(.fractionLength(0...1))))\(recording.numReviews > 0 ? " (\(recording.numReviews))" : "")")
-                            .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                            .monospacedDigit()
+                            .font(.mono(.caption, weight: .semibold))
                             .foregroundStyle(Color.brand)
+                            .fixedSize()
+                            .accessibilityLabel("rated \(rating.formatted(.number.precision(.fractionLength(0...1))))\(recording.numReviews > 0 ? ", \(recording.numReviews) review\(recording.numReviews == 1 ? "" : "s")" : "")")
                     }
                 }
                 if let credit = recording.credit {

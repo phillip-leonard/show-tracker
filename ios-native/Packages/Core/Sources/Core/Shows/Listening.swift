@@ -37,11 +37,12 @@ public struct Listening: Decodable, Equatable, Sendable {
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.decodeIfPresent(String.self, forKey: .id) ?? ""
-            label = try c.decodeIfPresent(String.self, forKey: .label) ?? "Recording"
+            // Relisten's `source.source` is free text: some are a paragraph, some HTML.
+            label = Listening.oneLine(try c.decodeIfPresent(String.self, forKey: .label)) ?? "Recording"
             isSoundboard = try c.decodeIfPresent(Bool.self, forKey: .isSoundboard) ?? false
-            taper = try c.optionalText(.taper)
-            transferrer = try c.optionalText(.transferrer)
-            lineage = try c.optionalText(.lineage)
+            taper = Listening.oneLine(try c.optionalText(.taper))
+            transferrer = Listening.oneLine(try c.optionalText(.transferrer))
+            lineage = Listening.oneLine(try c.optionalText(.lineage))
             avgRating = try c.decodeIfPresent(Double.self, forKey: .avgRating)
             numReviews = try c.decodeIfPresent(Int.self, forKey: .numReviews) ?? 0
             url = try c.optionalText(.url).flatMap(URL.init(string:))
@@ -117,11 +118,41 @@ public struct Listening: Decodable, Equatable, Sendable {
         return ["artist": band, "date": day]
     }
 
-    /// Asks the server; nil when it can't be reached. A source being down
-    /// reads as "nothing to listen to", never as an error.
+    /// Asks the server. When it can't be reached, the last answer this
+    /// launch had for the show (so a show opened before keeps its
+    /// recordings and streaming links offline), else nil. A source being
+    /// down reads as "nothing to listen to", never as an error.
     public static func lookup(artist: String, date: String, api: APIClient) async -> Listening? {
         guard let query = query(artist: artist, date: date) else { return nil }
-        return try? await api.get(function, query: query, auth: .none, as: Listening.self)
+        let key = "\(query["artist"] ?? "")|\(query["date"] ?? "")"
+        if let answer = try? await api.get(function, query: query, auth: .none, as: Listening.self) {
+            await remembered.store(answer, for: key)
+            return answer
+        }
+        return await remembered.answer(for: key)
+    }
+
+    /// The answers this launch has had, by band and day.
+    static let remembered = Remembered()
+
+    actor Remembered {
+        private var answers: [String: Listening] = [:]
+        func store(_ answer: Listening, for key: String) { answers[key] = answer }
+        func answer(for key: String) -> Listening? { answers[key] }
+    }
+
+    /// Free text as one plain line: tags removed, the common entities read,
+    /// runs of whitespace (line breaks included) made one space; nil when
+    /// nothing is left.
+    public static func oneLine(_ text: String?) -> String? {
+        guard var t = text else { return nil }
+        t = t.replacingOccurrences(of: "<br\\s*/?>|</p>", with: " ", options: [.regularExpression, .caseInsensitive])
+        t = t.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+        for (entity, char) in [("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&amp;", "&")] {
+            t = t.replacingOccurrences(of: entity, with: char, options: .caseInsensitive)
+        }
+        t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? nil : t
     }
 }
 
