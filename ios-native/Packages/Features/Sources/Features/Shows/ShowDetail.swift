@@ -196,7 +196,7 @@ struct ShowDetailView: View {
         }
         .task(id: SetlistSourceAnswer.query(for: show)) { source = await store.setlistSource(for: show) }
         .task(id: show.festivalId) { festival = await store.festivalName(for: show) }
-        // Opening a show clears its anniversary reminder (5.60.53). Keyed on
+        // Opening a show clears its anniversary reminder (5.60.57). Keyed on
         // the unread count too: a push that launched the app opens the show
         // before the inbox has loaded.
         .task(id: "\(show.id)|\(inbox.unreadCount)") { inbox.markAnniversariesRead(showId: show.id) }

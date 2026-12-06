@@ -88,7 +88,7 @@ public final class NotificationsStore {
         }
     }
 
-    /// Opening a show clears its anniversary reminders (5.60.53), however
+    /// Opening a show clears its anniversary reminders (5.60.57), however
     /// it was opened: the email's button, a push (including one that
     /// launched the app, before anyone was signed in), the inbox or a list.
     public func markAnniversariesRead(showId: String) {

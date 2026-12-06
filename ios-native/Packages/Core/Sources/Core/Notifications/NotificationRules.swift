@@ -91,7 +91,7 @@ public enum NotificationLists {
         list.filter { $0.kind.isFromPeople }
     }
 
-    /// The unread ids that opening `showId` marks read (5.60.53): that
+    /// The unread ids that opening `showId` marks read (5.60.57): that
     /// show's anniversary reminders, whose id is fixed,
     /// `anniversary_{uid}_{showId}_{year}`. The web's lib/anniversaryRead.js;
     /// fixtures/notifications/anniversary-read.json pins both.

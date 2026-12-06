@@ -2750,7 +2750,7 @@ export function AppProvider({ children }) {
     await batch.commit().catch(() => {});
   }, [user, unreadNotifications]);
 
-  // Opening a show clears its anniversary reminders (5.60.53), however it
+  // Opening a show clears its anniversary reminders (5.60.57), however it
   // was opened: the email's button, a push, the inbox or the list.
   const markShowAnniversariesRead = useCallback(async (showId) => {
     if (!user || !showId) return;

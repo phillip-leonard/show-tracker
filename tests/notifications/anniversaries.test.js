@@ -145,7 +145,7 @@ test('reminders off: nothing at all', async () => {
   assert.strictEqual(sent.length + push.calls.length, 0);
 });
 
-// ── The richer email (5.60.53) ───────────────────────────────────────
+// ── The richer email (5.60.57) ───────────────────────────────────────
 
 const RICH = {
   artist: 'Goose', venue: 'Red Rocks <Amphitheatre>', city: 'Morrison', date: '2021-10-29',
@@ -204,7 +204,7 @@ test('the subject says "1 year", not "1 years"', () => {
   assert.strictEqual(longShowDate('29-10-2025'), 'Wednesday, October 29, 2025');
 });
 
-// ── Opening a show clears its reminder (5.60.53) ────────────────────
+// ── Opening a show clears its reminder (5.60.57) ────────────────────
 
 test('opening a show marks that show’s anniversary reminders read (shared fixture)', () => {
   for (const c of READ_FIXTURE.cases) {

@@ -74,7 +74,7 @@ function ratingNumber(r) {
 }
 
 /**
- * What the richer email (5.60.53) shows from the stored show: your rating,
+ * What the richer email (5.60.57) shows from the stored show: your rating,
  * your note, your best-rated songs that night and the setlist by set. Each
  * part is left out when there's nothing for it.
  */

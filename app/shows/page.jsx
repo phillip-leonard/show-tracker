@@ -277,7 +277,7 @@ export default function ShowsPage() {
   }, []);
 
   // Opening a show clears its anniversary reminder from the inbox badge
-  // (5.60.53); the email's and the push's links land here.
+  // (5.60.57); the email's and the push's links land here.
   useEffect(() => {
     if (detailShow?.id) markShowAnniversariesRead?.(detailShow.id);
   }, [detailShow?.id, markShowAnniversariesRead]);

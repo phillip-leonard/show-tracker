@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-/// Opening a show clears its anniversary reminders (5.60.53), by the rule
+/// Opening a show clears its anniversary reminders (5.60.57), by the rule
 /// in fixtures/notifications/anniversary-read.json (the web's
 /// lib/anniversaryRead.js reads the same file).
 struct AnniversaryReadTests {
