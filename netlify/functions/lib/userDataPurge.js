@@ -29,6 +29,8 @@
  * users/{uid}/festivals was orphaned.
  */
 
+const { profilePhotoPath } = require('../../../lib/profilePhotoPath');
+
 const TOMBSTONE_UID = 'deleted-user';
 const BATCH_LIMIT = 500;
 
@@ -367,6 +369,12 @@ async function purgeUserData({ db, auth, bucket }, uid, opts = {}) {
   await db.doc(`userProfiles/${uid}`).delete().catch(() => {});
   await db.doc(`userStats/${uid}`).delete().catch(() => {});
   await db.doc(`publicUserStats/${uid}`).delete().catch(() => {});
+
+  // The profile photo (5.60.55) is recorded in no document of its own
+  // (photoURL is a download URL), so it is removed by its fixed path; a
+  // missing file is a 404 and skipped below.
+  const avatarPath = profilePhotoPath(uid);
+  if (avatarPath) storagePaths.push(avatarPath);
 
   // 12. Storage. Best-effort per object: one missing file must not abort the
   //     deletion and strand the account half-removed.
