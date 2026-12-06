@@ -3,7 +3,7 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// Me → Push notifications (Stage 3, Part 5): whether this iPhone gets
+/// Me → Settings → Push notifications (Stage 3, Part 5): whether this iPhone gets
 /// push, as the web's PushAlertsCard. Turning it on is offered only while
 /// `config/app.iosPushOfferEnabled` is on (off today); with it off, the row
 /// stays hidden until permission has been decided, as the web does.

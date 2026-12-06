@@ -2,11 +2,18 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// Me: who is signed in; the profile and email settings (Stage 2, Part 3,
-/// each through the web's own path: `ProfileSettings`); connected accounts;
-/// help and legal pages; and the account actions that must always be
-/// reachable: create an account (a guest), sign out, delete the account
-/// (Guideline 5.1.1(v); DECISIONS.md, "Data export and the offline cache").
+/// Me (restyle Part 8, SF28–SF29): who is signed in, then three segments.
+/// - **Library**: the secondary screens, your notes and the bands you
+///   follow, each with a one-line description and a count.
+/// - **Profile**: name, handle, photo, the public profile, activity and the
+///   leaderboard (`ProfileSection`, each through the web's own path:
+///   `ProfileSettings`). A guest gets "Create your account" instead.
+/// - **Settings**: notifications, the account, help and legal pages, and the
+///   account actions that must always be reachable: sign out and delete the
+///   account (Guideline 5.1.1(v); DECISIONS.md, "Data export and the offline
+///   cache"), then the version with its hidden rows.
+/// The segment is `AppRouter.meSegment`: kept for the app's run, and set by
+/// a link into Me (`MeSegment.home(for:)`).
 struct MeView: View {
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
@@ -22,120 +29,151 @@ struct MeView: View {
     private var isGuest: Bool { session.user?.isAnonymous == true }
 
     var body: some View {
+        @Bindable var router = router
         List {
             Section {
-                Identity(user: session.user, name: session.profile?.displayName)
-            }
-            .brandRow()
-
-            // The secondary screens (Stage 4, F-1).
-            LibrarySection()
-
-            if isGuest {
-                Section {
-                    Button("Create your account") { showUpgrade = true }
-                } footer: {
-                    Text("Your shows stay with you. Your name, a public profile, friends, ticket scanning and anything other people see need an account.")
-                }
-                .brandRow()
-            } else {
-                ProfileSection()
-                EmailPreferencesSection()
-                BlockedAccountsLink()
-            }
-
-            Section {
-                YourNotesLink()
-            }
-            .brandRow()
-
-            PushSettingsSection()
-
-            Section {
-                // Band alerts (Stage 3, Part 6): guests too (D-2).
-                NavigationLink { FollowedBandsView() } label: {
-                    LabeledContent("Bands you follow", value: "\(session.profile?.favoriteArtists.count ?? 0)")
-                }
-                NavigationLink("Alert settings") { AlertSettingsView() }
-            } header: {
-                Text("Alerts")
-            }
-            .brandRow()
-
-            ConnectedAccountsSection(user: session.user)
-
-            Section("Help") {
-                NavigationLink("How to use MySetlists", value: AppRoute.howToUse)
-                NavigationLink("What's new") { WhatsNewScreen().brandScreen() }
-                NavigationLink("Send feedback", value: AppRoute.feedback)
-                NavigationLink("Roadmap", value: AppRoute.roadmap)
-                Button("Release notes (website)") { router.show(MeLinks.releaseNotes) }
-                Button("Community Guidelines") { router.show(MeLinks.communityGuidelines) }
-                Button("Terms of Service") { router.show(Terms.url) }
-                Button("Privacy Policy") { router.show(Terms.privacyURL) }
-                Link("Contact support", destination: URL(string: "mailto:\(Terms.supportEmail)")!)
-                Link("Request a copy of your data",
-                     destination: ProfileSettings.dataRequestEmail(email: session.user?.email, uid: session.user?.uid))
+                MeHeader(user: session.user, profile: session.profile)
             }
             .brandRow()
 
             Section {
-                Button {
-                    askThenSignOut()
-                } label: {
-                    HStack {
-                        Text("Sign out")
-                        if signingOut { Spacer(); ProgressView() }
-                    }
+                Picker("Me", selection: $router.meSegment) {
+                    ForEach(MeSegment.allCases) { Text($0.title).tag($0) }
                 }
-                .disabled(signingOut)
-                // On the button, so on iPad and iOS 26 the popover points at it.
-                .confirmationDialog("Sign out of your guest account?", isPresented: $confirmGuestSignOut, titleVisibility: .visible) {
-                    Button("Sign out and lose my shows", role: .destructive) { signOut() }
-                    Button("Create an account first") { showUpgrade = true }
-                } message: {
-                    Text("A guest account can't be signed back into. Create an account to keep your shows.")
-                }
-                // Sign-out clears the offline cache, unsynced writes with it.
-                .alert(SignOutPrompt.unsyncedTitle, isPresented: $confirmUnsynced) {
-                    Button("Stay signed in", role: .cancel) {}
-                        .keyboardShortcut(.defaultAction)
-                    Button("Sign out anyway", role: .destructive) { signOut() }
-                }
-                Button("Delete my account", role: .destructive) { showDelete = true }
-                    .disabled(signingOut)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
-            .brandRow()
 
-
-            Section {
-                LabeledContent("Version", value: "\(AppInfo.current.version) (\(AppInfo.current.build))")
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        // Hidden: five taps on the version.
-                        versionTaps += 1
-                        if versionTaps >= 5 { showHidden = true }
-                    }
-                if showHidden {
-                    // Q-01, in every build (TestFlight is Release): what this
-                    // install found on its first launch. No personal data.
-                    NavigationLink("First-launch sign-in") { FirstLaunchReportView() }
-                    if isAdmin {
-                        // C-7: test pushes, for admins with the claim.
-                        NavigationLink("Push") { PushDiagnosticsView() }
-                    }
-                    #if DEBUG
-                    NavigationLink("Developer") { DeveloperSettingsView() }
-                    #endif
+            switch router.meSegment {
+            case .library:
+                MeLibrarySection(isGuest: isGuest)
+            case .profile:
+                if isGuest {
+                    createAccountSection
+                } else {
+                    ProfileSection()
                 }
+            case .settings:
+                settingsSections
             }
-            .brandRow()
         }
         .navigationTitle("Me")
         .task(id: showHidden) { if showHidden { isAdmin = await session.hasAdminClaim() } }
         .safeAreaInset(edge: .top, spacing: 0) { UpdateBanner() }
         .sheet(isPresented: $showUpgrade) { GuestUpgradeView() }
         .sheet(isPresented: $showDelete) { DeleteAccountView() }
+    }
+
+    private var createAccountSection: some View {
+        Section {
+            Button("Create your account") { showUpgrade = true }
+        } footer: {
+            Text("Your shows stay with you. Your name, a public profile, friends, ticket scanning and anything other people see need an account.")
+        }
+        .brandRow()
+    }
+
+    // MARK: Settings
+
+    @ViewBuilder private var settingsSections: some View {
+        // Notifications: this iPhone's pushes, band alerts (guests too, D-2),
+        // and the two email switches (accounts with an address).
+        PushSettingsSection()
+
+        Section {
+            NavigationLink("Alert settings") { AlertSettingsView() }
+        } header: {
+            Text("Band alerts")
+        } footer: {
+            Text("Which alerts you get for the bands you follow, and how.")
+        }
+        .brandRow()
+
+        if !isGuest {
+            EmailPreferencesSection()
+        }
+
+        // Account.
+        ConnectedAccountsSection(user: session.user)
+
+        Section {
+            if !isGuest {
+                BlockedAccountsLink()
+            }
+            Link("Request a copy of your data",
+                 destination: ProfileSettings.dataRequestEmail(email: session.user?.email, uid: session.user?.uid))
+        } header: {
+            Text("Account")
+        }
+        .brandRow()
+
+        Section("Help") {
+            NavigationLink("How to use MySetlists", value: AppRoute.howToUse)
+            NavigationLink("What's new") { WhatsNewScreen().brandScreen() }
+            NavigationLink("Roadmap", value: AppRoute.roadmap)
+            NavigationLink("Send feedback", value: AppRoute.feedback)
+            Button("Release notes (website)") { router.show(MeLinks.releaseNotes) }
+            Button("Community Guidelines") { router.show(MeLinks.communityGuidelines) }
+            Button("Terms of Service") { router.show(Terms.url) }
+            Button("Privacy Policy") { router.show(Terms.privacyURL) }
+            Link("Contact support", destination: URL(string: "mailto:\(Terms.supportEmail)")!)
+        }
+        .brandRow()
+
+        Section {
+            Button {
+                askThenSignOut()
+            } label: {
+                HStack {
+                    Text("Sign out")
+                    if signingOut { Spacer(); ProgressView() }
+                }
+            }
+            .disabled(signingOut)
+            // On the button, so on iPad and iOS 26 the popover points at it.
+            .confirmationDialog("Sign out of your guest account?", isPresented: $confirmGuestSignOut, titleVisibility: .visible) {
+                Button("Sign out and lose my shows", role: .destructive) { signOut() }
+                Button("Create an account first") { showUpgrade = true }
+            } message: {
+                Text("A guest account can't be signed back into. Create an account to keep your shows.")
+            }
+            // Sign-out clears the offline cache, unsynced writes with it.
+            .alert(SignOutPrompt.unsyncedTitle, isPresented: $confirmUnsynced) {
+                Button("Stay signed in", role: .cancel) {}
+                    .keyboardShortcut(.defaultAction)
+                Button("Sign out anyway", role: .destructive) { signOut() }
+            }
+            Button("Delete my account", role: .destructive) { showDelete = true }
+                .disabled(signingOut)
+        }
+        .brandRow()
+
+        Section {
+            LabeledContent("Version") {
+                Text("\(AppInfo.current.version) (\(AppInfo.current.build))").font(.mono(.body))
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                // Hidden: five taps on the version.
+                versionTaps += 1
+                if versionTaps >= 5 { showHidden = true }
+            }
+            if showHidden {
+                // Q-01, in every build (TestFlight is Release): what this
+                // install found on its first launch. No personal data.
+                NavigationLink("First-launch sign-in") { FirstLaunchReportView() }
+                if isAdmin {
+                    // C-7: test pushes, for admins with the claim.
+                    NavigationLink("Push") { PushDiagnosticsView() }
+                }
+                #if DEBUG
+                NavigationLink("Developer") { DeveloperSettingsView() }
+                #endif
+            }
+        }
+        .brandRow()
     }
 
     /// A guest is always warned; an account only with changes that haven't
@@ -163,58 +201,123 @@ struct MeView: View {
     }
 }
 
-/// Me → Blocked accounts, with how many (accounts only).
+/// Me → Settings → Blocked accounts, with how many (accounts only).
 private struct BlockedAccountsLink: View {
     @Environment(FriendsStore.self) private var friends
 
     var body: some View {
+        NavigationLink { BlockedAccountsView().brandScreen() } label: {
+            LabeledContent("Blocked accounts") {
+                Text(friends.blockedUids.isEmpty ? "None" : "\(friends.blockedUids.count)")
+                    .font(friends.blockedUids.isEmpty ? .body : .mono(.body))
+            }
+        }
+    }
+}
+
+/// Me → Library: the secondary screens (Stage 4, F-1; guests without
+/// Festivals and Setlist Photos), your notes and the bands you follow. A
+/// count shows only where the app already has it (shows, festivals, the
+/// profile); the wishlist, bucket list and photos load on their screens.
+private struct MeLibrarySection: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(ShowsStore.self) private var shows
+    @Environment(FestivalsStore.self) private var festivals
+    let isGuest: Bool
+
+    var body: some View {
         Section {
-            NavigationLink { BlockedAccountsView().brandScreen() } label: {
-                LabeledContent("Blocked accounts", value: friends.blockedUids.isEmpty ? "None" : "\(friends.blockedUids.count)")
+            ForEach(LibraryDestination.meItems(isGuest: isGuest)) { item in
+                LibraryRow(item: item, count: count(item))
+            }
+            NavigationLink { YourNotesScreen().brandScreen() } label: {
+                MeLibraryLabel(title: "Your notes", detail: "Every note on a show or a song",
+                               systemImage: "text.bubble", count: MyNotes.list(shows.shows).count)
+            }
+            // Band alerts (Stage 3, Part 6): guests too (D-2).
+            NavigationLink { FollowedBandsView() } label: {
+                MeLibraryLabel(title: "Bands you follow", detail: "Alerts when they announce a show",
+                               systemImage: "bell", count: session.profile?.favoriteArtists.count)
             }
         }
         .brandRow()
     }
+
+    private func count(_ item: LibraryDestination) -> Int? {
+        switch item {
+        case .tours: shows.tours.count
+        case .runs: shows.runs.count
+        case .festivals: festivals.festivals?.count
+        case .wishlist, .bucketList, .setlistPhotos, .community: nil
+        }
+    }
 }
 
-private struct Identity: View {
+/// Avatar, name, `@handle · Signed in with …`, and Share my page when there
+/// is a page to share (a handle and a public profile).
+private struct MeHeader: View {
     let user: SessionStore.User?
-    let name: String?
+    let profile: UserProfile?
+
+    private var isGuest: Bool { user?.isAnonymous == true }
 
     var body: some View {
         HStack(spacing: Space.x4) {
-            Image(systemName: user?.isAnonymous == true ? "person.crop.circle.badge.questionmark" : "person.crop.circle.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(Color.brand)
-                .accessibilityHidden(true)
+            if isGuest {
+                Image(systemName: "person.crop.circle.badge.questionmark")
+                    .font(.system(size: 48))
+                    .foregroundStyle(Color.brand)
+                    .accessibilityHidden(true)
+            } else {
+                PersonAvatar(name: title, photoURL: profile?.photoURL, size: 56)
+            }
             VStack(alignment: .leading, spacing: Space.x1) {
                 Text(title)
                     .font(.brand(.lg, weight: .semibold))
+                    .foregroundStyle(Color.textPrimary)
                 if let subtitle {
                     Text(subtitle)
                         .font(.brand(.sm))
                         .foregroundStyle(Color.textSecondary)
                 }
             }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: Space.x2)
+            if let shareURL {
+                ShareLink(item: shareURL) {
+                    Image(systemName: "square.and.arrow.up")
+                        .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
+                }
+                .tint(.brand)
+                .accessibilityLabel("Share my page")
+            }
         }
         .padding(.vertical, Space.x1)
-        .accessibilityElement(children: .combine)
     }
 
-    var title: String {
-        if user?.isAnonymous == true { return "Guest" }
-        return name ?? user?.displayName ?? user?.email ?? "Signed in"
+    private var title: String {
+        if isGuest { return "Guest" }
+        return profile?.displayName ?? user?.displayName ?? "Signed in"
     }
 
-    var subtitle: String? {
-        if user?.isAnonymous == true { return "Your shows are kept on this guest account." }
-        let provider = user?.isApple == true ? "Signed in with Apple"
-            : user?.providerIDs.contains("google.com") == true ? "Signed in with Google" : nil
-        let email = (title == user?.email) ? nil : user?.email
-        return [email, provider].compactMap { $0 }.joined(separator: " · ").nilIfEmpty
+    static func provider(_ user: SessionStore.User?) -> String? {
+        guard let user else { return nil }
+        if user.isApple { return "Apple" }
+        if user.providerIDs.contains("google.com") { return "Google" }
+        if user.providerIDs.contains("password") { return "email" }
+        return nil
     }
-}
 
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
+    private var subtitle: String? {
+        if isGuest { return "Your shows are kept on this guest account." }
+        let handle = profile?.handle.map { "@\($0)" }
+        let signedIn = Self.provider(user).map { "Signed in with \($0)" }
+        let line = [handle, signedIn].compactMap { $0 }.joined(separator: " · ")
+        return line.isEmpty ? nil : line
+    }
+
+    private var shareURL: URL? {
+        guard !isGuest, profile?.publicProfile == true, let handle = profile?.handle else { return nil }
+        return ProfileSettings.publicProfileURL(handle: handle)
+    }
 }

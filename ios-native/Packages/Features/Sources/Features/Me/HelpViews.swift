@@ -54,7 +54,7 @@ struct HowToUseScreen: View {
 
 // MARK: - What's New
 
-/// Every release in the file, newest first (Me → What's new).
+/// Every release in the file, newest first (Me → Settings → What's new).
 struct WhatsNewScreen: View {
     @State private var content: WhatsNew?
 

@@ -112,7 +112,7 @@ struct FollowBandButton: View {
     }
 }
 
-/// Me → Bands you follow: the list, unfollow, and follow by name.
+/// Me → Library → Bands you follow: the list, unfollow, and follow by name.
 struct FollowedBandsView: View {
     @Environment(SessionStore.self) private var session
     @State private var flow = FollowFlow()
@@ -173,7 +173,7 @@ struct FollowedBandsView: View {
     }
 }
 
-/// Me → Alert settings: the four alerts with their channels (email hidden
+/// Me → Settings → Alert settings: the four alerts with their channels (email hidden
 /// for guests; push shown once this iPhone allows it), replies and likes
 /// for accounts, and the home city and radius for on-sale alerts.
 struct AlertSettingsView: View {
