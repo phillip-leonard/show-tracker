@@ -15,7 +15,7 @@ const { __setTestTransport, FROM_NOREPLY } = require('../../netlify/functions/li
 const sendReset = require('../../netlify/functions/send-password-reset');
 const completeReset = require('../../netlify/functions/complete-password-reset');
 const {
-  generateToken, hashToken, isWellFormedToken, INVALID_LINK, TOKEN_TTL_MS,
+  generateToken, hashToken, isWellFormedToken, INVALID_LINK, TOKEN_TTL_MS, LOG_COLLECTION, OUTCOMES,
 } = require('../../netlify/functions/lib/passwordReset');
 const { validatePassword } = require('../../netlify/functions/lib/passwordRules');
 
@@ -125,16 +125,52 @@ test('Google-only and Apple-only accounts get the "no password" email, naming th
   assert.strictEqual(db._list('passwordResetTokens').length, 0);
 });
 
-test('unknown and disabled addresses: same 200, nothing sent, nothing stored', async () => {
+test('unknown address: same 200, a "no account" note, nothing stored (5.60.51)', async () => {
   const { db, sent } = setup();
   const known = await post(sendReset, { email: 'pat@example.com' });
   const unknown = await post(sendReset, { email: 'nobody@example.com' });
-  const disabled = await post(sendReset, { email: 'dee@example.com' });
   assert.strictEqual(unknown.statusCode, known.statusCode);
   assert.strictEqual(unknown.body, known.body);
+  assert.strictEqual(sent.length, 2);
+  assert.strictEqual(sent[1].to, 'nobody@example.com');
+  assert.strictEqual(sent[1].from, FROM_NOREPLY);
+  assert.match(sent[1].subject, /No MySetlists account/);
+  assert.match(sent[1].html, /Sign in with Apple/);
+  assert.ok(!/\/reset\//.test(sent[1].html), 'no reset link for an address with no account');
+  assert.strictEqual(db._list('passwordResetTokens').length, 1);
+});
+
+test('disabled account: same 200, nothing sent, nothing stored', async () => {
+  const { db, sent } = setup();
+  const known = await post(sendReset, { email: 'pat@example.com' });
+  const disabled = await post(sendReset, { email: 'dee@example.com' });
   assert.strictEqual(disabled.body, known.body);
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(db._list('passwordResetTokens').length, 1);
+});
+
+test('every outcome is recorded with no address or uid (5.60.51)', async () => {
+  const { db } = setup();
+  await post(sendReset, { email: 'pat@example.com' }, '198.51.100.1');
+  await post(sendReset, { email: 'gail@example.com' }, '198.51.100.2');
+  await post(sendReset, { email: 'nobody@example.com' }, '198.51.100.3');
+  await post(sendReset, { email: 'dee@example.com' }, '198.51.100.4');
+  const log = db._list(LOG_COLLECTION);
+  assert.deepStrictEqual(log.map((d) => d.outcome).sort(),
+    ['disabled account', 'link sent', 'no account note sent', 'provider note sent']);
+  for (const d of log) {
+    assert.ok(OUTCOMES.includes(d.outcome), d.outcome);
+    assert.deepStrictEqual(Object.keys(d).filter((k) => k !== 'id').sort(), ['at', 'outcome']);
+    assert.ok(!/example\.com|Uid/.test(JSON.stringify(d)), 'no address or uid in the log');
+  }
+});
+
+test('a lookup that throws is recorded as "lookup failed" and still answers 200', async () => {
+  const { db, auth } = setup();
+  auth.getUserByEmail = async () => { throw Object.assign(new Error('boom'), { code: 'auth/internal-error' }); };
+  const res = await post(sendReset, { email: 'pat@example.com' });
+  assert.strictEqual(res.statusCode, 200);
+  assert.deepStrictEqual(db._list(LOG_COLLECTION).map((d) => d.outcome), ['lookup failed']);
 });
 
 test('a failed send still answers 200 { ok: true }', async () => {

@@ -106,7 +106,7 @@ struct PasswordResetView: View {
             Form {
                 if sent {
                     Section {
-                        Text("If an account uses \(email), we've sent it a link to set a new password. It works for an hour.")
+                        Text("We've sent an email to \(email): a link to set a new password (it works for an hour), or how to sign in if there's no password to reset. Check your spam folder if it isn't there in a few minutes.")
                     }
                 } else {
                     Section {

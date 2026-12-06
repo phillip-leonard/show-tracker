@@ -4,6 +4,29 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.51] — 2026-12-06
+
+Ships in **iOS 3.13.67** (Capacitor, `MARKETING_VERSION` 3.13.66 → 3.13.67)
+and **native 4.0.73**.
+
+**"Forgot password" always sends an email.** An address with no account got
+nothing, while the screen said "check your email", so someone who typed a
+different address from the one on their account (an Apple sign-in keeps the
+account under a `privaterelay.appleid.com` address) waited for an email that
+never came. `send-password-reset` now sends that address a short note: no
+account uses it, try the address you signed up with, or sign in with Apple
+or Google. The response and the screen are the same for every address, so
+nothing about who has an account leaks; a disabled account still gets
+nothing. The web and native confirmation screens now say an email was sent.
+
+Each request now records its outcome in `passwordResetLog` (outcome and time,
+no address or uid; rules deny every client): link sent, provider note sent,
+no-account note sent, disabled account, send failed or lookup failed. Until
+now a failure showed only in a function log line, and a lookup that threw
+was indistinguishable from a sent link.
+
+---
+
 ## [5.60.50] — 2026-12-05
 
 Ships in **iOS 3.13.66** (Capacitor, `MARKETING_VERSION` 3.13.65 → 3.13.66)
