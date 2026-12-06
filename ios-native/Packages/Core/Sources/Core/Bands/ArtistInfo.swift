@@ -117,8 +117,8 @@ public struct ArtistInfo: Sendable, Equatable {
         }
 
         /// The links the web shows: website, socials, Bandcamp, YouTube,
-        /// SoundCloud; never Spotify or Apple Music while playlist creation
-        /// is off (F-9: left out of native). At most five, as on the web,
+        /// SoundCloud; never Spotify (no Spotify anywhere in the app,
+        /// DECISIONS.md 2026-12-05) or Apple Music (F-9). At most five, as on the web,
         /// except that two links with the same label show once (MusicBrainz
         /// often lists two Deezer pages, which the web shows as two "free
         /// streaming" links).
@@ -137,7 +137,7 @@ public struct ArtistInfo: Sendable, Equatable {
         static func label(_ u: Link) -> String {
             if u.type == "official homepage" { return "Website" }
             for (needle, name) in [("bandcamp", "Bandcamp"), ("instagram", "Instagram"), ("twitter", "X"), ("x.com", "X"),
-                                   ("facebook", "Facebook"), ("spotify", "Spotify"), ("youtube", "YouTube"), ("soundcloud", "SoundCloud")]
+                                   ("facebook", "Facebook"), ("youtube", "YouTube"), ("soundcloud", "SoundCloud")]
             where u.url.contains(needle) { return name }
             // A streaming service by its site ("Deezer", "Tidal"), not "free streaming".
             if u.type.contains("streaming"), let host = URL(string: u.url)?.host?.lowercased() {

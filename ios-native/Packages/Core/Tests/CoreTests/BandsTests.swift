@@ -177,7 +177,7 @@ struct BandsTests {
         #expect(enrich.countryAndYears == "US · 2014–present")
         #expect(enrich.members.map(\.active) == [true, false])
         #expect(enrich.shownLinks.map(\.label) == ["Website", "Deezer", "Instagram"],
-                "no Spotify while playlists are off, one Deezer, no wikidata")
+                "never Spotify, one Deezer, no wikidata")
         #expect(enrich.musicBrainzURL?.absoluteString == "https://musicbrainz.org/artist/b925a474")
         #expect(enrich.discogsURL?.absoluteString == "https://www.discogs.com/artist/408581")
         #expect(ArtistInfo(wiki: nil, enrich: enrich).summary == "A Belgian band.", "the Discogs profile without a summary")
