@@ -1102,6 +1102,11 @@ service cloud.firestore {
     match /passwordResetTokens/{tokenHash} {
       allow read, write: if false;
     }
+    // What each reset request came to (5.60.51): an outcome and a time, no
+    // address, no uid. Written by send-password-reset only.
+    match /passwordResetLog/{entryId} {
+      allow read, write: if false;
+    }
 
     // ── NEW: Year in Review (v5.23.0) ──────────────────────────────────────
     // One doc per user per year (docId `${uid}_${year}`). Owner always
