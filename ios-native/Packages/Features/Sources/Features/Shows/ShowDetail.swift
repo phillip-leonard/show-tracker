@@ -54,6 +54,7 @@ struct ShowDetailView: View {
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(NotificationsStore.self) private var inbox
     let show: Show
     let onDelete: () -> Void
 
@@ -195,6 +196,10 @@ struct ShowDetailView: View {
         }
         .task(id: SetlistSourceAnswer.query(for: show)) { source = await store.setlistSource(for: show) }
         .task(id: show.festivalId) { festival = await store.festivalName(for: show) }
+        // Opening a show clears its anniversary reminder (5.60.57). Keyed on
+        // the unread count too: a push that launched the app opens the show
+        // before the inbox has loaded.
+        .task(id: "\(show.id)|\(inbox.unreadCount)") { inbox.markAnniversariesRead(showId: show.id) }
         // The ISO day, so a legacy stored date asks the same question.
         // Which setlist songs have a band song page (a public band with song
         // pages only; the band's JSON is CDN-cached and kept for the session).
