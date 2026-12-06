@@ -28,6 +28,7 @@ public final class NotificationsStore {
 
     public var unreadCount: Int { unreadIds.count }
     public var bandAlerts: [AppNotification] { NotificationLists.bandAlerts(notifications) }
+    public var fromFriends: [AppNotification] { NotificationLists.fromFriends(notifications) }
 
     public func start(uid: String) {
         guard uid != self.uid else { return }

@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The inbox (Stage 3, Part 4), the web's Notification Center: replies,
 /// likes and mentions, meetup joins, anniversaries and band alerts, newest
-/// first, with All and Band alerts. Above them, what waits for an answer
+/// first, with All, Band alerts and Friends (Part 5, SF10), and the way to
+/// Alert settings. Above them, what waits for an answer
 /// (tags, suggestions, friend requests), so it's all in one place. Opening
 /// a notification marks it read and goes where it's about.
 struct NotificationsView: View {
@@ -17,10 +18,23 @@ struct NotificationsView: View {
     @State private var notice: String?
     @State private var flow = AddFlow()
 
-    enum Filter: Hashable { case all, bands }
+    enum Filter: Hashable { case all, bands, friends }
 
     private var isGuest: Bool { session.user?.isAnonymous == true }
-    private var visible: [AppNotification] { filter == .bands ? inbox.bandAlerts : inbox.notifications }
+    private var visible: [AppNotification] {
+        switch filter {
+        case .all: inbox.notifications
+        case .bands: inbox.bandAlerts
+        case .friends: inbox.fromFriends
+        }
+    }
+
+    /// "Band alerts · 2": the unread ones in a filter, so its dot count is
+    /// readable before switching.
+    private func label(_ title: String, _ list: [AppNotification]) -> String {
+        let unread = list.filter { !$0.read }.count
+        return unread > 0 ? "\(title) · \(unread)" : title
+    }
 
     var body: some View {
         List {
@@ -59,8 +73,9 @@ struct NotificationsView: View {
                 }
             } header: {
                 Picker("Show", selection: $filter) {
-                    Text("All").tag(Filter.all)
-                    Text(inbox.bandAlerts.isEmpty ? "Band alerts" : "Band alerts · \(inbox.bandAlerts.count)").tag(Filter.bands)
+                    Text(label("All", inbox.notifications)).tag(Filter.all)
+                    Text(label("Band alerts", inbox.bandAlerts)).tag(Filter.bands)
+                    Text(label("Friends", inbox.fromFriends)).tag(Filter.friends)
                 }
                 .pickerStyle(.segmented)
                 .textCase(nil)
@@ -73,6 +88,11 @@ struct NotificationsView: View {
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink { AlertSettingsView() } label: {
+                    Label("Alert settings", systemImage: "slider.horizontal.3")
+                }
+            }
             if inbox.unreadCount > 0 {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Mark all read") { inbox.markAllRead() }
@@ -89,15 +109,29 @@ struct NotificationsView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            Text(filter == .bands ? "No band alerts yet" : "No notifications yet")
+            Text(emptyTitle)
                 .font(.brand(.base, weight: .semibold))
-            Text(filter == .bands
-                 ? "Follow a band and you'll see it here when they announce a tour, a date at a venue on your bucket list, or a show going on sale near you."
-                 : "Replies and likes on your comments and photos, and news from the bands you follow, show up here.")
+            Text(emptyDetail)
                 .font(.brand(.sm))
                 .foregroundStyle(Color.textSecondary)
         }
         .padding(.vertical, Space.x2)
+    }
+
+    private var emptyTitle: String {
+        switch filter {
+        case .all: "No notifications yet"
+        case .bands: "No band alerts yet"
+        case .friends: "Nothing from friends yet"
+        }
+    }
+
+    private var emptyDetail: String {
+        switch filter {
+        case .all: "Replies and likes on your comments and photos, and news from the bands you follow, show up here."
+        case .bands: "Follow a band and you'll see it here when they announce a tour, a date at a venue on your bucket list, or a show going on sale near you."
+        case .friends: "Replies, likes and mentions on your comments and photos, and friends joining your meetups, show up here."
+        }
     }
 
     private func open(_ n: AppNotification) {
@@ -129,9 +163,9 @@ private struct NotificationRow: View {
             HStack(alignment: .top, spacing: Space.x3) {
                 Image(systemName: n.kind.symbol)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(n.read ? Color.textSecondary : Color.brand)
                     .frame(width: 36, height: 36)
-                    .background(Color.brand.opacity(0.15), in: Circle())
+                    .background(n.read ? Color.surfaceHover : Color.brand.opacity(0.15), in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.x1) {
                     Text(n.message)

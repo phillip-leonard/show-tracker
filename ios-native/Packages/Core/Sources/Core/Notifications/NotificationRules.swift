@@ -84,4 +84,10 @@ public enum NotificationLists {
     public static func bandAlerts(_ list: [AppNotification]) -> [AppNotification] {
         list.filter { $0.kind.isBandAlert }
     }
+
+    /// The "Friends" filter: what other people did that involves you
+    /// (replies, likes, mentions, meetup joins).
+    public static func fromFriends(_ list: [AppNotification]) -> [AppNotification] {
+        list.filter { $0.kind.isFromPeople }
+    }
 }

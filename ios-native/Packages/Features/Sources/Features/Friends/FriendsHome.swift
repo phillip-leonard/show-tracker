@@ -119,13 +119,15 @@ struct FriendsList: View {
             ShowsToConfirmSection(notice: $notice, flow: flow)
 
             if !store.incoming.isEmpty {
-                Section("Requests") {
+                Section {
                     ForEach(store.incoming) { request in
                         IncomingRequestRow(request: request, busy: store.busy.contains(request.id),
                                            open: { person = PersonRef(uid: request.from, name: request.fromName ?? "Someone") },
                                            accept: { run { await store.accept(request) } },
                                            decline: { run { await store.decline(request) } })
                     }
+                } header: {
+                    SectionHeader("Requests", count: "\(store.incoming.count)").textCase(nil)
                 }
                 .brandRow()
             }
@@ -159,7 +161,8 @@ struct FriendsList: View {
                     }
                 }
             } header: {
-                Text(store.friends.isEmpty ? "Friends" : "Friends · \(store.friends.count)")
+                SectionHeader("Friends", count: store.friends.isEmpty ? nil : "\(store.friends.count)")
+                    .textCase(nil)
             } footer: {
                 if offlineNote {
                     Text("You're offline. Showing the friends saved on this device. Requests and invites need a connection.")
@@ -168,12 +171,14 @@ struct FriendsList: View {
             .brandRow()
 
             if !store.sent.isEmpty {
-                Section("Sent requests") {
+                Section {
                     ForEach(store.sent) { request in
                         SentRequestRow(request: request, busy: store.busy.contains(request.id)) {
                             run { await store.cancel(request) }
                         }
                     }
+                } header: {
+                    SectionHeader("Sent requests").textCase(nil)
                 }
                 .brandRow()
             }
@@ -186,7 +191,7 @@ struct FriendsList: View {
                                   withdraw: { run { await store.withdraw(invite) } })
                     }
                 } header: {
-                    Text("Invites")
+                    SectionHeader("Invites").textCase(nil)
                 } footer: {
                     Text("They become your friend when they join with this address.")
                 }
@@ -195,6 +200,8 @@ struct FriendsList: View {
 
             Section {
                 InviteLinkRow(notice: $notice)
+            } header: {
+                SectionHeader("Invite").textCase(nil)
             } footer: {
                 Text("Anyone who joins with your link becomes your friend.")
             }
@@ -229,8 +236,9 @@ private struct FriendRow: View {
                 Text(friend.name)
                     .font(.brand(.base, weight: .medium))
                 if let together, together > 0 {
+                    // In mono, as every count (Setlist-First); hidden at 0.
                     Text(together == 1 ? "1 show together" : "\(together) shows together")
-                        .font(.brand(.sm))
+                        .font(.mono(.footnote))
                         .foregroundStyle(Color.textSecondary)
                 }
             }

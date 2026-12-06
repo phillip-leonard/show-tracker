@@ -11,6 +11,7 @@ struct PersonSheet: View {
     @Environment(\.dismiss) private var dismiss
     let person: PersonRef
     @State private var profile: UserProfile?
+    @State private var stats: PublicUserStats?
     @State private var confirmRemove = false
     @State private var confirmBlock = false
     @State private var reporting = false
@@ -22,37 +23,40 @@ struct PersonSheet: View {
     private var isBlocked: Bool { store.isBlocked(person.uid) }
     private var busy: Bool { store.busy.contains(person.uid) }
 
+    /// Together, then their shows, songs and venues (`publicUserStats`, as
+    /// the web's profile sheet). A count with no data is left out.
+    private var tiles: [StatTile.Model?] {
+        guard !isBlocked else { return [] }
+        return [
+            isFriend ? StatTile.Model.count(store.togetherCounts[person.uid], one: "together", many: "together", accent: true) : nil,
+            StatTile.Model.count(stats?.showCount, one: "show", many: "shows"),
+            StatTile.Model.count(stats?.songCount, one: "song", many: "songs"),
+            StatTile.Model.count(stats?.venueCount, one: "venue", many: "venues"),
+        ]
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    VStack(spacing: Space.x2) {
-                        PersonAvatar(name: name, photoURL: profile?.photoURL, size: 72)
-                        Text(name).font(.brand(.lg, weight: .semibold))
-                        if let handle { Text("@\(handle)").font(.brand(.sm)).foregroundStyle(Color.textSecondary) }
-                        if isBlocked {
-                            Text("Blocked").font(.caption.weight(.semibold)).foregroundStyle(Color.danger)
-                        } else if isFriend {
-                            Text("Friend").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Space.x2)
-                    .accessibilityElement(children: .combine)
-
-                    if isFriend {
-                        NavigationLink {
-                            ShowsTogetherList(friendUid: person.uid, name: name)
-                        } label: {
-                            LabeledContent("Shows together", value: store.togetherCounts[person.uid].map(String.init) ?? "")
-                        }
+                    header
+                    if tiles.contains(where: { $0 != nil }) {
+                        StatGrid(tiles, columns: 4)
+                            .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x2, trailing: 0))
+                            .listRowBackground(Color.clear)
                     }
                     if !isBlocked, profile?.publicProfile == true, let handle,
                        let url = ProfileSettings.publicProfileURL(handle: handle) {
                         Link(destination: url) { Label("View public profile", systemImage: "globe") }
+                            .listRowBackground(Color.surface)
                     }
                 }
-                .brandRow()
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+
+                if isFriend {
+                    PersonTogetherSection(friendUid: person.uid, name: name)
+                }
 
                 if !isBlocked {
                     Section {
@@ -111,12 +115,114 @@ struct PersonSheet: View {
                 }
             }
             .notice($notice)
-            .task { profile = await store.profile(uid: person.uid) }
+            .task {
+                async let p = store.profile(uid: person.uid)
+                async let s = store.publicStats(uid: person.uid)
+                (profile, stats) = await (p, s)
+            }
         }
+    }
+
+    private var header: some View {
+        VStack(spacing: Space.x2) {
+            PersonAvatar(name: name, photoURL: profile?.photoURL, size: 72)
+            Text(name)
+                .font(.brand(.lg, weight: .bold))
+                .foregroundStyle(Color.textPrimary)
+                .multilineTextAlignment(.center)
+            if let handle {
+                Text("@\(handle)").font(.mono(.footnote)).foregroundStyle(Color.textSecondary)
+            }
+            if isBlocked {
+                Text("Blocked").font(.brand(.xs, weight: .bold)).foregroundStyle(Color.danger)
+            } else if isFriend {
+                Tag("Friend", style: .accent)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.x2)
+        .accessibilityElement(children: .combine)
     }
 
     private func run(_ action: @escaping () async -> String) {
         Task { notice = await action() }
+    }
+}
+
+/// The shows you were both at (`friends.js showsTogether`, mutual friends
+/// only), as show cards with both ratings. Each opens your own show.
+/// Their other shows and songs have no server source for a friend yet
+/// (RESTYLE-AUDIT §17), so the person page stops at what you share.
+struct PersonTogetherSection: View {
+    @Environment(FriendsStore.self) private var friends
+    @Environment(ShowsStore.self) private var shows
+    let friendUid: String
+    let name: String
+    @State private var together: [ShowsTogetherResponse.TogetherShow]?
+    @State private var problem: String?
+
+    var body: some View {
+        Section {
+            if let together {
+                if together.isEmpty {
+                    Text("Shows you and \(name) have both logged appear here.")
+                        .font(.brand(.sm))
+                        .foregroundStyle(Color.textSecondary)
+                } else {
+                    let today = ShowDate.today()
+                    ForEach(together) { t in
+                        NavigationLink {
+                            ShowDetailScreen(id: t.id).brandScreen()
+                        } label: {
+                            ShowCard(Self.card(t, mine: shows.show(id: t.id), friend: name, today: today), setLineLimit: 1)
+                        }
+                        .listRowInsets(EdgeInsets(top: Space.x1, leading: 0, bottom: Space.x1, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+            } else if let problem {
+                VStack(alignment: .leading, spacing: Space.x2) {
+                    Text(problem).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
+                    Button("Try again") { Task { await load() } }
+                }
+            } else {
+                HStack(spacing: Space.x2) {
+                    ProgressView()
+                    Text("Finding your shows together…").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
+                }
+            }
+        } header: {
+            SectionHeader("Together", count: together.map { $0.isEmpty ? nil : "\($0.count)" } ?? nil)
+                .textCase(nil)
+        }
+        .listRowBackground(Color.surface)
+        .task { if together == nil { await load() } }
+    }
+
+    private func load() async {
+        problem = nil
+        do { together = try await friends.showsTogether(friendUid: friendUid) } catch {
+            problem = FriendsMessages.failure(error, fallback: "Couldn't load your shows together. Try again in a moment.")
+        }
+    }
+
+    /// Your show as a card, with both ratings on the caption line. Without
+    /// your copy of the show (not loaded yet), the night itself.
+    static func card(_ t: ShowsTogetherResponse.TogetherShow, mine: Show?, friend: String, today: String) -> ShowCard.Model {
+        var model = mine.map { ShowCard.Model($0, newForYou: nil, festival: nil, today: today) }
+            ?? ShowCard.Model(band: t.artist.isEmpty ? "Unknown band" : t.artist,
+                              date: t.isoDate.isEmpty ? t.date : t.isoDate,
+                              spokenDate: ShowDateText.spoken(t.date),
+                              venue: t.venue, city: t.city?.isEmpty == false ? t.city : nil)
+        model.rating = nil
+        model.friends = nil
+        let ratings = [(mine?.rating ?? t.rating).map { "You \($0)/10" },
+                       t.friendRating.map { "\(friend) \($0)/10" }].compactMap { $0 }
+        if !ratings.isEmpty {
+            model.caption = ([model.caption].compactMap { $0 } + ratings).joined(separator: " · ")
+        }
+        return model
     }
 }
 
