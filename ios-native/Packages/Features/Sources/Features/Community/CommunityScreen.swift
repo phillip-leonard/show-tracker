@@ -81,14 +81,14 @@ struct CommunityScreen: View {
             Section {
                 people(Community.showGoers(stats, blocked: blocked), friends: friendUids, one: "show", many: "shows", tint: .brand)
             } header: {
-                header("Top Show-Goers", systemImage: "trophy.fill", tint: .brand)
+                header("Top show-goers")
             }
             .brandRow()
 
             Section {
                 people(Community.raters(stats, blocked: blocked), friends: friendUids, one: "rating", many: "ratings", tint: .brand)
             } header: {
-                header("Top Raters", systemImage: "star.fill", tint: .danger)
+                header("Top raters")
             }
             .brandRow()
 
@@ -117,14 +117,14 @@ struct CommunityScreen: View {
                         VStack(alignment: .trailing, spacing: 2) {
                             CountChip(text: Community.rating(song.avgRating), tint: .brand)
                             Text(Community.count(song.ratingCount, "rating", "ratings"))
-                                .font(.jakarta(size: 12, relativeTo: .caption))
+                                .font(.mono(.caption))
                                 .foregroundStyle(Color.textSecondary)
                         }
                     }
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                header("Top Rated Songs", systemImage: "chart.line.uptrend.xyaxis", tint: .brand)
+                header("Top-rated songs")
             }
             .brandRow()
 
@@ -150,21 +150,18 @@ struct CommunityScreen: View {
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                header("Top Venues", systemImage: "building.2.fill", tint: .brand)
+                header("Top venues")
             }
             .brandRow()
 
             Section {
-                ForEach(Community.totals(stats)) { total in
-                    LabeledContent(total.label) {
-                        Text(total.value.formatted())
-                            .font(.jakarta(size: 17, weight: .bold, relativeTo: .body))
-                            .monospacedDigit()
-                            .foregroundStyle(Color.textPrimary)
-                    }
-                }
+                // The user total is in this list only from 1,000 users
+                // (`UserCount.shouldShow`, Community.totals).
+                StatGrid(Community.totals(stats).map { StatTile.Model(value: $0.value.formatted(), label: $0.label) }, columns: 3)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             } header: {
-                Text("Everyone on MySetlists")
+                header("Everyone on MySetlists")
             } footer: {
                 if let updated = Community.updatedLabel(stats.updatedAt) {
                     Text("\(updated). Your own numbers update as you log shows.")
@@ -241,12 +238,8 @@ struct CommunityScreen: View {
         }
     }
 
-    private func header(_ title: String, systemImage: String, tint: Color) -> some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: systemImage).foregroundStyle(tint)
-        }
+    private func header(_ title: String) -> some View {
+        SectionHeader(title).textCase(nil)
     }
 
     private func empty(_ text: String) -> some View {
@@ -262,8 +255,7 @@ private struct BoardRank: View {
 
     var body: some View {
         Text("\(rank)")
-            .font(.jakarta(size: 17, weight: .bold, relativeTo: .body))
-            .monospacedDigit()
+            .font(.mono(.body, weight: .bold))
             .foregroundStyle(rank == 1 ? Color.brand : rank <= 3 ? Color.textPrimary : Color.textSecondary)
             .frame(minWidth: 22, alignment: .leading)
             .accessibilityLabel("Number \(rank)")
@@ -277,13 +269,12 @@ private struct CountChip: View {
 
     var body: some View {
         Text(text)
-            .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-            .monospacedDigit()
+            .font(.mono(.footnote, weight: .semibold))
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, Space.x2)
             .padding(.vertical, 3)
-            .background(tint.opacity(0.15), in: Capsule())
+            .background(tint.opacity(0.15), in: RoundedRectangle.brand(Radius.tag))
             .foregroundStyle(tint)
     }
 }
