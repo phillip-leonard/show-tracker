@@ -1,0 +1,11 @@
+{
+  "about": "Which unread notification ids opening a show marks read (lib/anniversaryRead.js; native NotificationRules.anniversaryIds). An anniversary reminder's id is anniversary_{uid}_{showId}_{year}.",
+  "cases": [
+    { "uid": "u1", "showId": "s1", "unread": ["anniversary_u1_s1_2026"], "expected": ["anniversary_u1_s1_2026"] },
+    { "uid": "u1", "showId": "s1", "unread": ["anniversary_u1_s1_2025", "anniversary_u1_s1_2026", "tag_x"], "expected": ["anniversary_u1_s1_2025", "anniversary_u1_s1_2026"] },
+    { "uid": "u1", "showId": "s1", "unread": ["anniversary_u1_s10_2026", "anniversary_u1_s1_extra_2026"], "expected": [] },
+    { "uid": "u1", "showId": "s1", "unread": ["anniversary_u2_s1_2026"], "expected": [] },
+    { "uid": "u1", "showId": "show_rr_2021", "unread": ["anniversary_u1_show_rr_2021_2026", "anniversary_u1_show_rr_2021_26"], "expected": ["anniversary_u1_show_rr_2021_2026"] },
+    { "uid": "u1", "showId": "", "unread": ["anniversary_u1__2026"], "expected": [] }
+  ]
+}
