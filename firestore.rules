@@ -1102,15 +1102,15 @@ service cloud.firestore {
     match /passwordResetTokens/{tokenHash} {
       allow read, write: if false;
     }
-<<<<<<< HEAD
     // A Songfish archive's score for a show (5.60.54): written only by
     // community-rating from the site's own page, read only through it.
     match /communityRatingCache/{key} {
-=======
+      allow read, write: if false;
+    }
+
     // What each reset request came to (5.60.51): an outcome and a time, no
     // address, no uid. Written by send-password-reset only.
     match /passwordResetLog/{entryId} {
->>>>>>> origin/main
       allow read, write: if false;
     }
 
