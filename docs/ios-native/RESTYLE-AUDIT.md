@@ -347,3 +347,14 @@ Friends, the person page and the inbox (SF08–SF10). Restyle only: every answer
 - **Person page**: the header (avatar, name, mono handle, a Friend tag), then tiles for Together, shows, songs and venues. The counts come from `publicUserStats/{uid}`, as the web's `UserProfileSheet` reads them; the rank is never read, since "N of M" would show a user count. A tile with no data is hidden. Then **Together**: the shows you were both at as `ShowCard`s, with both ratings on the caption line ("You 8/10 · Sam 9/10"). `showsTogether` already sent the friend's rating (`friendShow.rating`); the app now decodes it. Year in Review's show buddy list uses the same cards.
 - **Not built: Their shows and Songs.** No server function returns a friend's shows or songs. `friends.js` has only `showsTogether` and the counts, and `public-profile` renders HTML for public profiles only. Since 5.60.11 the app never reads a friend's shows itself, so these two tabs need a new `friends.js` action (mutual friends only, blocks either way left out, the same fields as `friendShowView`). Flagged rather than built. The person page keeps "View public profile" for anyone with a public page.
 - **Inbox**: All | Band alerts | Friends. Friends means replies, likes, mentions and meetup joins (`NotificationKind.isFromPeople`). Each segment shows its unread count, and read rows dim their icon. Alert settings is in the toolbar, as on Me (guests too).
+
+## 20. Part 7b as built (native 4.0.69)
+
+Tours, the tour page, Runs, Festivals, Wishlist, Bucket list and Setlist photos (SF20–SF25), restyled with the shared components. Restyle only: every write keeps its path (festival remove, wishlist stars, bucket list add, remove and "I went", photo like, report and delete).
+
+- **Tours and runs**: a row is the artist, then a mono "start → end" range with "N stops" or "N nights" in brand. A run's nights are headed "Night N" with a mono ISO date. The figure tiles use `FigureGrid`, which hides a tile with nothing in it. A tour's stops show a mono index and ISO date (spoken in full for VoiceOver); new songs per stop read "×N".
+- **Festivals**: tiles are a `StatGrid` (shows, artists, days, and the average rating only when there is one, instead of "—"). A festival row's show count is mono in brand and hidden at 0. The shows under each day are `ShowCard`s; swipe, the context menu and the VoiceOver action still remove a show from the festival.
+- **Wishlist**: `SectionHeader`s with mono counts (hidden when empty), "×N" for times seen and played, and an outline tag for a song with no setlist.fm record.
+- **Bucket list**: Coming up and Already happened carry their counts; the source becomes an outline `Tag`; the date is mono.
+- **Setlist photos**: a header with the photo count; each tile shows the band, the venue and a mono ISO date.
+- Tags are `RoundedRectangle.brand(Radius.tag)` instead of capsules, and cards use `Radius.card`, as elsewhere.

@@ -40,15 +40,22 @@ private struct RunRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Space.x2) {
-                Text("\(run.artistName) · \(run.nightCount) nights")
+                Text(run.artistName)
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.textPrimary)
+                Text("\(run.nightCount) nights")
+                    .font(.mono(.footnote, weight: .semibold))
+                    .foregroundStyle(Color.brand)
                 if run.noRepeat == true { NoRepeatsBadge() }
             }
-            Text("\(run.venueName) · \(RunText.range(run.start, run.end))")
+            Text(run.venueName)
                 .font(.jakarta(size: 13, relativeTo: .footnote))
                 .foregroundStyle(Color.textSecondary)
                 .lineLimit(1)
+            Text(RunText.isoRange(run.start, run.end))
+                .font(.monoDate)
+                .foregroundStyle(Color.textMuted)
+                .accessibilityLabel(RunText.range(run.start, run.end))
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
@@ -131,15 +138,18 @@ struct RunPage: View {
                 VStack(alignment: .leading, spacing: Space.x2) {
                     NavigationLink(value: AppRoute.show(id: night.showId)) {
                         HStack(spacing: Space.x2) {
-                            Text("Night \(i + 1) · \(ShowDateText.display(night.date))")
+                            Text("Night \(i + 1)")
                                 .font(.jakarta(size: 15, weight: .bold, relativeTo: .body))
                                 .foregroundStyle(Color.textPrimary)
+                            Text(ShowDate.isoDay(night.date).isEmpty ? night.date : ShowDate.isoDay(night.date))
+                                .font(.monoDate)
+                                .foregroundStyle(Color.textSecondary)
+                                .accessibilityLabel(ShowDateText.spoken(night.date))
                             if i == run.bestNightIndex { Pill(text: "Best night", tint: .brand) }
                             Spacer(minLength: Space.x2)
                             if let rating = night.rating, rating > 0 {
                                 Text("★ \(rating)/10")
-                                    .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-                                    .monospacedDigit()
+                                    .font(.mono(.footnote, weight: .bold))
                                     .foregroundStyle(Color.brand)
                             }
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
@@ -158,7 +168,7 @@ struct RunPage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Space.x3)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+                .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
             }
         }
     }
@@ -186,7 +196,7 @@ struct RunPage: View {
                 }
             }
             .padding(.horizontal, Space.x3)
-            .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+            .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
         }
     }
 }
@@ -226,8 +236,8 @@ private struct RepeatsCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Space.x4)
-        .background(run.noRepeat == true ? Color.brand.opacity(0.08) : Color.surface, in: RoundedRectangle.brand(Radius.xl2))
-        .overlay(RoundedRectangle.brand(Radius.xl2).stroke(run.noRepeat == true ? Color.brand.opacity(0.4) : .clear))
+        .background(run.noRepeat == true ? Color.brand.opacity(0.08) : Color.surface, in: RoundedRectangle.brand(Radius.card))
+        .overlay(RoundedRectangle.brand(Radius.card).stroke(run.noRepeat == true ? Color.brand.opacity(0.4) : .clear))
     }
 }
 
@@ -267,6 +277,12 @@ private struct NightSetlist: View {
 // MARK: - Shared pieces
 
 enum RunText {
+    /// "2025-08-29 → 2025-08-31", or one date when the range is a single day.
+    static func isoRange(_ start: String, _ end: String) -> String {
+        let a = ShowDate.isoDay(start), b = ShowDate.isoDay(end)
+        return a == b || b.isEmpty ? a : "\(a) → \(b)"
+    }
+
     /// "Aug 29 – Aug 31, 2025".
     static func range(_ start: String, _ end: String) -> String {
         start == end ? ShowDateText.display(start) : "\(ShowDateText.display(start)) – \(ShowDateText.display(end))"
@@ -285,7 +301,7 @@ struct NoRepeatsBadge: View {
             .foregroundStyle(Color.brand)
             .padding(.horizontal, Space.x2)
             .padding(.vertical, 2)
-            .background(Color.brandSubtle, in: Capsule())
+            .background(Color.brandSubtle, in: RoundedRectangle.brand(Radius.tag))
     }
 }
 
@@ -299,39 +315,16 @@ struct Pill: View {
             .foregroundStyle(tint)
             .padding(.horizontal, Space.x2)
             .padding(.vertical, 2)
-            .background(tint.opacity(0.15), in: Capsule())
+            .background(tint.opacity(0.15), in: RoundedRectangle.brand(Radius.tag))
     }
 }
 
-/// Figures in cards, two to a row (value, label, an optional line under it).
+/// Figures as tiles, two to a row: the shared `FigureGrid` (Part 7b), so
+/// runs and tours look like band and venue pages.
 struct StatCards: View {
     let cards: [(value: String, label: String, detail: String?)]
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.x2), GridItem(.flexible(), spacing: Space.x2)], spacing: Space.x2) {
-            ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(card.value)
-                        .font(.jakarta(size: 18, weight: .bold, relativeTo: .title3))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.textPrimary)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                    Text(card.label)
-                        .font(.jakarta(size: 12, relativeTo: .caption))
-                        .foregroundStyle(Color.textMuted)
-                    if let detail = card.detail, !detail.isEmpty {
-                        Text(detail)
-                            .font(.jakarta(size: 12, relativeTo: .caption))
-                            .foregroundStyle(Color.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(Space.x3)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
-                .accessibilityElement(children: .combine)
-            }
-        }
+        FigureGrid(figures: cards)
     }
 }
