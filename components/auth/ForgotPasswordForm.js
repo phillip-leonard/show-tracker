@@ -55,10 +55,11 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
         <h2 className="text-2xl font-bold text-primary mb-2">Check Your Email</h2>
         {/* Worded the same whether or not the address has an account —
             this screen must never confirm who is registered.
-            send-password-reset answers the same 200 either way, so the
-            copy has to match. */}
+            send-password-reset answers the same 200 either way, and since
+            5.60.51 it emails every address: a reset link, how to sign in,
+            or that no account uses it. */}
         <p className="text-secondary mb-6">
-          If an account exists for <span className="text-primary">{email}</span>, we&apos;ve sent it a link to reset your password. It can take a few minutes to arrive, so check your spam folder too.
+          We&apos;ve sent an email to <span className="text-primary">{email}</span>: a link to reset your password, or how to sign in if there&apos;s no password to reset. It can take a few minutes to arrive, so check your spam folder too.
         </p>
         <button
           onClick={onBackToLogin}
