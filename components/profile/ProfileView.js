@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { User, Mail, Calendar, Music, MapPin, Star, Trophy, Edit2, Save, X, Camera, Trash2, MailX, LogOut, MessageSquare, Eye, Info, Bell, BellRing, Sparkles, Globe, Lock, ExternalLink, Copy, Check } from 'lucide-react';
+import { User, Mail, Calendar, Music, MapPin, Star, Trophy, Edit2, Save, X, Camera, Trash2, MailX, LogOut, MessageSquare, Eye, ChevronDown, Info, Bell, BellRing, Sparkles, Globe, Lock, ExternalLink, Copy, Check } from 'lucide-react';
 import { Button, Card, Badge, Input, Modal } from '@/components/ui';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { updateProfile, signOut } from 'firebase/auth';
@@ -65,8 +65,10 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
-  // Comments state
+  // Comments state. The list starts collapsed (5.60.52): with every note
+  // ever written it pushed the settings below it a long way down.
   const [myCommentsPage, setMyCommentsPage] = useState(1);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [tourInfoArtist, setTourInfoArtist] = useState(null);
   const COMMENTS_PER_PAGE = 20;
 
@@ -574,22 +576,31 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
         </div>
       </Card>
 
-      {/* My Comments Section */}
+      {/* My Comments Section: collapsed until opened (5.60.52). */}
       <Card padding="none" className="overflow-hidden">
-        <div className="px-6 pt-5 pb-3">
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-amber flex items-center justify-center">
-              <MessageSquare className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="text-lg font-semibold text-primary">My Comments</h3>
-            {myComments.length > 0 && (
-              <span className="bg-brand-subtle text-brand px-2 py-0.5 rounded-full text-xs">{myComments.length}</span>
-            )}
+        <button
+          type="button"
+          onClick={() => setCommentsOpen(o => !o)}
+          aria-expanded={commentsOpen}
+          aria-controls="my-comments-list"
+          className="w-full px-6 py-5 flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-2xl"
+        >
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-amber flex items-center justify-center">
+            <MessageSquare className="w-5 h-5 text-primary" />
           </div>
-        </div>
+          <h3 className="text-lg font-semibold text-primary">My Comments</h3>
+          {myComments.length > 0 && (
+            <span className="bg-brand-subtle text-brand px-2 py-0.5 rounded-full text-xs">{myComments.length}</span>
+          )}
+          <ChevronDown
+            aria-hidden="true"
+            className={`w-5 h-5 text-muted ml-auto transition-transform ${commentsOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
 
-        <div className="px-6 pb-5">
-          <div className="space-y-3 mt-3">
+        {commentsOpen && (
+        <div id="my-comments-list" className="px-6 pb-5">
+          <div className="space-y-3">
             {myComments.length === 0 ? (
               <div className="text-center py-8">
                 <MessageSquare className="w-10 h-10 text-muted mx-auto mb-3" />
@@ -640,6 +651,7 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
             )}
           </div>
         </div>
+        )}
       </Card>
 
       {/* Help & support. Guideline 1.2 requires published contact

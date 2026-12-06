@@ -29,6 +29,18 @@ page. The rule is one shared definition: `lib/anniversaryRead.js` and native
 
 ---
 
+## [5.60.52] — 2026-12-06
+
+Ships in **iOS 3.13.68** (Capacitor, `MARKETING_VERSION` 3.13.67 → 3.13.68;
+#508 took 3.13.67). Native unchanged.
+
+**Profile page, tidier.** The "Recent shows" list is gone from `/profile`;
+your shows are on the Shows page. "My Comments" starts collapsed: a header
+with the count and a chevron, opened with a tap (`aria-expanded`), so the
+settings below it are no longer pushed down by every note you've written.
+
+---
+
 ## [5.60.51] — 2026-12-06
 
 Ships in **iOS 3.13.67** (Capacitor, `MARKETING_VERSION` 3.13.66 → 3.13.67)
