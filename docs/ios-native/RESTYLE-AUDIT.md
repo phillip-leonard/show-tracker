@@ -197,7 +197,7 @@ Gaps for Part 4:
 3. **Show all**: native shows 3 + "Show all N" (a deliberate native choice, DECISIONS.md:272); web lists all. Keep.
 4. **Offline**: when the lookup fails native also hides "Where to stream this show"; web keeps it. Fix by decoupling the two.
 5. Section order: native puts recordings before streaming; web the reverse. SF06 has only recordings; keep native's order.
-6. No Core tests for `Listening` decoding and selection; add them.
+6. No Core tests for `Listening` decoding and selection; add them. *(Wrong: `ListeningTests` in SongIndexTests.swift already covered them. Part 4 adds only the cleaning tests.)*
 7. Relisten's free-text `source.source` label can be a paragraph or HTML; neither app cleans it. Strip tags and clamp to one line in Part 4.
 8. Native skips web's `requestStatsRecompute()` after the pick. The pick isn't a stat, so no change.
 
@@ -326,6 +326,18 @@ The web's "Saved:" toggles on My Shows, on the native Shows tab:
 - **Filter badge** counts a saved search as one more filter (the web's `extraActiveCount`). The Filter & sort sheet names it, with Turn off, and Clear filters clears it too.
 - **One difference from the web, on purpose**: setting the text, a year or a day while a saved search is on turns the saved search off. The web keeps the saved search and quietly ignores what you typed.
 - **Live**: the toggle is kept by name and read from `SavedSearchesStore`, so a search edited on another device updates the list, and one deleted there turns off.
+
+## 16. Part 4 as built (native 4.0.65)
+
+Show detail (SF06) and the recordings fixes from §7:
+
+- **Header**: the date in mono ("SAT 1997-11-22"), the band (to its page), the venue · city (to the venue page, replacing the old link card), the festival badge. Chips under it: the tour (to its page when it's one of yours, plain text otherwise), "Night 2 of 3" (to the run), and Follow / Following (a tap toggles; guests can follow, D-2).
+- **Tiles**: your rating, songs, new for you, bustouts, debuts and venue rating, 3 across, each left out when it has no data. Ratings are set with "Rate the show" / "Rate the venue" buttons under the tiles (one field each, as before), since a tile with no rating isn't shown to tap.
+- **Setlist**: a "Setlist · N songs" header; set labels in mono; each song has its position (mono), the source's segue mark, "gap N" (orange, phish.net bustouts only) and "debut" (mint) as labelled tags, "seen N×", your rating (mono) and a note marker when you've commented. No duration: no source stores one (§9). The source line, then **Re-sync** as a button under it (moved from the toolbar). Edits, proposals and ratings use the same write paths.
+- **Listen to this night**: the brief's footnote; source labels, taper and transfer credits and the lineage cleaned to one plain line (`Listening.oneLine`: tags stripped, entities read, whitespace collapsed); the rating and review count in mono. One recording stays a static row (§7.2).
+- **Offline**: `Listening.lookup` keeps each answer for the launch, so a show opened before keeps its recordings and streaming links when the server can't be reached. A show never opened while online still has none offline: the streaming list is built on the server (Stage 4 call A, no Swift copy), so that one difference from the web remains.
+- **Then**: friends at the show and Tag friends, **Your notes** (its own card now), photos, comments, and a new **Other shows at <venue>** section (your three newest there, then "All N shows at this venue" to the venue page; hidden when it's your only one). Delete stays in the ⋯ menu.
+- **Not built: the playlist.** The web's playlist button is its Spotify playlist creator (`PlaylistCreatorModal`, `/spotify-callback`). The native app has no Spotify sign-in, so there's nothing to enable; it needs its own decision (out of scope here).
 
 ## 17. Part 5 as built (native 4.0.66)
 
