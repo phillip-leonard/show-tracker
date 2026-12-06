@@ -22,6 +22,9 @@ public enum AppRoute: Hashable, Sendable {
     case bandSong(band: String, song: String)
     /// Every song you've seen (Stage 4, 4-4): `/stats/songs`.
     case songs
+    /// Every song you've seen one band play (4.0.78): the song list with
+    /// that band's filter on. `artist` is the strict artist slug.
+    case bandSongs(artist: String)
     /// Your runs and one run (Stage 4, 4-6): `/stats/runs`, `/runs/?run=`.
     case runs
     case run(key: String)
@@ -220,7 +223,7 @@ public extension AppRoute {
             if let artist { params.set("artist", artist) }
             params.set("song", song)
         case .bandSong(let band, let song): path = "/bands"; params.set("band", band); params.set("song", song)
-        case .songs: path = "/stats/songs"
+        case .songs, .bandSongs: path = "/stats/songs"
         case .runs: path = "/stats/runs"
         case .run(let key): path = "/runs"; params.set("run", key)
         case .tours: path = "/tours"
