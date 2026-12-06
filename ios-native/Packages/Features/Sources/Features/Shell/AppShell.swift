@@ -190,6 +190,14 @@ struct RouteScreen: View {
         case .feedback: FeedbackScreen()
         case .roadmap: RoadmapScreen()
         case .advancedSearch: AdvancedSearchScreen(initial: ShowSearchFilters())
+        case .advancedSearchWith(let filters): AdvancedSearchScreen(initial: filters)
+        case .artistGroups: ArtistGroupsScreen()
+        case .yourNotes: YourNotesScreen()
+        case .followedBands: FollowedBandsView()
+        case .showsTogether(let friendUid, let name):
+            ShowsTogetherList(friendUid: friendUid, name: name)
+                .navigationTitle("Shows together")
+                .navigationBarTitleDisplayMode(.inline)
         default: RoutePlaceholder(route: route)
         }
     }

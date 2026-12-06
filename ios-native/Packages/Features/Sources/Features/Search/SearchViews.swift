@@ -54,14 +54,10 @@ struct SearchHome: View {
 
     @ViewBuilder private var home: some View {
         Section {
-            NavigationLink {
-                AdvancedSearchScreen(initial: ShowSearchFilters())
-            } label: {
+            NavigationLink(value: AppRoute.advancedSearch) {
                 row("Advanced search", detail: "Filter by band, place, dates, tour, rating, notes or song", symbol: "line.3.horizontal.decrease.circle")
             }
-            NavigationLink {
-                ArtistGroupsScreen()
-            } label: {
+            NavigationLink(value: AppRoute.artistGroups) {
                 row("By artist", detail: "Every band you've seen, with your shows of each", symbol: "music.mic")
             }
             Button { browsingTours = true } label: {
@@ -74,9 +70,7 @@ struct SearchHome: View {
         if !saved.isEmpty {
             Section {
                 ForEach(saved) { search in
-                    NavigationLink {
-                        AdvancedSearchScreen(initial: search.filters)
-                    } label: {
+                    NavigationLink(value: AppRoute.advancedSearchWith(search.filters)) {
                         Label(search.name, systemImage: "bookmark")
                             .foregroundStyle(Color.textPrimary)
                     }
@@ -94,9 +88,7 @@ struct SearchHome: View {
             Section {
                 ForEach(recent) { item in
                     if let filters = item.filters {
-                        NavigationLink {
-                            AdvancedSearchScreen(initial: filters)
-                        } label: {
+                        NavigationLink(value: AppRoute.advancedSearchWith(filters)) {
                             recentLabel(item.summary)
                         }
                     } else {
@@ -179,9 +171,7 @@ struct SearchHome: View {
             }
         }
         Section {
-            NavigationLink {
-                AdvancedSearchScreen(initial: ShowSearchFilters())
-            } label: {
+            NavigationLink(value: AppRoute.advancedSearch) {
                 Label("More filters in Advanced search", systemImage: "line.3.horizontal.decrease.circle")
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.brand)

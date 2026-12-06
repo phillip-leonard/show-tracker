@@ -230,12 +230,12 @@ private struct MeLibrarySection: View {
             ForEach(LibraryDestination.meItems(isGuest: isGuest)) { item in
                 LibraryRow(item: item, count: count(item))
             }
-            NavigationLink { YourNotesScreen().brandScreen() } label: {
+            NavigationLink(value: AppRoute.yourNotes) {
                 MeLibraryLabel(title: "Your notes", detail: "Every note on a show or a song",
                                systemImage: "text.bubble", count: MyNotes.list(shows.shows).count)
             }
             // Band alerts (Stage 3, Part 6): guests too (D-2).
-            NavigationLink { FollowedBandsView() } label: {
+            NavigationLink(value: AppRoute.followedBands) {
                 MeLibraryLabel(title: "Bands you follow", detail: "Alerts when they announce a show",
                                systemImage: "bell", count: session.profile?.favoriteArtists.count)
             }
