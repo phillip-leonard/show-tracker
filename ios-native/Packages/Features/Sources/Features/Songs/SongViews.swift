@@ -274,12 +274,9 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
 
+    /// The Setlist-First section header (Part 7a): uppercase, secondary.
     var body: some View {
-        Text(text.uppercased())
-            .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-            .tracking(0.8)
-            .foregroundStyle(Color.brand)
-            .accessibilityAddTraits(.isHeader)
+        SectionHeader(text)
     }
 }
 
@@ -291,26 +288,28 @@ private struct StatGrid: View {
         Grid(horizontalSpacing: Space.x2, verticalSpacing: Space.x2) {
             GridRow {
                 figure("\(song.timesSeen)", "Times seen", nil)
-                figure(song.currentGap.shows == 1 ? "1 show" : "\(song.currentGap.shows) shows", "Current gap", nil)
+                figure(song.currentGap.shows == 0 ? "last show" : "gap \(song.currentGap.shows)", "Current gap", nil,
+                       gap: song.currentGap.shows > 0)
             }
             GridRow {
-                figure(ShowDateText.display(song.firstSeen.date), "First seen", song.firstSeen.venue)
-                figure(ShowDateText.display(song.lastSeen.date), "Last seen", song.lastSeen.venue)
+                figure(ShowDate.isoDay(song.firstSeen.date), "First seen", song.firstSeen.venue)
+                figure(ShowDate.isoDay(song.lastSeen.date), "Last seen", song.lastSeen.venue)
             }
         }
     }
 
-    private func figure(_ value: String, _ label: String, _ detail: String?) -> some View {
+    /// A Setlist-First tile: the value in mono (a gap in orange), the label in caps.
+    private func figure(_ value: String, _ label: String, _ detail: String?, gap: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.jakarta(size: 18, weight: .bold, relativeTo: .title3))
-                .monospacedDigit()
-                .foregroundStyle(Color.textPrimary)
+                .font(.mono(.title3, weight: .bold))
+                .foregroundStyle(gap ? Color.bustout : Color.textPrimary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
-            Text(label)
-                .font(.jakarta(size: 12, relativeTo: .caption))
-                .foregroundStyle(Color.textMuted)
+            Text(label.uppercased())
+                .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
+                .tracking(0.4)
+                .foregroundStyle(Color.textSecondary)
             if let detail, !detail.isEmpty {
                 Text(detail)
                     .font(.jakarta(size: 12, relativeTo: .caption))
@@ -321,7 +320,8 @@ private struct StatGrid: View {
         // Each row's cards the same height.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Space.x3)
-        .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+        .background(Color.surface, in: RoundedRectangle.brand(Radius.tile))
+        .overlay(RoundedRectangle.brand(Radius.tile).strokeBorder(Color.borderSubtle))
         .accessibilityElement(children: .combine)
     }
 }
@@ -334,9 +334,10 @@ struct PerformanceRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.x3) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(ShowDateText.display(perf.date))
-                    .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
+                Text(ShowDate.isoDay(perf.date).isEmpty ? perf.date : ShowDate.isoDay(perf.date))
+                    .font(.monoDate)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityLabel(ShowDateText.spoken(perf.date))
                 let place = venueLine(perf.venue, perf.city)
                 if !place.isEmpty {
                     Text(place)
@@ -347,15 +348,14 @@ struct PerformanceRow: View {
                 let marks = self.marks
                 if !marks.isEmpty {
                     Text(marks.joined(separator: " · "))
-                        .font(.jakarta(size: 12, relativeTo: .caption))
+                        .font(.mono(.caption))
                         .foregroundStyle(Color.textMuted)
                 }
             }
             Spacer(minLength: Space.x2)
             if let rating = perf.rating, rating > 0 {
                 Text("★ \(rating)/10")
-                    .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-                    .monospacedDigit()
+                    .font(.mono(.footnote, weight: .bold))
                     .foregroundStyle(Color.brand)
             }
         }
@@ -383,7 +383,7 @@ struct SongByYearChart: View {
     var body: some View {
         Chart(years, id: \.year) { item in
             BarMark(x: .value("Year", item.year), y: .value("Times", item.count), width: years.count < 6 ? .fixed(28) : .automatic)
-                .foregroundStyle(Color.brand.gradient)
+                .foregroundStyle(Color.brand)
                 .cornerRadius(4)
                 .annotation(position: .top, spacing: 2) {
                     Text("\(item.count)")

@@ -102,6 +102,20 @@ public enum ShowCardFacts {
             .map { ChaseSong(name: $0.name, slug: $0.slug, timesPlayed: $0.timesPlayed) }
     }
 
+    /// "Songs heard X / Y" on a band page: of the band's originals (the
+    /// chase list's songs: no jams, solos or covers), how many you've heard.
+    /// Only from a full song list, so only the full-archive bands; nil for
+    /// a band whose snapshot has only its 25 most played, or none.
+    public static func heardProgress(_ snapshot: BandSnapshot, personal: BandPersonal) -> (heard: Int, total: Int)? {
+        var seen = Set<String>()
+        let originals = snapshot.songs.filter { song in
+            guard song.isOriginal == true, isSong(song.name) else { return false }
+            return seen.insert(song.slug ?? song.name).inserted
+        }
+        guard !originals.isEmpty else { return nil }
+        return (originals.filter { personal.song(titled: $0.name) != nil }.count, originals.count)
+    }
+
     /// The band the Shows tab chases: the public band you've seen most
     /// (by loose band key), ties to the most recent show. Nil when none of
     /// your bands has a public page.

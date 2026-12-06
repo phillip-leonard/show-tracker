@@ -166,6 +166,23 @@ import Testing
         #expect(ShowCardFacts.chaseList(snapshot, personal: personal, limit: 1).count == 1)
     }
 
+    /// "Songs heard X / Y": originals only, aliases counted, full lists only.
+    @Test func heardProgressCountsOriginalsFromTheFullList() throws {
+        let snapshot = try Self.snapshot(songs: [
+            ["slug": "arcadia", "name": "Arcadia", "isOriginal": true, "timesPlayed": 300],
+            ["slug": "same-old-shenanigans", "name": "Same Old Shenanigans", "isOriginal": true, "timesPlayed": 250],
+            ["slug": "madhuvan", "name": "Madhuvan", "isOriginal": true, "timesPlayed": 200],
+            ["slug": "jam", "name": "Jam", "isOriginal": true, "timesPlayed": 900],
+            ["slug": "so-ready", "name": "So Ready", "isOriginal": false, "timesPlayed": 500],
+        ])
+        let shows = try [Self.show("1", "Goose", "2024-05-01", songs: ["Arcadia", "SOS", "So Ready"])]
+        let personal = BandPersonal(shows: shows, name: "Goose", key: StatsKeys.bandKey("Goose"))
+        let progress = try #require(ShowCardFacts.heardProgress(snapshot, personal: personal))
+        #expect(progress.heard == 2 && progress.total == 3, "SOS counts as Same Old Shenanigans; the jam and the cover don't count")
+        let top25Only = try Self.snapshot(songs: [], mostPlayed: [["name": "Arcadia", "isOriginal": true, "timesPlayed": 30]])
+        #expect(ShowCardFacts.heardProgress(top25Only, personal: personal) == nil, "no total without the full list")
+    }
+
     @Test func chaseListFallsBackToMostPlayed() throws {
         let snapshot = try Self.snapshot(songs: [], mostPlayed: [
             ["name": "Arcadia", "isOriginal": true, "timesPlayed": 30],
