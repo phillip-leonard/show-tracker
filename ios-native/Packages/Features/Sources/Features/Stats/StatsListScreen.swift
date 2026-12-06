@@ -36,8 +36,7 @@ private struct StatsRowsList: View {
                         NavigationLink(value: AppRoute.show(id: show.id)) {
                             HStack(spacing: Space.x3) {
                                 Text("\(i + 1)")
-                                    .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                                    .monospacedDigit()
+                                    .font(.mono(.footnote, weight: .semibold))
                                     .foregroundStyle(Color.textMuted)
                                     .frame(minWidth: 20, alignment: .trailing)
                                 ShowRow(show: show, today: today)
@@ -116,8 +115,7 @@ struct StatsListRow: View {
     var body: some View {
         HStack(spacing: Space.x3) {
             Text("\(place)")
-                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                .monospacedDigit()
+                .font(.mono(.footnote, weight: .semibold))
                 .foregroundStyle(Color.textMuted)
                 .frame(minWidth: 24, alignment: .trailing)
             VStack(alignment: .leading, spacing: 2) {
@@ -134,14 +132,13 @@ struct StatsListRow: View {
             }
             Spacer(minLength: Space.x2)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(row.count == 1 ? "1 show" : "\(row.count.formatted()) shows")
-                    .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .monospacedDigit()
+                Text("×\(row.count.formatted())")
+                    .font(.mono(.subheadline, weight: .semibold))
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityLabel(row.count == 1 ? "1 show" : "\(row.count) shows")
                 if let average = row.averageRating {
                     Text("★ \(average)")
-                        .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                        .monospacedDigit()
+                        .font(.mono(.caption, weight: .semibold))
                         .foregroundStyle(Color.brand)
                         .accessibilityLabel("average rating \(average) out of 10")
                 }

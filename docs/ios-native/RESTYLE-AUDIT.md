@@ -338,3 +338,13 @@ Show detail (SF06) and the recordings fixes from §7:
 - **Offline**: `Listening.lookup` keeps each answer for the launch, so a show opened before keeps its recordings and streaming links when the server can't be reached. A show never opened while online still has none offline: the streaming list is built on the server (Stage 4 call A, no Swift copy), so that one difference from the web remains.
 - **Then**: friends at the show and Tag friends, **Your notes** (its own card now), photos, comments, and a new **Other shows at <venue>** section (your three newest there, then "All N shows at this venue" to the venue page; hidden when it's your only one). Delete stays in the ⋯ menu.
 - **Not built: the playlist.** The web's playlist button is its Spotify playlist creator (`PlaylistCreatorModal`, `/spotify-callback`). The native app has no Spotify sign-in, so there's nothing to enable; it needs its own decision (out of scope here).
+
+## 18. Part 6 as built (native 4.0.67)
+
+Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF15).
+
+- **Stats**: the year chips, then the Year in Review card (the web's recap card for 2026 in its window, the native review for a picked year), then the tiles. Shows, bands, venues, songs heard, song titles, years (all time) and the average rating (mint) come from `userStats`, and a tile with nothing to count is hidden. Then the rank ("#N" only), shows by year (the 4-8 chart, unchanged), the month heatmap, and top bands, songs and venues, each with a bar against the top entry and "×N" in mono. A **More** section links to Top-rated shows, Your runs and Community. The top-rated preview rows moved behind the link.
+- **Song list (SF12)**: chips for the year, the band, the sort and **Originals** (songs never played as a cover at your shows; `SongIndex.Performance` now keeps the song's `cover`). Rows show "×N" in mono, the band and "last YYYY-MM-DD", or the gap in orange when sorted by it. Bands and venues lists use mono ranks and "×N".
+- **Year in Review**: section headers, mono ranks and counts, tiles that hide at 0, and each bust-out's "gap N" as an orange tag.
+- **Community**: section headers, mono counts, and the totals as tiles. The user total stays behind `UserCount.shouldShow` (1,000), as before.
+- **Search tab**: the field searches your own shows and groups what it finds: All | Bands | Songs | Venues | My shows (`.searchScopes`, `QuickSearch`). "All" lists three of each with "See all". Every row has a type icon and a mono count or date. Saved and recent searches use the same section headers. Everything still reads the shows on the device, so it works offline and for guests.

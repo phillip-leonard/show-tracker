@@ -16,6 +16,7 @@ struct SearchHome: View {
     @Environment(SessionStore.self) private var session
     @Environment(SavedSearchesStore.self) private var savedSearches
     @State private var query = ""
+    @State private var scope: QuickSearch.Scope = .all
     @State private var recent: [RecentSearch] = []
     @State private var browsingTours = false
 
@@ -33,6 +34,9 @@ struct SearchHome: View {
         .brandScreen()
         .navigationTitle("Search")
         .searchable(text: $query, prompt: "Bands, venues, cities, songs")
+        .searchScopes($scope, activation: .onSearchPresentation) {
+            ForEach(QuickSearch.Scope.allCases) { Text($0.label).tag($0) }
+        }
         .sheet(isPresented: $browsingTours) { TourBrowseSheet(start: .search) }
         .onAppear(perform: reload)
     }
@@ -81,7 +85,7 @@ struct SearchHome: View {
                     for name in offsets.map({ saved[$0].name }) { savedSearches.delete(name: name) }
                 }
             } header: {
-                Text("Saved searches")
+                SectionHeader("Saved searches", count: "\(saved.count)").textCase(nil)
             }
             .brandRow()
         }
@@ -100,16 +104,11 @@ struct SearchHome: View {
                     }
                 }
             } header: {
-                HStack {
-                    Text("Recent searches")
-                    Spacer()
-                    Button("Clear") {
-                        if let uid { SavedSearches(uid: uid).clearRecent() }
-                        recent = []
-                    }
-                    .font(.footnote)
-                    .textCase(nil)
+                SectionHeader("Recent searches", actionTitle: "Clear") {
+                    if let uid { SavedSearches(uid: uid).clearRecent() }
+                    recent = []
                 }
+                .textCase(nil)
             }
             .brandRow()
         }
@@ -144,29 +143,121 @@ struct SearchHome: View {
 
     // MARK: Quick search
 
+    /// Bands, songs, venues and your shows that match, grouped by kind
+    /// (Part 6, SF15). "All" lists the first few of each with "See all";
+    /// a scope lists every match of its kind.
     @ViewBuilder private var quickResults: some View {
-        let found = ShowList.search(ShowList.pastOrder(store.shows), text: query)
+        let r = QuickSearch.run(query, shows: store.shows, songIndex: store.songIndex)
+        if !store.showsLoaded {
+            Section { ProgressView("Loading your shows").frame(maxWidth: .infinity) }
+                .listRowBackground(Color.clear)
+        } else if nothing(in: r) {
+            Section { ContentUnavailableView.search(text: query) }
+                .listRowBackground(Color.clear)
+        } else {
+            group(.bands, r.bands) { row in
+                NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: row.name))) {
+                    SearchResultRow(symbol: "guitars", title: row.name, detail: row.detail, trailing: Self.shows(row.count))
+                }
+            }
+            group(.songs, r.songs) { row in
+                NavigationLink(value: AppRoute.song(artist: row.artistSlug, song: row.songSlug)) {
+                    SearchResultRow(symbol: "music.note", title: row.title, detail: row.artistName, trailing: "×\(row.timesSeen)")
+                }
+            }
+            group(.venues, r.venues) { row in
+                NavigationLink(value: AppRoute.myShows(row.filter)) {
+                    SearchResultRow(symbol: "mappin.and.ellipse", title: row.name, detail: row.detail, trailing: Self.shows(row.count))
+                }
+            }
+            group(.shows, r.shows) { show in
+                NavigationLink(value: AppRoute.show(id: show.id)) {
+                    SearchResultRow(symbol: "ticket", title: show.artist.isEmpty ? "Unknown band" : show.artist,
+                                    detail: show.venue.isEmpty ? nil : show.venue,
+                                    trailing: show.isoDate.isEmpty ? show.date : show.isoDate)
+                }
+            }
+        }
         Section {
-            if !store.showsLoaded {
-                ProgressView("Loading your shows").frame(maxWidth: .infinity)
-            } else if found.isEmpty {
-                ContentUnavailableView.search(text: query)
-            }
-            ForEach(found) { show in
-                NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
-            }
-        } header: {
-            if !found.isEmpty { Text(ShowSearch.countLine(found.count)) }
-        } footer: {
             NavigationLink {
                 AdvancedSearchScreen(initial: ShowSearchFilters())
             } label: {
-                Text("More filters in Advanced search")
-                    .font(.footnote)
+                Label("More filters in Advanced search", systemImage: "line.3.horizontal.decrease.circle")
+                    .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.brand)
             }
         }
         .brandRow()
+    }
+
+    private func nothing(in r: QuickSearch.Results) -> Bool {
+        switch scope {
+        case .all: r.isEmpty
+        case .bands: r.bands.isEmpty
+        case .songs: r.songs.isEmpty
+        case .venues: r.venues.isEmpty
+        case .shows: r.shows.isEmpty
+        }
+    }
+
+    /// One kind's section: shown under All (the first few) or its own scope
+    /// (all of them), and only when something matched.
+    @ViewBuilder
+    private func group<Item: Identifiable, Row: View>(_ kind: QuickSearch.Scope, _ items: [Item],
+                                                       @ViewBuilder row: @escaping (Item) -> Row) -> some View {
+        if (scope == .all || scope == kind), !items.isEmpty {
+            let shown = scope == .all ? Array(items.prefix(QuickSearch.preview)) : items
+            Section {
+                ForEach(shown) { row($0) }
+                if scope == .all, items.count > shown.count {
+                    Button("See all \(items.count.formatted())") { scope = kind }
+                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
+                        .foregroundStyle(Color.brand)
+                }
+            } header: {
+                SectionHeader(kind.label, count: items.count.formatted()).textCase(nil)
+            }
+            .brandRow()
+        }
+    }
+
+    static func shows(_ n: Int) -> String { n == 1 ? "1 show" : "\(n.formatted()) shows" }
+}
+
+/// One search result: a type icon, the name, a detail and a mono count or date.
+struct SearchResultRow: View {
+    let symbol: String
+    let title: String
+    let detail: String?
+    let trailing: String
+
+    var body: some View {
+        HStack(spacing: Space.x3) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.brand)
+                .frame(width: 32, height: 32)
+                .background(Color.brandSubtle, in: RoundedRectangle.brand(Radius.tag))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(2)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(.jakarta(size: 13, relativeTo: .footnote))
+                        .foregroundStyle(Color.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: Space.x2)
+            Text(trailing)
+                .font(.mono(.footnote, weight: .medium))
+                .foregroundStyle(Color.textSecondary)
+        }
+        .frame(minHeight: TouchTarget.minimum)
+        .accessibilityElement(children: .combine)
     }
 }
 
