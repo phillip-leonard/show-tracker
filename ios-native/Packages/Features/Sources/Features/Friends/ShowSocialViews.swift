@@ -205,9 +205,7 @@ struct ShowsTogetherList: View {
                 } else {
                     let today = ShowDate.today()
                     List(shows) { show in
-                        NavigationLink {
-                            ShowDetailScreen(id: show.id).brandScreen()
-                        } label: {
+                        NavigationLink(value: AppRoute.show(id: show.id)) {
                             ShowCard(PersonTogetherSection.card(show, mine: myShows.show(id: show.id), friend: name, today: today),
                                      setLineLimit: 1)
                         }
