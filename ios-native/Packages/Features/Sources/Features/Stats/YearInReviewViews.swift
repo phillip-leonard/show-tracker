@@ -280,12 +280,8 @@ private struct YearRecapBody: View {
 
     private func buddySection(_ buddy: ShowBuddy) -> some View {
         RecapSection("Show buddy") {
-            NavigationLink {
-                ShowsTogetherList(friendUid: buddy.uid, name: buddy.firstName.isEmpty ? buddy.name : buddy.firstName)
-                    .brandScreen()
-                    .navigationTitle("Shows together")
-                    .navigationBarTitleDisplayMode(.inline)
-            } label: {
+            NavigationLink(value: AppRoute.showsTogether(friendUid: buddy.uid,
+                                                         name: buddy.firstName.isEmpty ? buddy.name : buddy.firstName)) {
                 HStack(spacing: Space.x4) {
                     Image(systemName: "person.2.fill").font(.title2).foregroundStyle(Color.brand)
                         .accessibilityHidden(true)
