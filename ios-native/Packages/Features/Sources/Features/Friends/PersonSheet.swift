@@ -151,11 +151,18 @@ struct PersonSheet: View {
 
 /// The shows you were both at (`friends.js showsTogether`, mutual friends
 /// only), as show cards with both ratings. Each opens your own show.
+///
+/// 4.0.85: on the tab's own stack, closing this sheet. Opened inside the
+/// sheet's plain `NavigationStack`, the show's song taps and long-press
+/// items ("Your history with this song", the band's stats) pushed onto the
+/// tab behind the sheet, so nothing seemed to happen.
 /// Their other shows and songs have no server source for a friend yet
 /// (RESTYLE-AUDIT §17), so the person page stops at what you share.
 struct PersonTogetherSection: View {
     @Environment(FriendsStore.self) private var friends
     @Environment(ShowsStore.self) private var shows
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
     let friendUid: String
     let name: String
     @State private var together: [ShowsTogetherResponse.TogetherShow]?
@@ -171,11 +178,14 @@ struct PersonTogetherSection: View {
                 } else {
                     let today = ShowDate.today()
                     ForEach(together) { t in
-                        NavigationLink {
-                            ShowDetailScreen(id: t.id).brandScreen()
+                        Button {
+                            router.push(Self.route(t))
+                            dismiss()
                         } label: {
                             ShowCard(Self.card(t, mine: shows.show(id: t.id), friend: name, today: today), setLineLimit: 1)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the show")
                         .listRowInsets(EdgeInsets(top: Space.x1, leading: 0, bottom: Space.x1, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -206,6 +216,9 @@ struct PersonTogetherSection: View {
             problem = FriendsMessages.failure(error, fallback: "Couldn't load your shows together. Try again in a moment.")
         }
     }
+
+    /// Where a show together opens: your own show page, on the tab's stack.
+    static func route(_ t: ShowsTogetherResponse.TogetherShow) -> AppRoute { .show(id: t.id) }
 
     /// Your show as a card, with both ratings on the caption line. Without
     /// your copy of the show (not loaded yet), the night itself.
