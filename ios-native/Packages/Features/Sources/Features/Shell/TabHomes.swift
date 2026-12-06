@@ -42,7 +42,11 @@ struct RoutePlaceholder: View {
         case .community: "Community"
         case .festivals, .festival: "Festivals"
         case .setlistPhotos: "Setlist Photos"
-        case .advancedSearch: "Advanced search"
+        case .advancedSearch, .advancedSearchWith: "Advanced search"
+        case .artistGroups: "By artist"
+        case .yourNotes: "Your notes"
+        case .followedBands: "Bands you follow"
+        case .showsTogether: "Shows together"
         case .venue: "Venue"
         case .yearInReview(_, let year): "\(year) in Review"
         case .myShows(let filter): filter.title
@@ -70,7 +74,11 @@ struct RoutePlaceholder: View {
         case .community: "person.3"
         case .festivals, .festival: "tent"
         case .setlistPhotos: "photo.on.rectangle"
-        case .advancedSearch: "line.3.horizontal.decrease.circle"
+        case .advancedSearch, .advancedSearchWith: "line.3.horizontal.decrease.circle"
+        case .artistGroups: "music.mic"
+        case .yourNotes: "text.bubble"
+        case .followedBands: "bell"
+        case .showsTogether: "person.2"
         case .venue: "building.columns"
         case .yearInReview: "sparkles"
         case .myShows: "list.bullet"
@@ -96,7 +104,9 @@ struct RoutePlaceholder: View {
         case .statsList(_, let year): year ?? "All time"
         case .wishlist: ""
         case .wishlistArtist(let artist): artist.name
-        case .bucketList, .community, .advancedSearch, .festivals, .setlistPhotos: ""
+        case .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
+        case .artistGroups, .yourNotes, .followedBands: ""
+        case .showsTogether(_, let name): name
         case .festival(let id): id
         case .venue(let key): key
         case .yearInReview: "A year of shows"

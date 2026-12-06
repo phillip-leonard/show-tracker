@@ -53,6 +53,19 @@ public enum AppRoute: Hashable, Sendable {
     /// Advanced search over your shows (Stage 4, 4-12): `/advanced-search`,
     /// on the Search tab.
     case advancedSearch
+    /// Advanced search opened on filters already set: a saved or recent
+    /// search (4.0.79). Every screen on a tab's stack is a route: a screen
+    /// pushed by a view link (`NavigationLink { … }`) can't push a route of
+    /// its own (a tapped show reloaded the screen instead of opening).
+    case advancedSearchWith(ShowSearchFilters)
+    /// Every band you've seen, with your shows of each (Search → By artist).
+    case artistGroups
+    /// Every note you've written on a show or a song (Me).
+    case yourNotes
+    /// The bands you follow for alerts (Me).
+    case followedBands
+    /// Your shows with one friend (Year in Review's show buddy).
+    case showsTogether(friendUid: String, name: String)
     case venue(key: String)
     case yearInReview(user: String, year: String)
     /// Your shows for one band, song or venue, from Stats (Stage 2). Not a
@@ -241,7 +254,10 @@ public extension AppRoute {
         case .festivals: path = "/festivals"
         case .festival(let id): path = "/festivals"; params.set("festival", id)
         case .setlistPhotos: path = "/setlist-photos"
-        case .advancedSearch: path = "/advanced-search"
+        case .advancedSearch, .advancedSearchWith: path = "/advanced-search"
+        case .artistGroups: path = "/shows"; params.set("view", "artist")
+        case .yourNotes, .followedBands: path = "/profile"
+        case .showsTogether: path = "/friends"
         case .venue(let key): path = "/venues"; params.set("venue", key)
         case .yearInReview(let user, let year):
             path = "/year-in-review"

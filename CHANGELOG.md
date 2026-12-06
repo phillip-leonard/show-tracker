@@ -4,24 +4,9 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
-## [5.60.56] — 2026-12-06
+## [5.60.59] — 2026-12-06
 
-Ships in **iOS 3.13.72** (Capacitor, `MARKETING_VERSION` 3.13.68 → 3.13.72;
-the open PRs #512, #510 and #513 took 3.13.69 to 3.13.71). Native unchanged.
-
-**Removes a stray `node_modules` link from the repository.** #509 (5.60.52)
-committed a worktree's symlink to a shared `node_modules` on one Mac. In a
-fresh checkout it pointed nowhere, so `npm ci` would have to replace it. The
-link is gone, and `.gitignore` now also ignores a `node_modules` file or link
-(`/node_modules`), which `node_modules/` alone doesn't match.
-
----
-
-## [5.60.55] — 2026-12-06
-
-Ships in **iOS 3.13.71** (Capacitor, `MARKETING_VERSION` 3.13.67 → 3.13.71)
-and **native 4.0.77**. (#509 took 3.13.68, #512 3.13.69 / 4.0.75, #510
-3.13.70 / 4.0.76 and #511 4.0.74.)
+Ships in **iOS 3.13.75** (Capacitor) and **native 4.0.82**. Renumbered from 5.60.55 / 3.13.71 / 4.0.77, which were below main by the time it merged.
 
 **Upload a profile picture.** The profile photo used to be only a pasted web
 address. You can now pick a picture from your device on the website (Profile →
@@ -42,6 +27,19 @@ Profile → Photo → Choose a photo). A link still works, and so does removing 
   `test:unit`), storage cases in `tests/rules/anonymous.rules.test.js`, and
   `ProfilePhotoTests` (native: path, crop, version, a 1200×800 picture becomes
   a 512 square JPEG).
+
+---
+
+## [5.60.56] — 2026-12-06
+
+Ships in **iOS 3.13.72** (Capacitor, `MARKETING_VERSION` 3.13.68 → 3.13.72;
+the open PRs #512, #510 and #513 took 3.13.69 to 3.13.71). Native unchanged.
+
+**Removes a stray `node_modules` link from the repository.** #509 (5.60.52)
+committed a worktree's symlink to a shared `node_modules` on one Mac. In a
+fresh checkout it pointed nowhere, so `npm ci` would have to replace it. The
+link is gone, and `.gitignore` now also ignores a `node_modules` file or link
+(`/node_modules`), which `node_modules/` alone doesn't match.
 
 ---
 

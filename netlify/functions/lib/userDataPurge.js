@@ -370,7 +370,7 @@ async function purgeUserData({ db, auth, bucket }, uid, opts = {}) {
   await db.doc(`userStats/${uid}`).delete().catch(() => {});
   await db.doc(`publicUserStats/${uid}`).delete().catch(() => {});
 
-  // The profile photo (5.60.55) is recorded in no document of its own
+  // The profile photo (5.60.59) is recorded in no document of its own
   // (photoURL is a download URL), so it is removed by its fixed path; a
   // missing file is a 404 and skipped below.
   const avatarPath = profilePhotoPath(uid);

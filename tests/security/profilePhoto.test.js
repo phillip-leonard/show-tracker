@@ -1,5 +1,5 @@
 /**
- * Profile photo uploads (5.60.55): one file per account at
+ * Profile photo uploads (5.60.59): one file per account at
  * profilePhotos/{uid}/avatar.jpg, written only by that account (storage.rules)
  * and removed when the account is deleted (userDataPurge.js).
  *

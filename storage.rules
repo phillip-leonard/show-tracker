@@ -38,7 +38,7 @@ service firebase.storage {
                 && request.auth.token.get('email', '') == 'phillip.leonard@gmail.com'));
     }
 
-    // Profile photos (5.60.55) — see lib/profilePhoto.js and
+    // Profile photos (5.60.59) — see lib/profilePhoto.js and
     // lib/profilePhotoPath.js. One file per account, replaced on each
     // upload: profilePhotos/{uid}/avatar.jpg. Shown next to the account's
     // comments and on its public profile through the download URL, so a

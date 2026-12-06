@@ -2,7 +2,7 @@ import FirebaseStorage
 import Foundation
 import UIKit
 
-/// Uploading a profile photo from the phone (web 5.60.55, native 4.0.77).
+/// Uploading a profile photo from the phone (web 5.60.59, native 4.0.82).
 /// The same file the website writes (lib/profilePhotoPath.js,
 /// lib/profilePhoto.js): a square JPEG, 512 across at most, at
 /// `profilePhotos/{uid}/avatar.jpg`, which storage.rules lets only the

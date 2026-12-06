@@ -214,7 +214,7 @@ async function main() {
     await assertSucceeds(aliceCtx().storage().ref(`showPhotos/k/${ALICE}/a.png`).put(PNG, { contentType: 'image/png' }));
   });
 
-  // Profile photos (5.60.55): the account's own avatar.jpg, an image, accounts only.
+  // Profile photos (5.60.59): the account's own avatar.jpg, an image, accounts only.
   await test('storage: a guest cannot upload a profile photo', async () => {
     await assertFails(guestCtx().storage().ref(`profilePhotos/${GUEST}/avatar.jpg`).put(PNG, { contentType: 'image/jpeg' }));
   });
