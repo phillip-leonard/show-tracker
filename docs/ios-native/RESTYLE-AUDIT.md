@@ -368,3 +368,14 @@ The band page, the band's song page, your song page and the venue page (SF16–S
 - **Still chasing**: under Your most heard, the band's originals you haven't heard, most played first, ten at most, each opening the band's song page (`ShowCardFacts.chaseList`, the Shows tab's chase list). It shows for any public band whose snapshot marks originals (the full list or the 25 most played), once you've logged a show of the band, and is hidden when there's nothing left to chase.
 - **Song pages**: mono tiles, the current gap in orange ("gap N", or "last show"), mono performance dates and marks, and the longest gap as an orange tag.
 - **Venue page**: the name in primary text; "Your shows here" as `ShowCard`s; community ratings, average and capacity tiles hidden until they have a value.
+
+## 20. Part 7b as built (native 4.0.69)
+
+Tours, the tour page, Runs, Festivals, Wishlist, Bucket list and Setlist photos (SF20–SF25), restyled with the shared components. Restyle only: every write keeps its path (festival remove, wishlist stars, bucket list add, remove and "I went", photo like, report and delete).
+
+- **Tours and runs**: a row is the artist, then a mono "start → end" range with "N stops" or "N nights" in brand. A run's nights are headed "Night N" with a mono ISO date. The figure tiles use `FigureGrid`, which hides a tile with nothing in it. A tour's stops show a mono index and ISO date (spoken in full for VoiceOver); new songs per stop read "×N".
+- **Festivals**: tiles are a `StatGrid` (shows, artists, days, and the average rating only when there is one, instead of "—"). A festival row's show count is mono in brand and hidden at 0. The shows under each day are `ShowCard`s; swipe, the context menu and the VoiceOver action still remove a show from the festival.
+- **Wishlist**: `SectionHeader`s with mono counts (hidden when empty), "×N" for times seen and played, and an outline tag for a song with no setlist.fm record.
+- **Bucket list**: Coming up and Already happened carry their counts; the source becomes an outline `Tag`; the date is mono.
+- **Setlist photos**: a header with the photo count; each tile shows the band, the venue and a mono ISO date.
+- Tags are `RoundedRectangle.brand(Radius.tag)` instead of capsules, and cards use `Radius.card`, as elsewhere.

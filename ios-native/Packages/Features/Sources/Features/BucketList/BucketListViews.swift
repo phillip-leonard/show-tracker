@@ -125,7 +125,7 @@ struct BucketListScreen: View {
                     ForEach(upcoming) { item in itemRow(item, today: today) }
                 } header: {
                     HStack {
-                        Text("Coming up")
+                        SectionHeader("Coming up", count: "\(upcoming.count)")
                         Spacer()
                         Menu {
                             Picker("Sort", selection: $sort) {
@@ -143,7 +143,8 @@ struct BucketListScreen: View {
                 Section {
                     ForEach(past) { item in itemRow(item, today: today) }
                 } header: {
-                    Text("Already happened")
+                    SectionHeader("Already happened", count: "\(past.count)")
+                        .textCase(nil)
                 } footer: {
                     Text("Went? Tap I went and it moves to your shows, with the setlist when setlist.fm has it.")
                 }
@@ -162,15 +163,11 @@ struct BucketListScreen: View {
                     .foregroundStyle(Color.textPrimary)
                 Spacer(minLength: Space.x2)
                 if let source = item.sourceLabel {
-                    Text(source)
-                        .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                        .foregroundStyle(Color.textMuted)
-                        .padding(.horizontal, 6)
-                        .overlay(Capsule().stroke(Color.borderSubtle))
+                    Tag(source, style: .outline)
                 }
             }
             Label(BucketList.longDate(item.date), systemImage: "calendar")
-                .font(.jakarta(size: 13, relativeTo: .footnote))
+                .font(.mono(.footnote))
                 .foregroundStyle(Color.textSecondary)
             if !item.place.isEmpty {
                 Label(item.place, systemImage: "mappin.and.ellipse")

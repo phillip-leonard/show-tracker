@@ -47,7 +47,8 @@ struct WishlistHome: View {
                         }
                     }
                 } header: {
-                    Text("Bands on setlist.fm")
+                    SectionHeader("Bands on setlist.fm", count: results.map { $0.isEmpty ? nil : "\($0.count)" } ?? nil)
+                        .textCase(nil)
                 }
                 .brandRow()
             }
@@ -67,8 +68,7 @@ struct WishlistHome: View {
                                         .foregroundStyle(Color.textPrimary)
                                     Spacer(minLength: Space.x2)
                                     Text(s.songCount == 1 ? "1 song" : "\(s.songCount) songs")
-                                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                                        .monospacedDigit()
+                                        .font(.mono(.footnote))
                                         .foregroundStyle(Color.brand)
                                 }
                             }
@@ -85,7 +85,8 @@ struct WishlistHome: View {
                         .foregroundStyle(Color.textSecondary)
                 }
             } header: {
-                Text("Your wishlists")
+                SectionHeader("Your wishlists", count: summaries.flatMap { $0.isEmpty ? nil : "\($0.count)" })
+                    .textCase(nil)
             } footer: {
                 Text("Pick a band, see what you've caught live, and star the songs you're still chasing.")
             }
@@ -204,7 +205,8 @@ struct WishlistArtistScreen: View {
                 }
             }
         } header: {
-            Text(entries.map { "Songs I want to see · \($0.count)" } ?? "Songs I want to see")
+            SectionHeader("Songs I want to see", count: entries.flatMap { $0.isEmpty ? nil : "\($0.count)" })
+                .textCase(nil)
         }
         .brandRow()
     }
@@ -243,13 +245,14 @@ struct WishlistArtistScreen: View {
                     }
                     ForEach(all.filter { matches($0.title) }) { song in
                         starRow(song.title, key: song.key,
-                                meta: song.plays > 0 ? "played \(song.plays.formatted())×" : nil,
+                                meta: song.plays > 0 ? "×\(song.plays.formatted()) played" : nil,
                                 sub: song.seenCount > 0 ? "you've seen this \(song.seenCount)×" : nil)
                     }
                 }
             }
         } header: {
-            Text(all.isEmpty ? "All songs" : "All songs · \(all.count.formatted())")
+            SectionHeader("All songs", count: all.isEmpty ? nil : all.count.formatted())
+                .textCase(nil)
         } footer: {
             if !catalogSongs.isEmpty { Text("Song catalog from setlist.fm.") }
         }
@@ -271,16 +274,12 @@ struct WishlistArtistScreen: View {
                                 .font(.jakarta(size: 15, relativeTo: .body))
                                 .foregroundStyle(Color.textPrimary)
                             if !catalogSongs.isEmpty, !Wishlist.isInCatalog(song.title, catalog: catalogSongs) {
-                                Text("NO SETLIST.FM RECORD")
-                                    .font(.jakarta(size: 10, weight: .semibold, relativeTo: .caption2))
-                                    .tracking(0.5)
-                                    .foregroundStyle(Color.textMuted)
+                                Tag("No setlist.fm record", style: .outline)
                             }
                         }
                         Spacer(minLength: Space.x2)
-                        Text("\(song.count)×")
-                            .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-                            .monospacedDigit()
+                        Text("×\(song.count)")
+                            .font(.mono(.footnote, weight: .bold))
                             .foregroundStyle(Color.brand)
                     }
                     if slug.isEmpty {
@@ -291,7 +290,8 @@ struct WishlistArtistScreen: View {
                 }
             }
         } header: {
-            Text("The songs I've seen · \(seen.count)")
+            SectionHeader("The songs I've seen", count: seen.isEmpty ? nil : "\(seen.count)")
+                .textCase(nil)
         }
         .brandRow()
     }
@@ -313,8 +313,7 @@ struct WishlistArtistScreen: View {
                             .multilineTextAlignment(.leading)
                         if let meta {
                             Text(meta)
-                                .font(.jakarta(size: 12, relativeTo: .caption))
-                                .monospacedDigit()
+                                .font(.mono(.caption))
                                 .foregroundStyle(Color.textMuted)
                         }
                     }
