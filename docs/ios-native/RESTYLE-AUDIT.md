@@ -358,7 +358,7 @@ Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF1
 - **Community**: section headers, mono counts, and the totals as tiles. The user total stays behind `UserCount.shouldShow` (1,000), as before.
 - **Search tab**: the field searches your own shows and groups what it finds: All | Bands | Songs | Venues | My shows (`.searchScopes`, `QuickSearch`). "All" lists three of each with "See all". Every row has a type icon and a mono count or date. Saved and recent searches use the same section headers. Everything still reads the shows on the device, so it works offline and for guests.
 
-## 19. Part 7a as built (native 4.0.68)
+## 19. Part 7a as built (native 4.0.71)
 
 The band page, the band's song page, your song page and the venue page (SF16–SF19), restyled through their shared pieces.
 
