@@ -828,7 +828,9 @@ struct SetlistSection: View {
                         VStack(spacing: 0) {
                             ForEach(Array(group.songs.enumerated()), id: \.element.id) { index, song in
                                 SongRow(number: numbers[song.id] ?? index + 1, song: song,
-                                        seen: showPlayCounts ? timesSeen(song) : nil) { editingSong = song }
+                                        seen: showPlayCounts ? timesSeen(song) : nil,
+                                        opensHistory: historyRoute(song) != nil,
+                                        onTap: { openHistory(song) }, onRate: { editingSong = song })
                                     .contextMenu { songMenu(song, group: group, index: index, options: options) }
                                 if index < group.songs.count - 1 { Divider().overlay(Color.borderSubtle) }
                             }
@@ -854,7 +856,7 @@ struct SetlistSection: View {
                     .foregroundStyle(Color.textSecondary)
                     .accessibilityElement(children: .combine)
                 } else {
-                    Text("Tap a song to rate it · Touch and hold for its history and edits")
+                    Text("Tap a song for your history with it · Tap its rating to rate · Touch and hold for more")
                         .font(.jakarta(size: 12, relativeTo: .caption))
                         .foregroundStyle(Color.textMuted)
                 }
@@ -926,8 +928,8 @@ struct SetlistSection: View {
     private func songMenu(_ song: Song, group: SetGroups.Group, index: Int, options: [String]) -> some View {
         Button { editingSong = song } label: { Label(song.rating == nil ? "Rate and comment" : "Change rating or comment", systemImage: "star") }
         // Your history with this song (Stage 4, 4-4).
-        if SongIndex.key(artist: show.artist, title: song.name) != nil {
-            Button { router.push(.song(artist: SongIndex.artistSlug(show.artist), song: SongIndex.songSlug(song.name))) } label: {
+        if let route = historyRoute(song) {
+            Button { router.push(route) } label: {
                 Label("Your history with this song", systemImage: "music.note")
             }
         }
@@ -947,6 +949,19 @@ struct SetlistSection: View {
         } label: { Label("Move to set", systemImage: "arrow.left.arrow.right") }
         Divider()
         Button(role: .destructive) { delete(song) } label: { Label("Delete song", systemImage: "trash") }
+    }
+
+    /// Your song page for this song (every show you heard it at), when the
+    /// song has a key; a song with no usable title has none.
+    private func historyRoute(_ song: Song) -> AppRoute? {
+        guard SongIndex.key(artist: show.artist, title: song.name) != nil else { return nil }
+        return .song(artist: SongIndex.artistSlug(show.artist), song: SongIndex.songSlug(song.name))
+    }
+
+    /// A tap on a song opens your history with it; with none to open, the
+    /// rating sheet.
+    private func openHistory(_ song: Song) {
+        if let route = historyRoute(song) { router.push(route) } else { editingSong = song }
     }
 
     private func move(_ label: String, _ index: Int, _ direction: Int) {
@@ -989,10 +1004,25 @@ struct SongRow: View {
     let song: Song
     /// Shows you've seen it at, when play counts are on.
     var seen: Int? = nil
+    /// Whether a tap opens your history with the song (it has a song page).
+    var opensHistory = true
     let onTap: () -> Void
+    let onRate: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
+            Button(action: onTap) { details }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(opensHistory ? "Opens your history with this song. Touch and hold for more." : "Rate this song. Touch and hold for more.")
+            Button(action: onRate) { ratingLabel }
+                .buttonStyle(.plain)
+                .accessibilityLabel(song.rating.map { "Your rating, \($0) out of 10. Change it" } ?? "Rate this song")
+        }
+    }
+
+    /// The position, title, tags, marks, footnote and your note.
+    private var details: some View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
                 Text("\(number)")
                     .font(.mono(.footnote))
@@ -1031,33 +1061,36 @@ struct SongRow: View {
                     }
                 }
                 .multilineTextAlignment(.leading)
-                Spacer(minLength: Space.x2)
-                HStack(spacing: Space.x1) {
-                    if song.comment != nil {
-                        Image(systemName: "text.bubble.fill")
-                            .font(.caption)
-                            .foregroundStyle(Color.textMuted)
-                            .accessibilityLabel("Has your note")
-                    }
-                    if let rating = song.rating {
-                        Text("★ \(rating)")
-                            .font(.mono(.footnote, weight: .bold))
-                            .foregroundStyle(Color.brand)
-                            .accessibilityLabel("Rated \(rating) out of 10")
-                    } else {
-                        Text("Rate")
-                            .font(.jakarta(size: 13, relativeTo: .footnote))
-                            .foregroundStyle(Color.textMuted)
-                    }
+                Spacer(minLength: 0)
+                if song.comment != nil {
+                    Image(systemName: "text.bubble.fill")
+                        .font(.caption)
+                        .foregroundStyle(Color.textMuted)
+                        .accessibilityLabel("Has your note")
                 }
             }
             .padding(.vertical, Space.x2)
-            .frame(minHeight: TouchTarget.minimum)
+            .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
             .contentShape(Rectangle())
+    }
+
+    /// Your rating, or "Rate": its own button, so the row can open the
+    /// song's history and rating stays one tap away.
+    private var ratingLabel: some View {
+        Group {
+            if let rating = song.rating {
+                Text("★ \(rating)")
+                    .font(.mono(.footnote, weight: .bold))
+                    .foregroundStyle(Color.brand)
+            } else {
+                Text("Rate")
+                    .font(.jakarta(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color.textMuted)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Rate this song. Touch and hold for more.")
+        .padding(.horizontal, Space.x2)
+        .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
+        .contentShape(Rectangle())
     }
 
     /// A segue to the next song: the mark the band source recorded ('>' and

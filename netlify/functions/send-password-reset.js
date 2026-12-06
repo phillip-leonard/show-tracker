@@ -5,7 +5,10 @@
  *
  * No sign-in (the caller has forgotten their password). What happens next
  * depends on the account, and none of it shows in the response:
- *   - no account (or a disabled one): nothing is sent
+ *   - no account: an email saying no account uses this address, and how
+ *     to sign in instead (5.60.51; before that nothing was sent, so a
+ *     mistyped or hidden address looked like a lost email)
+ *   - a disabled account: nothing is sent
  *   - an account without a password (Google / Apple only): an email saying
  *     how they sign in instead
  *   - a password account: a one-hour, one-use link,
@@ -38,7 +41,7 @@ const {
   TOKEN_TTL_MS,
   generateToken, hashToken, normalizeResetEmail,
   hasPasswordProvider, signInProviderNames,
-  passwordResetEmail, noPasswordEmail,
+  passwordResetEmail, noPasswordEmail, noAccountEmail, LOG_COLLECTION,
 } = require('./lib/passwordReset');
 
 const PER_IP_PER_HOUR = 10;
@@ -56,7 +59,8 @@ async function lookUp(auth, email) {
     if (e && (e.code === 'auth/user-not-found' || e.errorInfo?.code === 'auth/user-not-found')) return { kind: 'none' };
     throw e;
   }
-  if (!user || user.disabled) return { kind: 'none' };
+  if (!user) return { kind: 'none' };
+  if (user.disabled) return { kind: 'disabled' };
   if (hasPasswordProvider(user)) return { kind: 'password', uid: user.uid };
   return { kind: 'provider', providers: signInProviderNames(user) };
 }
@@ -75,6 +79,22 @@ async function sendResetLink(db, { uid, email, now }) {
   const r = await sendOne(buildTransactionalEmail({ to: email, subject, html }));
   if (!r.ok) console.error(`[send-password-reset] Resend ${r.status} for a reset link`);
   return r.ok ? 'link sent' : 'send failed';
+}
+
+async function sendNoAccountNote(email) {
+  const { subject, html } = noAccountEmail();
+  const r = await sendOne(buildTransactionalEmail({ to: email, subject, html }));
+  if (!r.ok) console.error(`[send-password-reset] Resend ${r.status} for a no-account note`);
+  return r.ok ? 'no account note sent' : 'send failed';
+}
+
+/** One document per request: the outcome and when, never the address. */
+async function recordOutcome(db, outcome, now) {
+  try {
+    await db.collection(LOG_COLLECTION).add({ outcome, at: new Date(now) });
+  } catch (e) {
+    console.error('[send-password-reset] could not record the outcome:', e.message);
+  }
 }
 
 async function sendProviderNote(email, providers) {
@@ -124,16 +144,20 @@ exports.handler = async function (event) {
     return reply(500, { error: 'Couldn’t send a reset link right now. Try again later.' });
   }
 
+  let outcome;
   try {
     const target = await lookUp(getAdminAuth(), email);
-    let outcome = 'no account';
     if (target.kind === 'password') outcome = await sendResetLink(db, { uid: target.uid, email, now });
     else if (target.kind === 'provider') outcome = await sendProviderNote(email, target.providers);
-    // The outcome only, never the address.
-    console.log(`[send-password-reset] ${outcome}`);
+    else if (target.kind === 'disabled') outcome = 'disabled account';
+    else outcome = await sendNoAccountNote(email);
   } catch (e) {
+    outcome = 'lookup failed';
     console.error('[send-password-reset] failed:', e.message);
   }
+  // The outcome only, never the address.
+  console.log(`[send-password-reset] ${outcome}`);
+  await recordOutcome(db, outcome, now);
   return done();
 };
 
