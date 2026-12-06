@@ -1,3 +1,4 @@
+import FirebaseCrashlytics
 import FirebaseStorage
 import Foundation
 import UIKit
@@ -65,6 +66,8 @@ public enum ProfilePhoto {
             let url = try await ref.downloadURL()
             return versioned(url, at: Date())
         } catch {
+            // Recorded, so a failure on a phone says why (4.0.84).
+            Crashlytics.crashlytics().record(error: error, userInfo: ["stage": "Profile photo upload"])
             throw .failed("Your photo couldn’t be uploaded. Check your connection and try again.")
         }
     }

@@ -64,6 +64,9 @@ public enum AppRoute: Hashable, Sendable {
     case yourNotes
     /// The bands you follow for alerts (Me).
     case followedBands
+    /// Me → Profile → Photo (4.0.84): a route like every other screen on
+    /// the tab's stack, so closing the photo picker can't drop it.
+    case profilePhoto
     /// Your shows with one friend (Year in Review's show buddy).
     case showsTogether(friendUid: String, name: String)
     case venue(key: String)
@@ -256,7 +259,7 @@ public extension AppRoute {
         case .setlistPhotos: path = "/setlist-photos"
         case .advancedSearch, .advancedSearchWith: path = "/advanced-search"
         case .artistGroups: path = "/shows"; params.set("view", "artist")
-        case .yourNotes, .followedBands: path = "/profile"
+        case .yourNotes, .followedBands, .profilePhoto: path = "/profile"
         case .showsTogether: path = "/friends"
         case .venue(let key): path = "/venues"; params.set("venue", key)
         case .yearInReview(let user, let year):

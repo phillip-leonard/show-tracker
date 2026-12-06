@@ -195,6 +195,7 @@ struct RouteScreen: View {
         case .artistGroups: ArtistGroupsScreen()
         case .yourNotes: YourNotesScreen()
         case .followedBands: FollowedBandsView()
+        case .profilePhoto: PhotoURLEditor()
         case .showsTogether(let friendUid, let name):
             ShowsTogetherList(friendUid: friendUid, name: name)
                 .navigationTitle("Shows together")
