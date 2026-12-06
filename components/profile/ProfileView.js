@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { User, Mail, Calendar, Music, MapPin, Star, Trophy, Edit2, Save, X, Camera, Trash2, MailX, LogOut, MessageSquare, Eye, ChevronDown, Info, Bell, BellRing, Sparkles, Globe, Lock, ExternalLink, Copy, Check } from 'lucide-react';
 import { Button, Card, Badge, Input, Modal } from '@/components/ui';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
@@ -24,6 +24,7 @@ import { compareShowDates, showYear, formatDate as formatShowDay } from '@/lib/s
 import { countVenues } from '@/lib/venueCount';
 import { computeUserStats, formatAverageRating } from '@/lib/stats';
 import { shouldShowUserCount } from '@/lib/userCount';
+import { uploadProfilePhoto } from '@/lib/profilePhoto';
 
 export default function ProfileView({ user, shows, userRank, headlineStats = null, totalUsers = null, onProfileUpdate, onViewShow, friends = [], favoriteArtists = [], onToggleFavoriteArtist }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -31,6 +32,8 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
   const [photoURL, setPhotoURL] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const photoInputRef = useRef(null);
   const [memberSince, setMemberSince] = useState(null);
 
   // Email opt-out state
@@ -191,6 +194,24 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
       setError('Failed to update profile. Please try again.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  // The picture is uploaded as soon as it's chosen and shown in the avatar;
+  // Save writes it to the profile like a pasted link (lib/profilePhoto.js).
+  const handlePhotoChosen = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file || !user?.uid) return;
+    setPhotoUploading(true);
+    setError('');
+    try {
+      setPhotoURL(await uploadProfilePhoto(file, user.uid));
+    } catch (err) {
+      console.error('Profile photo upload failed:', err);
+      setError(err?.message || 'That picture couldn’t be uploaded. Please try again.');
+    } finally {
+      setPhotoUploading(false);
     }
   };
 
@@ -428,10 +449,26 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
               <User className="w-12 h-12 text-primary" />
             </div>
             {isEditing && (
-              <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center">
-                <Camera className="w-6 h-6 text-primary" />
-              </div>
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={photoUploading || saving}
+                className="absolute inset-0 bg-black/50 rounded-2xl flex flex-col items-center justify-center gap-1 text-primary text-xs font-medium disabled:opacity-70"
+                aria-label="Upload a profile photo"
+              >
+                {photoUploading
+                  ? <span className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                  : <Camera className="w-6 h-6" aria-hidden="true" />}
+                <span>{photoUploading ? 'Uploading' : 'Upload'}</span>
+              </button>
             )}
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handlePhotoChosen}
+            />
           </div>
 
           <div className="flex-1">
@@ -443,11 +480,27 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
                   onChange={(e) => { setDisplayName(e.target.value); if (error) setError(''); }}
                   placeholder="Display name"
                 />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    icon={Camera}
+                    onClick={() => photoInputRef.current?.click()}
+                    disabled={photoUploading || saving}
+                    loading={photoUploading}
+                  >
+                    {photoUploading ? 'Uploading…' : 'Upload a photo'}
+                  </Button>
+                  {photoURL && (
+                    <Button variant="ghost" icon={Trash2} onClick={() => setPhotoURL('')} disabled={photoUploading || saving}>
+                      Remove photo
+                    </Button>
+                  )}
+                </div>
                 <Input
                   type="url"
                   value={photoURL}
                   onChange={(e) => setPhotoURL(e.target.value)}
-                  placeholder="Photo URL (optional)"
+                  placeholder="Or paste a photo link (optional)"
                 />
                 {error && <p className="text-danger text-sm">{error}</p>}
                 <div className="flex gap-2">
@@ -455,7 +508,7 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
                     variant="primary"
                     icon={Save}
                     onClick={handleSave}
-                    disabled={saving}
+                    disabled={saving || photoUploading}
                     loading={saving}
                   >
                     {saving ? 'Saving...' : 'Save'}

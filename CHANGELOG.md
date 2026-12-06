@@ -4,6 +4,32 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.59] — 2026-12-06
+
+Ships in **iOS 3.13.75** (Capacitor) and **native 4.0.82**. Renumbered from 5.60.55 / 3.13.71 / 4.0.77, which were below main by the time it merged.
+
+**Upload a profile picture.** The profile photo used to be only a pasted web
+address. You can now pick a picture from your device on the website (Profile →
+Edit → Upload a photo, also in the Capacitor app) and in the native app (Me →
+Profile → Photo → Choose a photo). A link still works, and so does removing it.
+
+- The device crops the picture to a centred square, resizes it to 512 pixels
+  at most, and uploads a JPEG to `profilePhotos/{uid}/avatar.jpg`
+  (`lib/profilePhotoPath.js`, CommonJS, the one definition; `lib/profilePhoto.js`
+  on the web, `ProfilePhoto` in the native Core). Each upload replaces the
+  last. `photoURL` is the download URL with a version, so a cached copy of the
+  old picture isn't shown.
+- `storage.rules`: only the account itself (not a guest) writes its own
+  `avatar.jpg`, an image under 5 MB.
+- Deleting the account deletes the photo (`userDataPurge.js` adds the path;
+  a missing file is skipped).
+- Tests: `tests/security/profilePhoto.test.js` (path, rules, deletion, in
+  `test:unit`), storage cases in `tests/rules/anonymous.rules.test.js`, and
+  `ProfilePhotoTests` (native: path, crop, version, a 1200×800 picture becomes
+  a 512 square JPEG).
+
+---
+
 ## [5.60.57] — 2026-12-06
 
 Ships in **iOS 3.13.73** (Capacitor) and **native 4.0.80**. Renumbered from 5.60.53 / 3.13.69 / 4.0.75, which were below main by the time it merged.
