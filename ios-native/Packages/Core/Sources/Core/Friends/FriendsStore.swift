@@ -344,7 +344,7 @@ public final class FriendsStore {
     public func block(uid: String, name: String) async -> String {
         await act(uid, fallback: "Couldn't block \(name). Try again.") { (api: APIClient) throws(APIError) -> String in
             _ = try await api.post(FriendsRequest.function, FriendsRequest.block(targetUid: uid), as: JSONValue.self)
-            return "\(name) is blocked. You can undo this in Me → Blocked accounts."
+            return "\(name) is blocked. You can undo this in Me → Settings → Blocked accounts."
         }
     }
 

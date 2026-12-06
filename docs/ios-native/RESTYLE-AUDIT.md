@@ -357,3 +357,16 @@ Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF1
 - **Year in Review**: section headers, mono ranks and counts, tiles that hide at 0, and each bust-out's "gap N" as an orange tag.
 - **Community**: section headers, mono counts, and the totals as tiles. The user total stays behind `UserCount.shouldShow` (1,000), as before.
 - **Search tab**: the field searches your own shows and groups what it finds: All | Bands | Songs | Venues | My shows (`.searchScopes`, `QuickSearch`). "All" lists three of each with "See all". Every row has a type icon and a mono count or date. Saved and recent searches use the same section headers. Everything still reads the shows on the device, so it works offline and for guests.
+
+## 21. Part 8 as built (native 4.0.70)
+
+Me, segmented (SF28, SF29). Every setting keeps its write path and its footer copy; only where it sits changed.
+
+- **Header**: avatar (the profile photo, else the initial), name, then `@handle · Signed in with Apple/Google/email`. The address is no longer in the header; it is still under Settings → Signed in with for an email account. **Share my page** appears only with a handle and a public profile.
+- **Library | Profile | Settings**, a segmented control. The choice is `AppRouter.meSegment`: it lasts for the app's run and resets on sign-out. A link into Me picks the segment its screen now lives under (`MeSegment.home(for:)`, tested): tours, runs, festivals, the wishlist, the bucket list and setlist photos go to Library; how to use, feedback and the roadmap go to Settings; `/profile` goes to Profile.
+- **Library**: Tours, Runs, Festivals, Wishlist, Bucket list, Setlist photos, Your notes and Bands you follow. Each has a one-line description and a mono count. A count shows only where the app already has it (tours, runs and notes from your shows, festivals once loaded, followed bands from the profile) and is hidden at 0. The wishlist, bucket list and photos load on their own screens, so their rows carry no count rather than a made-up one.
+- **Profile**: name, handle, photo, public profile (link, share, preview), show my activity to friends, community leaderboard, unchanged (`ProfileSection`).
+- **Settings**: push notifications, band alert settings, the two email switches; signed in with, blocked accounts, request a copy of your data; help (how to use, what's new, roadmap, send feedback, release notes, guidelines, terms, privacy, contact support); sign out and delete my account; the version (mono), with the hidden five-tap rows.
+- **Guests**: Library without Festivals and Setlist photos; Profile is "Create your account"; Settings keeps push, band alerts, help, data request, the guest sign-out warning and delete (no email switches, no blocked accounts).
+- Copy that named old paths now names the new ones: "Me → Settings → Blocked accounts" (block confirmation, `BlockCopy`, the person sheet), "Me → Profile → Public profile" (show detail).
+- Fixed: the wide-iPad sidebar's Setlist Photos item showed the "coming to the app" placeholder; `LibraryTabRoot` now opens `SetlistPhotosScreen`.

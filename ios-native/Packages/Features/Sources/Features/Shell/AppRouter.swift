@@ -13,6 +13,9 @@ public final class AppRouter {
     public var paths: [AppTab: [AppRoute]] = [:]
     /// A page shown in SFSafariViewController.
     public var web: WebPage?
+    /// Me's segment (restyle Part 8): kept for the app's run, and set by a
+    /// link into Me to the segment its screen lives under.
+    public var meSegment: MeSegment = .library
 
     public struct WebPage: Identifiable, Equatable {
         public let url: URL
@@ -36,6 +39,7 @@ public final class AppRouter {
         switch action {
         case .open(let tab, let route):
             self.tab = tab
+            if tab == .me { meSegment = MeSegment.home(for: route) }
             // A link starts a fresh trail on its tab, so back goes to the
             // tab's root, not to wherever it was (DeepLinkListener.jsx).
             paths[tab] = route.map { [$0] } ?? []
@@ -65,5 +69,6 @@ public final class AppRouter {
         tab = .shows
         paths = [:]
         web = nil
+        meSegment = .library
     }
 }

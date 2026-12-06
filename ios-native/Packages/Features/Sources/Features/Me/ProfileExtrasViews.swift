@@ -6,19 +6,8 @@ import SwiftUI
 // Comments" on the web), the public profile preview, and the guest rescue
 // banner. Achievements were removed on 2026-11-30 (DECISIONS.md).
 
-/// Me → Your notes: every note on a show or a song, newest first, each
-/// opening its show.
-struct YourNotesLink: View {
-    @Environment(ShowsStore.self) private var store
-
-    var body: some View {
-        let count = MyNotes.list(store.shows).count
-        NavigationLink { YourNotesScreen().brandScreen() } label: {
-            LabeledContent("Your notes", value: count == 0 ? "" : "\(count)")
-        }
-    }
-}
-
+/// Me → Library → Your notes: every note on a show or a song, newest
+/// first, each opening its show.
 struct YourNotesScreen: View {
     @Environment(ShowsStore.self) private var store
 

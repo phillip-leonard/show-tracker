@@ -2,7 +2,7 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// Me → Blocked accounts (the web's `BlockedAccountsSection`): the undo for
+/// Me → Settings → Blocked accounts (the web's `BlockedAccountsSection`): the undo for
 /// a block, and the only place that lists who you've blocked. Names come
 /// from each profile, read when this opens; a name that can't be read
 /// never stops an unblock.

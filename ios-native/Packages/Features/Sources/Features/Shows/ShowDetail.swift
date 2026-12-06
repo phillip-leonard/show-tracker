@@ -176,7 +176,7 @@ struct ShowDetailView: View {
         .alert("Make your profile public to share", isPresented: $shareNeedsPublicProfile) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("A show has a page anyone can open only while your profile is public. Turn it on in Me → Public profile (it needs a handle).")
+            Text("A show has a page anyone can open only while your profile is public. Turn it on in Me → Profile → Public profile (it needs a handle).")
         }
         .sheet(item: $review) { item in
             ProposalReviewSheet(review: item, show: show, sourceName: sourceName) { message in

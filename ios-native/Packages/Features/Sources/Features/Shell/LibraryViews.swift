@@ -3,24 +3,10 @@ import DesignSystem
 import SwiftUI
 
 // The secondary screens (Stage 4, F-1; DECISIONS.md "Parity before
-// launch"): no drawer. Library is a section at the top of Me, Community is
+// launch"): no drawer. Library is a segment of Me (Part 8), Community is
 // on Stats, and a wide iPad window lists them all in its sidebar
 // (AppShell). Every item opens its web page until its native screen ships
 // (`LibraryDestination.native`; Stage 4 call B: Setlist Photos until Stage 6).
-
-/// Library, at the top of Me. Guests don't get Festivals or Setlist Photos.
-struct LibrarySection: View {
-    @Environment(SessionStore.self) private var session
-
-    var body: some View {
-        Section("Library") {
-            ForEach(LibraryDestination.meItems(isGuest: session.user?.isAnonymous == true)) { item in
-                LibraryRow(item: item)
-            }
-        }
-        .brandRow()
-    }
-}
 
 /// Community, on Stats.
 struct CommunitySection: View {
@@ -32,45 +18,68 @@ struct CommunitySection: View {
     }
 }
 
-/// One row: the item's screen, or its web page until that's built.
+/// One row: the item's screen, or its web page until that's built, with
+/// its count in mono when there is one (Me → Library, restyle Part 8).
 struct LibraryRow: View {
     @Environment(AppRouter.self) private var router
     let item: LibraryDestination
+    var count: Int?
 
     var body: some View {
         if let route = item.route {
-            NavigationLink(value: route) { label(native: true) }
+            NavigationLink(value: route) {
+                MeLibraryLabel(title: item.title, detail: item.detail, systemImage: item.systemImage, count: count)
+            }
         } else {
-            Button { router.show(item.webURL) } label: { label(native: false) }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens on mysetlists.net")
+            Button { router.show(item.webURL) } label: {
+                MeLibraryLabel(title: item.title, detail: item.detail, systemImage: item.systemImage, count: count, leavesApp: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens on mysetlists.net")
         }
     }
+}
 
-    private func label(native: Bool) -> some View {
-            HStack(spacing: Space.x3) {
-                Image(systemName: item.systemImage)
-                    .foregroundStyle(Color.brand)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title)
-                        .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                        .foregroundStyle(Color.textPrimary)
-                    Text(item.detail)
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.textSecondary)
-                }
-                Spacer(minLength: Space.x2)
-                // Until its native screen ships, the row says it leaves the app.
-                if !native {
-                    Image(systemName: "arrow.up.forward.square")
-                        .font(.footnote)
-                        .foregroundStyle(Color.textSecondary)
-                        .accessibilityHidden(true)
-                }
+/// A Library row's label: icon, title, a one-line description, and a mono
+/// count, hidden when there's nothing to count (never 0).
+struct MeLibraryLabel: View {
+    let title: String
+    let detail: String
+    let systemImage: String
+    var count: Int?
+    var leavesApp = false
+
+    var body: some View {
+        HStack(spacing: Space.x3) {
+            Image(systemName: systemImage)
+                .foregroundStyle(Color.brand)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(Color.textPrimary)
+                Text(detail)
+                    .font(.jakarta(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color.textSecondary)
+                    .lineLimit(1)
             }
-            .padding(.vertical, Space.x1)
-            .contentShape(Rectangle())
+            Spacer(minLength: Space.x2)
+            if let count, count > 0 {
+                Text(count.formatted())
+                    .font(.mono(.subheadline, weight: .semibold))
+                    .foregroundStyle(Color.textSecondary)
+            }
+            // Until its native screen ships, the row says it leaves the app.
+            if leavesApp {
+                Image(systemName: "arrow.up.forward.square")
+                    .font(.footnote)
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, Space.x1)
+        .contentShape(Rectangle())
     }
 }
 
@@ -88,6 +97,7 @@ struct LibraryTabRoot: View {
         case .bucketList?: BucketListScreen()
         case .community?: CommunityScreen()
         case .festivals?: FestivalsScreen()
+        case .setlistPhotos?: SetlistPhotosScreen()
         default: placeholder
         }
     }
