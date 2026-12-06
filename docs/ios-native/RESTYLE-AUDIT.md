@@ -339,6 +339,15 @@ Show detail (SF06) and the recordings fixes from §7:
 - **Then**: friends at the show and Tag friends, **Your notes** (its own card now), photos, comments, and a new **Other shows at <venue>** section (your three newest there, then "All N shows at this venue" to the venue page; hidden when it's your only one). Delete stays in the ⋯ menu.
 - **Not built: the playlist.** The web's playlist button is its Spotify playlist creator (`PlaylistCreatorModal`, `/spotify-callback`). The native app has no Spotify sign-in, so there's nothing to enable; it needs its own decision (out of scope here).
 
+## 17. Part 5 as built (native 4.0.66)
+
+Friends, the person page and the inbox (SF08–SF10). Restyle only: every answer, request, block and report keeps its write path.
+
+- **Friends tab**: Shows to confirm, Requests, Activity, Friends, Sent requests, Invites and Invite, with `SectionHeader`s and mono counts. A friend's "N shows together" is mono and hidden at 0.
+- **Person page**: the header (avatar, name, mono handle, a Friend tag), then tiles for Together, shows, songs and venues. The counts come from `publicUserStats/{uid}`, as the web's `UserProfileSheet` reads them; the rank is never read, since "N of M" would show a user count. A tile with no data is hidden. Then **Together**: the shows you were both at as `ShowCard`s, with both ratings on the caption line ("You 8/10 · Sam 9/10"). `showsTogether` already sent the friend's rating (`friendShow.rating`); the app now decodes it. Year in Review's show buddy list uses the same cards.
+- **Not built: Their shows and Songs.** No server function returns a friend's shows or songs. `friends.js` has only `showsTogether` and the counts, and `public-profile` renders HTML for public profiles only. Since 5.60.11 the app never reads a friend's shows itself, so these two tabs need a new `friends.js` action (mutual friends only, blocks either way left out, the same fields as `friendShowView`). Flagged rather than built. The person page keeps "View public profile" for anyone with a public page.
+- **Inbox**: All | Band alerts | Friends. Friends means replies, likes, mentions and meetup joins (`NotificationKind.isFromPeople`). Each segment shows its unread count, and read rows dim their icon. Alert settings is in the toolbar, as on Me (guests too).
+
 ## 18. Part 6 as built (native 4.0.67)
 
 Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF15).

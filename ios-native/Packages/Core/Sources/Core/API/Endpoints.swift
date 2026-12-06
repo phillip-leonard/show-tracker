@@ -197,9 +197,15 @@ public struct ShowsTogetherResponse: Decodable, Sendable {
         public var venue: String
         public var city: String?
         public var date: String
+        /// Your rating of the night, from your own show.
+        public var rating: Int?
+        /// The friend's rating of the same night (`friendShow.rating`,
+        /// friends.js `friendShowView`).
+        public var friendRating: Int?
         public var isoDate: String { ShowDate.isoDay(date) }
 
-        enum CodingKeys: String, CodingKey { case id, artist, venue, city, date }
+        enum CodingKeys: String, CodingKey { case id, artist, venue, city, date, rating, friendShow }
+        enum FriendKeys: String, CodingKey { case rating }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.decode(String.self, forKey: .id)
@@ -207,6 +213,16 @@ public struct ShowsTogetherResponse: Decodable, Sendable {
             venue = try c.decodeIfPresent(String.self, forKey: .venue) ?? ""
             city = try c.decodeIfPresent(String.self, forKey: .city)
             date = try c.decodeIfPresent(String.self, forKey: .date) ?? ""
+            rating = Self.rating(try? c.decodeIfPresent(Double.self, forKey: .rating))
+            let friend = try? c.nestedContainer(keyedBy: FriendKeys.self, forKey: .friendShow)
+            friendRating = Self.rating(try? friend?.decodeIfPresent(Double.self, forKey: .rating))
+        }
+
+        /// A stored rating is a whole number from 1 to 10; anything else is
+        /// no rating.
+        static func rating(_ value: Double?) -> Int? {
+            guard let value, value.isFinite, value >= 1, value <= 10 else { return nil }
+            return Int(value.rounded())
         }
     }
 }

@@ -117,6 +117,34 @@ struct ShowSocialLogicTests {
         {"shows":[{"id":"s1","artist":"Phish","venue":"MSG","date":"2025-12-31","rating":9,"createdAt":{"_seconds":1},"friendShow":{"id":"f1"}}]}
         """#)
         #expect(together.shows.map(\.id) == ["s1"])
+        #expect(together.shows[0].rating == 9 && together.shows[0].friendRating == nil)
+    }
+
+    /// Shows together carry both ratings (Part 5): yours from your show,
+    /// theirs from `friendShow`. Anything that isn't 1–10 is no rating.
+    @Test func togetherShowsCarryBothRatings() throws {
+        let r = try decode(ShowsTogetherResponse.self, #"""
+        {"shows":[
+          {"id":"a","artist":"Goose","venue":"The Anthem","date":"2026-11-22","rating":8,"friendShow":{"id":"f","rating":9.0}},
+          {"id":"b","artist":"Goose","venue":"MSG","date":"2026-12-31","rating":null,"friendShow":{"id":"g","rating":"7"}},
+          {"id":"c","artist":"Goose","venue":"MSG","date":"2027-01-01","rating":0,"friendShow":{"id":"h","rating":11}}
+        ]}
+        """#)
+        #expect(r.shows.map(\.rating) == [8, nil, nil])
+        #expect(r.shows.map(\.friendRating) == [9, nil, nil])
+    }
+
+    /// `publicUserStats` as the person page reads it: counts only, never
+    /// the rank (it would show a user count).
+    @Test func publicStatsReadCountsOnly() {
+        let s = PublicUserStats(fields: ["showCount": 42, "songCount": 610, "venueCount": 17.0, "ratedSongCount": -1,
+                                         "rank": 3, "rankedOf": 950, "statsVersion": true])
+        #expect(s.showCount == 42 && s.songCount == 610 && s.venueCount == 17)
+        #expect(s.ratedSongCount == 0, "a bad count reads as none")
+        #expect(s.rank == nil && s.rankedOf == nil)
+        #expect(s.statsVersion == nil, "a Bool is not a number")
+        let empty = PublicUserStats(fields: [:])
+        #expect(empty.showCount == 0 && empty.venueCount == 0)
     }
 
     @Test func showSocialBodies() throws {
