@@ -1,5 +1,8 @@
 # Dependencies
 node_modules/
+# A worktree's symlink to a shared node_modules is a file, which the line
+# above doesn't match (5.60.56).
+/node_modules
 
 # Production build
 build/
