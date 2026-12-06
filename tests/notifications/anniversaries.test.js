@@ -18,8 +18,10 @@ const { __setTestFirebase } = require('../../netlify/functions/lib/firebaseAdmin
 const { __setTestTransport, sendNotificationEmail } = require('../../netlify/functions/lib/outgoingEmail');
 const { loadPushTokens } = require('../../netlify/functions/lib/pushDelivery');
 const {
-  findAnniversaries, deliverAnniversaries, anniversaryPush, anniversaryEmail,
+  findAnniversaries, deliverAnniversaries, anniversaryPush, anniversaryEmail, anniversaryDetails, longShowDate,
 } = require('../../netlify/functions/lib/anniversaryAlerts');
+const { anniversaryIdsForShow } = require('../../lib/anniversaryRead');
+const READ_FIXTURE = require('../../fixtures/notifications/anniversary-read.json');
 
 const ALICE = { uid: 'aliceUid000001', email: 'alice@example.com' };
 const IPHONE = 'fcm-token-alice-iphone';
@@ -141,6 +143,73 @@ test('reminders off: nothing at all', async () => {
   await job();
   assert.strictEqual(reminders(db).length, 0);
   assert.strictEqual(sent.length + push.calls.length, 0);
+});
+
+// ── The richer email (5.60.53) ───────────────────────────────────────
+
+const RICH = {
+  artist: 'Goose', venue: 'Red Rocks <Amphitheatre>', city: 'Morrison', date: '2021-10-29',
+  rating: 9, comment: 'Arcadia > Hot Tea was the moment.',
+  setlist: [
+    { name: 'Arcadia', set: 'Set I', rating: 10, tape: true },
+    { name: 'Hot Tea', set: 'Set I', rating: 8 },
+    { name: 'Tumble', set: 'Set II', rating: 10 },
+    { name: 'Madhuvan', set: 'Encore' },
+    { name: 'Rockdale', set: 'Set II', rating: 6 },
+  ],
+};
+
+test('the email carries your rating, note, top-rated songs and the setlist by set', () => {
+  const html = anniversaryEmail({ yearsAgo: 5, showId: 's1', show: RICH }).html;
+  assert.match(html, /You rated it <strong[^>]*>★ 9\/10/);
+  assert.match(html, /Your note/);
+  assert.match(html, /Arcadia &gt; Hot Tea was the moment\./);
+  assert.match(html, /Your favorites that night/);
+  assert.match(html, /SET I<\/strong><br>Arcadia <span[^>]*>&gt;<\/span> Hot Tea/);
+  assert.match(html, /SET II<\/strong><br>Tumble, Rockdale/);
+  assert.match(html, /ENCORE<\/strong><br>Madhuvan/);
+  assert.match(html, /Setlist · 5 songs/);
+  assert.match(html, /Friday, October 29, 2021/);
+  assert.match(html, /Red Rocks &lt;Amphitheatre&gt;/, 'escaped');
+  assert.ok(!/<Amphitheatre>/.test(html));
+});
+
+test('favorites: best rating first, ties in playing order, at most three', () => {
+  const d = anniversaryDetails(RICH);
+  assert.deepStrictEqual(d.favorites, [
+    { name: 'Arcadia', rating: 10 }, { name: 'Tumble', rating: 10 }, { name: 'Hot Tea', rating: 8 },
+  ]);
+});
+
+test('a bare show: no rating, note, favorites or setlist sections', () => {
+  const [m] = findAnniversaries(SHOWS, TODAY);
+  const html = anniversaryEmail(m).html;
+  for (const part of ['You rated it', 'Your note', 'Your favorites', 'Setlist ·']) assert.ok(!html.includes(part), part);
+  assert.match(html, /Relive this show/);
+});
+
+test('a long setlist stops at 60 songs with "and N more"; a long note is cut', () => {
+  const setlist = Array.from({ length: 75 }, (_, i) => ({ name: `Song ${i + 1}`, set: 'Set I' }));
+  const d = anniversaryDetails({ setlist, comment: 'x'.repeat(400) });
+  assert.strictEqual(d.sets[0].songs.length, 60);
+  assert.strictEqual(d.moreSongs, 15);
+  assert.strictEqual(d.note.length, 300);
+  assert.ok(d.note.endsWith('…'));
+  assert.match(anniversaryEmail({ yearsAgo: 1, showId: 'x', show: { artist: 'A', venue: 'V', date: '2025-10-29', setlist } }).html, /and 15 more/);
+});
+
+test('the subject says "1 year", not "1 years"', () => {
+  assert.strictEqual(anniversaryEmail({ yearsAgo: 1, showId: 'x', show: { artist: 'A', venue: 'V', date: '2025-10-29' } }).subject,
+    '1 year ago: You saw A at V');
+  assert.strictEqual(longShowDate('29-10-2025'), 'Wednesday, October 29, 2025');
+});
+
+// ── Opening a show clears its reminder (5.60.53) ────────────────────
+
+test('opening a show marks that show’s anniversary reminders read (shared fixture)', () => {
+  for (const c of READ_FIXTURE.cases) {
+    assert.deepStrictEqual(anniversaryIdsForShow(c.unread, c.uid, c.showId), c.expected, JSON.stringify(c));
+  }
 });
 
 run('anniversary reminders');

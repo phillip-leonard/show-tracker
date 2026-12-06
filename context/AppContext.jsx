@@ -15,6 +15,7 @@ import { parseDate } from '@/lib/utils';
 import { isAdminUser } from '@/lib/adminAccess';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { setSignedInHint, clearSignedInHint } from '@/lib/signedInHint';
+import { anniversaryIdsForShow } from '@/lib/anniversaryRead';
 import { apiUrl, apiErrorMessage, authedFetch } from '@/lib/api';
 import { loadAlertSettings } from '@/lib/alertSettings';
 import { showHref, upcomingShowHref } from '@/lib/showRouting';
@@ -2749,6 +2750,17 @@ export function AppProvider({ children }) {
     await batch.commit().catch(() => {});
   }, [user, unreadNotifications]);
 
+  // Opening a show clears its anniversary reminders (5.60.53), however it
+  // was opened: the email's button, a push, the inbox or the list.
+  const markShowAnniversariesRead = useCallback(async (showId) => {
+    if (!user || !showId) return;
+    const ids = anniversaryIdsForShow(unreadNotifications.map(n => n.id), user.uid, showId);
+    if (!ids.length) return;
+    const batch = writeBatch(db);
+    ids.forEach(id => batch.update(doc(db, 'notifications', id), { read: true }));
+    await batch.commit().catch(() => {});
+  }, [user, unreadNotifications]);
+
   // === INVITE MANAGEMENT FUNCTIONS ===
 
   const loadInviteStats = async (uid) => {
@@ -3399,6 +3411,7 @@ export function AppProvider({ children }) {
     unreadNotifications,
     pendingNotificationCount,
     markNotificationsRead,
+    markShowAnniversariesRead,
 
     // Welcome state
     welcomeState,

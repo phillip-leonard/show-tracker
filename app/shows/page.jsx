@@ -77,6 +77,7 @@ export default function ShowsPage() {
     upcomingShows, upcomingLoaded, addUpcomingShow, updateUpcomingShow, deleteUpcomingShow,
     tagFriendsAtUpcomingShow, untagFriendFromUpcomingShow, loadUpcomingTagStatuses,
     findSetlistForUpcomingShow, convertUpcomingShow,
+    markShowAnniversariesRead,
   } = useApp();
 
   // Closing a show returns to wherever it was opened from — Search after
@@ -274,6 +275,12 @@ export default function ShowsPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Opening a show clears its anniversary reminder from the inbox badge
+  // (5.60.53); the email's and the push's links land here.
+  useEffect(() => {
+    if (detailShow?.id) markShowAnniversariesRead?.(detailShow.id);
+  }, [detailShow?.id, markShowAnniversariesRead]);
 
   if (isLoading) {
     return <ShowsListSkeleton />;

@@ -90,4 +90,22 @@ public enum NotificationLists {
     public static func fromFriends(_ list: [AppNotification]) -> [AppNotification] {
         list.filter { $0.kind.isFromPeople }
     }
+
+    /// The unread ids that opening `showId` marks read (5.60.53): that
+    /// show's anniversary reminders, whose id is fixed,
+    /// `anniversary_{uid}_{showId}_{year}`. The web's lib/anniversaryRead.js;
+    /// fixtures/notifications/anniversary-read.json pins both.
+    public static func anniversaryIds(forShow showId: String, uid: String, in unreadIds: some Sequence<String>) -> [String] {
+        guard !showId.isEmpty, !uid.isEmpty else { return [] }
+        let prefix = "anniversary_\(uid)_\(showId)_"
+        return unreadIds.filter { id in
+            guard id.hasPrefix(prefix) else { return false }
+            let year = id.dropFirst(prefix.count)
+            return year.count == 4 && year.allSatisfy(\.isASCIIDigit)
+        }.sorted()
+    }
+}
+
+private extension Character {
+    var isASCIIDigit: Bool { ("0"..."9").contains(self) }
 }

@@ -88,6 +88,14 @@ public final class NotificationsStore {
         }
     }
 
+    /// Opening a show clears its anniversary reminders (5.60.53), however
+    /// it was opened: the email's button, a push (including one that
+    /// launched the app, before anyone was signed in), the inbox or a list.
+    public func markAnniversariesRead(showId: String) {
+        guard let uid else { return }
+        for id in NotificationLists.anniversaryIds(forShow: showId, uid: uid, in: unreadIds) { markRead(id) }
+    }
+
     /// "Mark all as read": every unread one, in batches of 400.
     public func markAllRead() {
         let ids = Array(unreadIds.union(notifications.filter { !$0.read }.map(\.id)))
