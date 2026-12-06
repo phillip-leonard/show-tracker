@@ -35,6 +35,29 @@ this only reads.
 
 ---
 
+## [5.60.57] — 2026-12-06
+
+Ships in **iOS 3.13.73** (Capacitor) and **native 4.0.80**. Renumbered from 5.60.53 / 3.13.69 / 4.0.75, which were below main by the time it merged.
+
+**A richer anniversary email.** Besides the band, venue and date (now
+"Friday, October 29, 2021"), the email shows what you logged that night,
+each part only when there's something for it: your rating ("You rated it
+★ 9/10"), your note (up to 300 characters), your three best-rated songs,
+and the setlist by set with segues (`lib/setGroups.js`, at most 60 songs,
+then "and N more"). The subject says "1 year ago", not "1 years ago".
+
+**Opening a show clears its anniversary reminder.** Before, only tapping
+the push marked the reminder read, and not when that tap launched the app
+(nobody was signed in yet at that moment), and the email's button never did,
+so the inbox badge stayed. Now opening the show, however you got there,
+marks that show's anniversary reminders read: the website and the Capacitor
+app (`markShowAnniversariesRead` on `/shows/?show=`) and the native show
+page. The rule is one shared definition: `lib/anniversaryRead.js` and native
+`NotificationLists.anniversaryIds`, both pinned by
+`fixtures/notifications/anniversary-read.json`.
+
+---
+
 ## [5.60.56] — 2026-12-06
 
 Ships in **iOS 3.13.72** (Capacitor, `MARKETING_VERSION` 3.13.68 → 3.13.72;
