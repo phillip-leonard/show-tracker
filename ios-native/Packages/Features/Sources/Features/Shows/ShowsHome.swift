@@ -61,7 +61,7 @@ struct ShowsHome: View {
         }
         .navigationTitle("Shows")
         .searchable(text: segment == .past ? $filter.text : $upcomingQuery,
-                    prompt: segment == .past ? "Band or venue" : "Bands, venues, cities")
+                    prompt: segment == .past ? ListSearch.prompt : ListSearch.upcomingPrompt)
         .refreshable { await store.refresh() }
         .toolbar {
             if segment == .past {
@@ -101,27 +101,11 @@ struct ShowsHome: View {
 
     // MARK: Toolbar
 
-    /// Filter & sort, with how many filters are on (the web's badge: text,
-    /// year and day, and a saved search as one more).
+    /// Filter & sort, with how many filters are on (search, year and day,
+    /// and a saved search as one more).
     private var filterButton: some View {
-        let count = filter.activeCount + (activeSaved == nil ? 0 : 1)
-        return Button { filtering = true } label: {
-            Image(systemName: count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                .overlay(alignment: .topTrailing) {
-                    if count > 0 {
-                        Text("\(count)")
-                            .font(.monoLabel)
-                            .foregroundStyle(Color.onAccent)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(Color.brand, in: Capsule())
-                            .offset(x: 8, y: -6)
-                    }
-                }
-        }
-        .disabled(store.shows.isEmpty)
-        .accessibilityLabel("Filter and sort")
-        .accessibilityValue(count == 0 ? "" : count == 1 ? "1 filter on" : "\(count) filters on")
+        FilterSortButton(count: filter.activeCount + (activeSaved == nil ? 0 : 1)) { filtering = true }
+            .disabled(store.shows.isEmpty)
     }
 
     // MARK: Header
@@ -162,16 +146,13 @@ struct ShowsHome: View {
         .padding(.vertical, Space.x2)
     }
 
-    /// The filters in force, each a tap to remove.
+    /// The filters in force, each a tap to remove (`ActiveFilterChips`).
     private var activeFilters: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Space.x2) {
-                if !filter.text.isEmpty { FilterChip("\u{201C}\(filter.text)\u{201D}") { filter.text = "" } }
-                if let year = filter.year { FilterChip(year) { filter.setYear(nil) } }
-                if let date = filter.date { FilterChip(ShowDateText.display(date)) { filter.setDate(nil) } }
-            }
-            .padding(.horizontal, Space.x4)
-        }
+        ActiveFilterChips(filters: [
+            ActiveFilter.search(filter.text) { filter.text = "" },
+            filter.year.map { ActiveFilter(id: "year", title: $0) { filter.setYear(nil) } },
+            filter.date.map { ActiveFilter(id: "day", title: ShowDateText.display($0)) { filter.setDate(nil) } },
+        ].compactMap { $0 }) { filter = ShowList.Filter() }
     }
 
     /// Saved searches from Advanced search as toggles (the web's "Saved:"

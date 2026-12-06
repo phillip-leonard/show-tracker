@@ -169,6 +169,7 @@ struct RouteScreen: View {
         case .bandSong(let band, let song): BandSongScreen(band: band, song: song)
         case .song(let artist, let song): SongScreen(artist: artist, song: song)
         case .songs: SongListView()
+        case .bandSongs(let artist): SongListView(band: artist)
         case .runs: RunListView()
         case .run(let key): RunScreen(key: key)
         case .tours: ToursListView()
