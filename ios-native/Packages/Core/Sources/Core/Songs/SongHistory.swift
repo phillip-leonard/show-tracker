@@ -120,6 +120,8 @@ public enum SongList {
         public var lastSeen: String = ""
         /// Never played as a cover at your shows (the song list's Originals chip).
         public var isOriginal: Bool = true
+        /// The venues and cities you heard it at, for the search (4.0.78).
+        public var places: [String] = []
         public var id: String { key }
         /// `/songs/?artist=&song=` (the song page).
         public var songSlug: String { SongIndex.songSlug(title) }
@@ -130,7 +132,8 @@ public enum SongList {
             Row(key: $0.key, title: $0.title, artistName: $0.artistName, artistSlug: $0.artistSlug,
                 timesSeen: $0.timesSeen, averageRating: SongHistory.averageRating($0.performances),
                 currentGap: $0.currentGap.shows, lastSeen: $0.lastSeen.date,
-                isOriginal: !$0.performances.contains { $0.cover != nil })
+                isOriginal: !$0.performances.contains { $0.cover != nil },
+                places: Array(Set($0.performances.flatMap { [$0.venue, $0.city] }.filter { !$0.isEmpty })).sorted())
         }
     }
 
@@ -164,10 +167,10 @@ public enum SongList {
         }
     }
 
-    /// Rows whose song or band contains the text (case and accents ignored).
+    /// Rows whose song, band, or a venue or city you heard it at contains
+    /// the text (`ListSearch`, case and accents ignored).
     public static func filtered(_ rows: [Row], query: String) -> [Row] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return rows }
-        return rows.filter { $0.title.localizedStandardContains(q) || $0.artistName.localizedStandardContains(q) }
+        guard ListSearch.term(query) != nil else { return rows }
+        return rows.filter { ListSearch.matches(query, in: [$0.title, $0.artistName] + $0.places) }
     }
 }

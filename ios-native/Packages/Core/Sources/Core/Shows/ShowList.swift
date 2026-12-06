@@ -85,16 +85,14 @@ public enum ShowList {
 
     /// Case- and accent-insensitive "contains", as a person searching expects.
     static func contains(_ haystack: String?, _ needle: String) -> Bool {
-        guard let haystack, !haystack.isEmpty else { return false }
-        return haystack.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        ListSearch.contains(haystack, needle)
     }
 
-    /// The Search tab's "Your shows": band, venue, city or a song title,
-    /// trimmed, accent-insensitive. The Shows tab's own text filter is
-    /// narrower (`Filter`, the web's `applyShowFilters`).
+    /// The one show search (`ListSearch`): band, venue, city or a song
+    /// title, trimmed, accent-insensitive. The Search tab, the Shows tab and
+    /// Advanced search's search field all use it (4.0.78).
     public static func searchMatches(_ show: Show, text: String) -> Bool {
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.isEmpty { return true }
+        guard let t = ListSearch.term(text) else { return true }
         return contains(show.artist, t) || contains(show.venue, t) || contains(show.city, t)
             || show.setlist.contains { contains($0.name, t) }
     }
@@ -105,12 +103,12 @@ public enum ShowList {
 
     // MARK: The Shows tab's filters (lib/showFilters.js)
 
-    /// What narrows the Past list, as the web's My Shows has it: a text
-    /// match on band or venue, a year, or one day. A year and a day exclude
-    /// each other (picking one clears the other, `page.jsx`). Empty means
-    /// everything.
+    /// What narrows the Past list: the search (`ListSearch`: band, song,
+    /// venue or city, 4.0.78; the web's My Shows matches band or venue only),
+    /// a year, or one day. A year and a day exclude each other (picking one
+    /// clears the other, `page.jsx`). Empty means everything.
     public struct Filter: Equatable, Hashable, Sendable {
-        /// Band or venue contains it, case-insensitive, as typed (not trimmed).
+        /// The search field's text, as typed; matched trimmed.
         public var text: String
         /// "2026".
         public var year: String?
@@ -123,8 +121,8 @@ public enum ShowList {
             self.date = date
         }
 
-        /// `countActiveShowFilters`: text, year and day, each counted once.
-        public var activeCount: Int { (text.isEmpty ? 0 : 1) + (year == nil ? 0 : 1) + (date == nil ? 0 : 1) }
+        /// Search text, year and day, each counted once; spaces alone aren't a search.
+        public var activeCount: Int { (ListSearch.term(text) == nil ? 0 : 1) + (year == nil ? 0 : 1) + (date == nil ? 0 : 1) }
         public var isEmpty: Bool { activeCount == 0 }
 
         /// Picking a year clears the day.
@@ -144,10 +142,7 @@ public enum ShowList {
     /// so a legacy `DD-MM-YYYY` date matches too (the web compares the raw
     /// string).
     public static func matches(_ show: Show, _ filter: Filter) -> Bool {
-        if !filter.text.isEmpty {
-            let term = filter.text.lowercased()
-            guard show.artist.lowercased().contains(term) || show.venue.lowercased().contains(term) else { return false }
-        }
+        if !searchMatches(show, text: filter.text) { return false }
         if let year = filter.year, ShowDate.year(show.date) != year { return false }
         if let date = filter.date, show.isoDate != ShowDate.isoDay(date) { return false }
         return true
@@ -157,11 +152,9 @@ public enum ShowList {
         filter.isEmpty ? shows : shows.filter { matches($0, filter) }
     }
 
-    /// Upcoming shows match the text on band, venue or city.
+    /// Upcoming shows match the text on band, venue or city (no setlist yet).
     public static func matches(_ show: UpcomingShow, text: String) -> Bool {
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.isEmpty { return true }
-        return contains(show.artist, t) || contains(show.venue, t) || contains(show.city, t)
+        ListSearch.matches(text, in: [show.artist, show.venue, show.city])
     }
 
     public static func upcoming(_ shows: [UpcomingShow], matching text: String) -> [UpcomingShow] {
