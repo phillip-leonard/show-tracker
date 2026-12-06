@@ -330,6 +330,15 @@ private struct YouAndBand: View {
                     }
                     .padding(.horizontal, Space.x3)
                     .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
+                    // Every song of theirs you've heard, with the search and
+                    // Filter & sort every list has (4.0.78).
+                    NavigationLink(value: AppRoute.bandSongs(artist: SongIndex.artistSlug(personal.artistName))) {
+                        Label(personal.songs.count == 1 ? "Your 1 song of theirs" : "All \(personal.songs.count) songs you've heard",
+                              systemImage: "music.note")
+                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
+                            .frame(minHeight: TouchTarget.minimum)
+                    }
+                    .tint(.brand)
                 }
                 stillChasing
             }

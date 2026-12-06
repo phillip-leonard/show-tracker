@@ -25,13 +25,19 @@ import Testing
 
     // MARK: Filters (lib/showFilters.js)
 
-    @Test func textMatchesBandOrVenueOnlyAsTyped() throws {
+    /// The one search (`ListSearch`, 4.0.78): band, venue, city or a song,
+    /// trimmed, case and accents ignored, as on every list in the app.
+    @Test func textMatchesBandSongVenueOrCity() throws {
         let s = try Self.show("1", "Goose", "2024-05-01", venue: "Red Rocks", city: "Morrison", songs: ["Arcadia"])
         #expect(ShowList.matches(s, .init(text: "goo")))
         #expect(ShowList.matches(s, .init(text: "ROCKS")))
-        #expect(!ShowList.matches(s, .init(text: "morrison")), "city isn't searched on the Shows tab")
-        #expect(!ShowList.matches(s, .init(text: "arcadia")), "songs aren't searched on the Shows tab")
-        #expect(!ShowList.matches(s, .init(text: "goose ")), "not trimmed, as on the web")
+        #expect(ShowList.matches(s, .init(text: "morrison")), "the city is searched")
+        #expect(ShowList.matches(s, .init(text: "arcadia")), "songs are searched")
+        #expect(ShowList.matches(s, .init(text: " goose ")), "trimmed")
+        #expect(!ShowList.matches(s, .init(text: "phish")))
+        let accented = try Self.show("2", "Beyoncé", "2024-05-01", venue: "Café Wha?")
+        #expect(ShowList.matches(accented, .init(text: "beyonce")))
+        #expect(ShowList.matches(accented, .init(text: "cafe")))
     }
 
     @Test func yearAndDayExcludeEachOther() throws {
@@ -43,7 +49,7 @@ import Testing
         f.setYear(nil)
         #expect(f.date == "2026-05-01", "clearing the year leaves the day")
         #expect(ShowList.Filter().isEmpty)
-        #expect(ShowList.Filter(text: " ").activeCount == 1, "the web counts any text")
+        #expect(ShowList.Filter(text: " ").activeCount == 0, "spaces alone aren't a search")
     }
 
     @Test func yearAndDayFilter() throws {
