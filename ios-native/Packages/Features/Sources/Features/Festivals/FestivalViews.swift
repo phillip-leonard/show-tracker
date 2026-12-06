@@ -165,11 +165,15 @@ private struct FestivalRow: View {
             Text(f.name)
                 .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
                 .foregroundStyle(Color.textPrimary)
-            Text(([festivalWhen(f), f.location].filter { !$0.isEmpty } + [row.showCount == 1 ? "1 show" : "\(row.showCount) shows"])
-                .joined(separator: " · "))
+            Text([festivalWhen(f), f.location].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.jakarta(size: 13, relativeTo: .subheadline))
                 .foregroundStyle(Color.textSecondary)
                 .lineLimit(2)
+            if row.showCount > 0 {
+                Text(row.showCount == 1 ? "1 show" : "\(row.showCount) shows")
+                    .font(.mono(.footnote, weight: .semibold))
+                    .foregroundStyle(Color.brand)
+            }
         }
         .padding(.vertical, 2)
     }
@@ -330,33 +334,15 @@ private struct FestivalPage: View {
         .padding(.vertical, Space.x1)
     }
 
+    /// Shows, artists, days and the average rating, as `StatTile`s (Part
+    /// 7b); a tile with nothing to count is left out, never shown as 0.
     private func tiles(_ stats: FestivalStats) -> some View {
-        Grid(horizontalSpacing: Space.x2, verticalSpacing: Space.x2) {
-            GridRow {
-                tile("\(stats.showCount)", "Shows attended")
-                tile("\(stats.artistCount)", stats.artistCount == 1 ? "Artist" : "Artists")
-            }
-            GridRow {
-                tile("\(stats.dayCount)", stats.dayCount == 1 ? "Day" : "Days")
-                tile(stats.avgRating.map { String(format: "%.1f", $0) } ?? "—", "Avg rating")
-            }
-        }
-    }
-
-    private func tile(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.jakarta(size: 24, weight: .heavy, relativeTo: .title2))
-                .monospacedDigit()
-                .foregroundStyle(Color.textPrimary)
-            Text(label)
-                .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.x3)
-        .background(Color.surface, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
-        .accessibilityElement(children: .combine)
+        StatGrid([
+            .count(stats.showCount, one: "Show attended", many: "Shows attended", accent: true),
+            .count(stats.artistCount, one: "Artist", many: "Artists"),
+            .count(stats.dayCount, one: "Day", many: "Days"),
+            stats.avgRating.map { StatTile.Model(value: String(format: "%.1f", $0), label: "Avg rating") },
+        ], columns: 2)
     }
 
     // MARK: Notes and artists
@@ -412,10 +398,16 @@ private struct FestivalPage: View {
             .brandRow()
         } else {
             ForEach(stats.days) { day in
-                Section(day.date.isEmpty ? "No date" : ShowDateText.display(day.date)) {
+                Section {
                     ForEach(day.showIds, id: \.self) { id in
                         if let show = byId[id] {
-                            NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today, showsFestival: false) }
+                            // Show cards, the setlist first (Part 7b).
+                            NavigationLink(value: AppRoute.show(id: show.id)) {
+                                ShowCard(ShowCard.Model(show, newForYou: nil, festival: nil, today: today), setLineLimit: 1)
+                            }
+                                .listRowInsets(EdgeInsets(top: Space.x1, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                                 .swipeActions(edge: .trailing) {
                                     Button(role: .destructive) { Task { await remove(show) } } label: {
                                         Label("Remove from festival", systemImage: "minus.circle")

@@ -357,3 +357,14 @@ Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF1
 - **Year in Review**: section headers, mono ranks and counts, tiles that hide at 0, and each bust-out's "gap N" as an orange tag.
 - **Community**: section headers, mono counts, and the totals as tiles. The user total stays behind `UserCount.shouldShow` (1,000), as before.
 - **Search tab**: the field searches your own shows and groups what it finds: All | Bands | Songs | Venues | My shows (`.searchScopes`, `QuickSearch`). "All" lists three of each with "See all". Every row has a type icon and a mono count or date. Saved and recent searches use the same section headers. Everything still reads the shows on the device, so it works offline and for guests.
+
+## 20. Part 7b as built (native 4.0.69)
+
+Tours, the tour page, Runs, Festivals, Wishlist, Bucket list and Setlist photos (SF20–SF25), restyled with the shared components. Restyle only: every write keeps its path (festival remove, wishlist stars, bucket list add, remove and "I went", photo like, report and delete).
+
+- **Tours and runs**: a row is the artist, then a mono "start → end" range with "N stops" or "N nights" in brand. A run's nights are headed "Night N" with a mono ISO date. The figure tiles use `FigureGrid`, which hides a tile with nothing in it. A tour's stops show a mono index and ISO date (spoken in full for VoiceOver); new songs per stop read "×N".
+- **Festivals**: tiles are a `StatGrid` (shows, artists, days, and the average rating only when there is one, instead of "—"). A festival row's show count is mono in brand and hidden at 0. The shows under each day are `ShowCard`s; swipe, the context menu and the VoiceOver action still remove a show from the festival.
+- **Wishlist**: `SectionHeader`s with mono counts (hidden when empty), "×N" for times seen and played, and an outline tag for a song with no setlist.fm record.
+- **Bucket list**: Coming up and Already happened carry their counts; the source becomes an outline `Tag`; the date is mono.
+- **Setlist photos**: a header with the photo count; each tile shows the band, the venue and a mono ISO date.
+- Tags are `RoundedRectangle.brand(Radius.tag)` instead of capsules, and cards use `Radius.card`, as elsewhere.

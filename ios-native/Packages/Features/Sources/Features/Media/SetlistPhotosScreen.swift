@@ -121,6 +121,7 @@ private struct SetlistPhotosDirectory: View {
                     ContentUnavailableView.search(text: query)
                 }
             } else {
+                SectionHeader("Setlist photos", count: "\(items.count)")
                 LazyVGrid(columns: columns, alignment: .leading, spacing: Space.x4) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         Button { viewing = MediaViewerState(items: items, index: index) } label: { tile(item) }
@@ -138,9 +139,15 @@ private struct SetlistPhotosDirectory: View {
                 .font(.brand(.sm, weight: .semibold))
                 .foregroundStyle(Color.textPrimary)
                 .lineLimit(1)
-            let line = [item.venue, item.date.map { ShowDateText.display($0) }].compactMap { $0 }.joined(separator: " · ")
-            if !line.isEmpty {
-                Text(line).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
+            if let venue = item.venue, !venue.isEmpty {
+                Text(venue).font(.brand(.xs)).foregroundStyle(Color.textSecondary).lineLimit(1)
+            }
+            // The date in mono, as on every card (Part 7b).
+            if let date = item.date, !ShowDate.isoDay(date).isEmpty {
+                Text(ShowDate.isoDay(date))
+                    .font(.monoDate)
+                    .foregroundStyle(Color.textMuted)
+                    .accessibilityLabel(ShowDateText.spoken(date))
             }
         }
         .accessibilityElement(children: .combine)

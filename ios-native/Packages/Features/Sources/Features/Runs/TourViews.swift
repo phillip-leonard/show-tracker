@@ -126,16 +126,20 @@ private struct TourRow: View {
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(2)
-                Text("\(tour.artistName) · \(RunText.range(tour.start, tour.end)) · \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
+                Text(tour.artistName)
                     .font(.jakarta(size: 13, relativeTo: .footnote))
                     .foregroundStyle(Color.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                Text("\(RunText.isoRange(tour.start, tour.end)) · \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
+                    .font(.monoDate)
+                    .foregroundStyle(Color.textMuted)
+                    .lineLimit(1)
+                    .accessibilityLabel("\(RunText.range(tour.start, tour.end)), \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
             }
             Spacer(minLength: Space.x2)
             if let avg = tour.avgRating {
                 Text("★ \(avg.formatted(.number.precision(.fractionLength(1))))")
-                    .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .monospacedDigit()
+                    .font(.mono(.footnote, weight: .semibold))
                     .foregroundStyle(Color.brand)
             }
             FavoriteTourButton(tour: tour, compact: true)
@@ -276,9 +280,16 @@ struct TourPage: View {
                         NavigationLink(value: AppRoute.show(id: stop.showId)) {
                             HStack(spacing: Space.x2) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Stop \(i + 1) · \(ShowDateText.display(stop.date))")
-                                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                                        .foregroundStyle(Color.textPrimary)
+                                    HStack(spacing: Space.x2) {
+                                        Text("\(i + 1)")
+                                            .font(.mono(.footnote, weight: .semibold))
+                                            .foregroundStyle(Color.textMuted)
+                                        Text(ShowDate.isoDay(stop.date).isEmpty ? stop.date : ShowDate.isoDay(stop.date))
+                                            .font(.monoDate)
+                                            .foregroundStyle(Color.textPrimary)
+                                    }
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel("Stop \(i + 1), \(ShowDateText.spoken(stop.date))")
                                     Text(stop.city.isEmpty ? "–" : stop.city)
                                         .font(.jakarta(size: 12, relativeTo: .caption))
                                         .foregroundStyle(Color.textSecondary)
@@ -286,8 +297,7 @@ struct TourPage: View {
                                 Spacer(minLength: Space.x1)
                                 if let rating = stop.rating, rating > 0 {
                                     Text("★ \(rating)/10")
-                                        .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-                                        .monospacedDigit()
+                                        .font(.mono(.footnote, weight: .bold))
                                         .foregroundStyle(Color.brand)
                                 }
                             }
@@ -313,7 +323,7 @@ struct TourPage: View {
                 }
             }
             .padding(.horizontal, Space.x3)
-            .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+            .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
         }
     }
 
@@ -326,7 +336,7 @@ struct TourPage: View {
                     .font(.jakarta(size: 14, relativeTo: .subheadline))
                     .foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .brandCard(radius: Radius.xl2)
+                    .brandCard(radius: Radius.card)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(songs.enumerated()), id: \.element.key) { i, song in
@@ -352,7 +362,7 @@ struct TourPage: View {
                     }
                 }
                 .padding(.horizontal, Space.x3)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+                .background(Color.surface, in: RoundedRectangle.brand(Radius.card))
             }
         }
     }
@@ -488,7 +498,7 @@ struct TourInfoSheet: View {
                             HStack {
                                 Text(song.name).foregroundStyle(Color.textPrimary)
                                 Spacer()
-                                Text("\(song.count)").monospacedDigit().foregroundStyle(Color.textSecondary)
+                                Text("×\(song.count)").font(.mono(.footnote)).foregroundStyle(Color.textSecondary)
                             }
                             .font(.jakarta(size: 14, relativeTo: .subheadline))
                             GeometryReader { geo in
