@@ -283,7 +283,7 @@ struct ReportProfileSheet: View {
                         Toggle("Also block \(person.name)", isOn: $alsoBlock)
                             .tint(.brand)
                     } footer: {
-                        Text("You won't see their activity, and you'll be removed from each other's friends. You can undo this in Me → Blocked accounts.")
+                        Text("You won't see their activity, and you'll be removed from each other's friends. You can undo this in Me → Settings → Blocked accounts.")
                     }
                     .brandRow()
                 }

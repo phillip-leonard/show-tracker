@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     // APNs's answer to `registerForRemoteNotifications`, handled here rather
     // than left to Firebase's swizzling (4.0.24: "Registered token: None
     // yet"). `PushCenter` gives Messaging the token, then asks for the FCM
-    // token; a failure is logged and shown on Me → Push.
+    // token; a failure is logged and shown on Me → Settings → Push notifications.
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushCenter.shared.apnsRegistered(deviceToken)

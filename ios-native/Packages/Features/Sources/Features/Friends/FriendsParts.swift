@@ -85,5 +85,5 @@ extension View {
 /// before every block (Guideline 1.2: the person should understand it).
 enum BlockCopy {
     static func title(_ name: String) -> String { "Block \(name)?" }
-    static let message = "Their activity disappears from your app straight away, and you won't appear to each other. If you're friends, that ends too. You can undo this in Me → Blocked accounts."
+    static let message = "Their activity disappears from your app straight away, and you won't appear to each other. If you're friends, that ends too. You can undo this in Me → Settings → Blocked accounts."
 }
