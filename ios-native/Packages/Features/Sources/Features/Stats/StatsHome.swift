@@ -243,16 +243,20 @@ struct StatsHome: View {
         } else if stats.ranked, let rank = stats.rank {
             // "#N" only: never how many people are ranked (C-5, the
             // 1,000-user rule).
+            // The rank opens Community, where the leaderboard is (4.0.86).
             Section {
-                LabeledContent {
-                    Text("#\(rank)")
-                        .font(.monoCount)
-                        .foregroundStyle(Color.brand)
-                } label: {
-                    Label("Rank by shows", systemImage: "trophy")
-                        .font(.jakarta(size: 15, relativeTo: .body))
-                        .foregroundStyle(Color.textPrimary)
+                NavigationLink(value: AppRoute.community) {
+                    LabeledContent {
+                        Text("#\(rank)")
+                            .font(.monoCount)
+                            .foregroundStyle(Color.brand)
+                    } label: {
+                        Label("Rank by shows", systemImage: "trophy")
+                            .font(.jakarta(size: 15, relativeTo: .body))
+                            .foregroundStyle(Color.textPrimary)
+                    }
                 }
+                .accessibilityHint("Opens Community")
             }
             .brandRow()
         }
