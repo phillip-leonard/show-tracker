@@ -275,6 +275,8 @@ struct AdvancedSearchScreen: View {
     @Environment(SavedSearchesStore.self) private var savedSearches
     @State private var filters: ShowSearchFilters
     @State private var sort = ShowSearch.Sort.newest
+    /// The search field every list has (`ListSearch`), on top of the filters.
+    @State private var query = ""
     @State private var editing = false
     @State private var naming = false
     @State private var saveName = ""
@@ -288,6 +290,8 @@ struct AdvancedSearchScreen: View {
     private var uid: String? { session.user?.uid }
     private var isGuest: Bool { session.user?.isAnonymous == true }
     private var today: String { ShowDate.today() }
+    /// A filter or the search is set: there are results to show.
+    private var searching: Bool { filters.isActive || ListSearch.term(query) != nil }
 
     var body: some View {
         let tours = store.tours.values.sorted { $0.tourName.localizedStandardCompare($1.tourName) == .orderedAscending }
@@ -307,7 +311,7 @@ struct AdvancedSearchScreen: View {
                     ProgressView("Loading your shows").frame(maxWidth: .infinity, minHeight: 200)
                 }
                 .listRowBackground(Color.clear)
-            } else if !filters.isActive {
+            } else if !searching {
                 startHere
             } else {
                 let newForYou = store.newForYou
@@ -334,16 +338,10 @@ struct AdvancedSearchScreen: View {
                             .contentTransition(.numericText())
                             .accessibilityAddTraits(.updatesFrequently)
                         Spacer()
-                        Menu {
-                            Picker("Sort", selection: $sort) {
-                                ForEach(ShowSearch.Sort.allCases) { Text($0.title).tag($0) }
-                            }
-                        } label: {
-                            Label(sort.title, systemImage: "arrow.up.arrow.down")
-                                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                                .foregroundStyle(Color.brand)
-                        }
-                        .accessibilityLabel("Sort: \(sort.title)")
+                        Text(sort.title)
+                            .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .foregroundStyle(Color.textSecondary)
+                            .accessibilityLabel("Sorted: \(sort.title)")
                     }
                     .textCase(nil)
                 }
@@ -353,19 +351,16 @@ struct AdvancedSearchScreen: View {
         .animation(.default, value: chips)
         .navigationTitle("Advanced search")
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: ListSearch.prompt)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { editing = true } label: {
-                    Text(chips.isEmpty ? "Filters" : "Filters (\(chips.count))")
-                }
-                .accessibilityLabel(chips.isEmpty ? "Filters" : "Filters, \(chips.count) on")
+                FilterSortButton(count: chips.count) { editing = true }
             }
             ToolbarItem(placement: .primaryAction) { searchesMenu }
         }
         .sheet(isPresented: $editing) {
-            SearchFiltersSheet(filters: $filters, resultCount: results.count, tours: tours,
-                               festivals: festivals, friends: friendList)
-                .presentationDetents([.large])
+            SearchFiltersSheet(filters: $filters, sort: $sort, resultCount: results.count, searching: searching,
+                               tours: tours, festivals: festivals, friends: friendList)
         }
         .alert("Name this search", isPresented: $naming) {
             TextField("Name", text: $saveName)
@@ -446,30 +441,28 @@ struct AdvancedSearchScreen: View {
                          day: ShowDateText.display)
     }
 
-    /// The active filters, each removable; with none, the date presets.
-    private func chipRow(_ chips: [ShowSearch.Chip]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Space.x2) {
-                if chips.isEmpty {
+    /// The active filters and the search, each removable
+    /// (`ActiveFilterChips`); with none, the date presets.
+    @ViewBuilder private func chipRow(_ chips: [ShowSearch.Chip]) -> some View {
+        let active = ([ActiveFilter.search(query) { query = "" }].compactMap { $0 })
+            + chips.map { chip in ActiveFilter(id: chip.id, title: chip.label) { filters = ShowSearch.clearing(chip.field, in: filters) } }
+        if active.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.x2) {
                     ForEach(ShowSearch.Preset.allCases) { preset in
                         Button(preset.title) { filters = ShowSearch.apply(preset, to: filters, today: today) }
                             .buttonStyle(.bordered)
                             .tint(.brand)
                             .controlSize(.small)
                     }
-                } else {
-                    ForEach(chips) { chip in
-                        FilterChip(chip.label) { filters = ShowSearch.clearing(chip.field, in: filters) }
-                    }
-                    if chips.count > 1 {
-                        Button("Clear all") { filters = ShowSearchFilters() }
-                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.brand)
-                            .frame(minHeight: 44)
-                    }
                 }
+                .padding(.horizontal, Space.x4)
             }
-            .padding(.horizontal, Space.x4)
+        } else {
+            ActiveFilterChips(filters: active) {
+                filters = ShowSearchFilters()
+                query = ""
+            }
         }
     }
 
@@ -512,12 +505,15 @@ struct AdvancedSearchScreen: View {
 
     // MARK: Results
 
-    /// Nothing until a filter is set, as on the web (`hasActiveFilters`).
+    /// Nothing until a filter or the search is set, as on the web
+    /// (`hasActiveFilters`); the search narrows what the filters leave.
     private func results() -> [ShowSearch.Match] {
-        guard filters.isActive else { return [] }
+        guard searching else { return [] }
         let tourIds: Set<String>? = filters.tourKey.isEmpty ? nil : Set(store.tours[filters.tourKey]?.stops.map(\.showId) ?? [])
         let festivalIds = ShowSearch.festivalShowIds(store.shows, festivalId: filters.festivalKey)
-        return ShowSearch.sorted(ShowSearch.filter(store.shows, filters, tourShowIds: tourIds, festivalShowIds: festivalIds), by: sort)
+        let matches = ShowSearch.filter(store.shows, filters, tourShowIds: tourIds, festivalShowIds: festivalIds)
+            .filter { ShowList.searchMatches($0.show, text: query) }
+        return ShowSearch.sorted(matches, by: sort)
     }
 
     private func summary(tours: [TourIndex.Tour], festivals: [ShowSearch.FestivalOption]) -> String {
@@ -546,7 +542,10 @@ private struct SearchFiltersSheet: View {
     @Environment(ShowsStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Binding var filters: ShowSearchFilters
+    @Binding var sort: ShowSearch.Sort
     let resultCount: Int
+    /// A filter or the search is set, so there's a count to show.
+    let searching: Bool
     let tours: [TourIndex.Tour]
     let festivals: [ShowSearch.FestivalOption]
     let friends: [FriendEdge]
@@ -554,8 +553,10 @@ private struct SearchFiltersSheet: View {
     private var today: String { ShowDate.today() }
 
     var body: some View {
-        NavigationStack {
-            List {
+        FilterSortSheet(showLabel: searching ? "Show \(ShowSearch.countLine(resultCount))" : "Done",
+                        canClear: filters.isActive || sort != .newest,
+                        clear: { filters = ShowSearchFilters(); sort = .newest }) {
+                SortSection(selection: $sort, options: ShowSearch.Sort.allCases, title: \.title)
                 Section {
                     HStack(spacing: Space.x2) {
                         ForEach(ShowSearch.Preset.allCases) { preset in
@@ -620,32 +621,6 @@ private struct SearchFiltersSheet: View {
                 }
                 .brandRow()
             }
-            .brandScreen()
-            .navigationTitle("Filters")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Clear") { filters = ShowSearchFilters() }
-                        .disabled(!filters.isActive)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button { dismiss() } label: {
-                    Text(filters.isActive ? "Show \(ShowSearch.countLine(resultCount))" : "Done")
-                        .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                        .contentTransition(.numericText())
-                        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.brand)
-                .foregroundStyle(Color.onAccent)
-                .padding(.horizontal, Space.x4)
-                .padding(.bottom, Space.x2)
-            }
-        }
     }
 }
 
