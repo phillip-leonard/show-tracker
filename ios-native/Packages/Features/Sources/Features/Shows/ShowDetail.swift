@@ -37,9 +37,12 @@ struct ShowDetailScreen: View {
 
 // MARK: - The show page
 
-/// The show page, as the Stage 1 mockup lays it out: the header, your
-/// ratings and note, the setlist by set, the source's notes and credit,
-/// listening, then the night's comments (Stage 6, 6-3).
+/// The show page (Setlist-First SF06, Part 4): the header with tour, run
+/// and follow chips; tiles (your rating, songs, new for you, bustouts,
+/// debuts, venue rating; a tile with no data is left out); the setlist by
+/// set with its source and Re-sync under it; "Listen to this night" when
+/// there are recordings; then friends, your note, photos, comments and
+/// your other shows at the venue.
 /// The ratings and the note are each one field written on its own
 /// (`ShowFieldEdit`). Song edits (Part 3b) run as transactions on the
 /// setlist as stored (`ShowsStore.editSetlist`). Re-sync, the Archive
@@ -100,27 +103,35 @@ struct ShowDetailView: View {
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x5) {
-                ShowHeader(date: show.date, tour: show.tour, artist: show.artist, venue: show.venue,
-                           city: show.city, state: show.state, festival: festival,
-                           bandSlug: show.artist.isEmpty ? nil : BandDirectory.slug(forArtist: show.artist),
-                           festivalId: isGuest ? nil : show.festivalId)
-                ShowPlaceLinks(show: show)
-                YourRatingsCard(show: show, editNote: { editingNote = true })
-                if !isGuest {
-                    // Friends who were there (Stage 3, Part 3b): accounts only.
-                    TaggedWithCard(taggedUids: show.taggedFriendUids, taggedBy: show.taggedBy, upcoming: false) { tagging = true }
+                VStack(alignment: .leading, spacing: Space.x3) {
+                    ShowHeader(date: show.date, artist: show.artist, venue: show.venue,
+                               city: show.city, state: show.state, festival: festival,
+                               bandSlug: show.artist.isEmpty ? nil : BandDirectory.slug(forArtist: show.artist),
+                               festivalId: isGuest ? nil : show.festivalId,
+                               venueKey: VenueNames.venueKey(name: show.venue, city: show.city))
+                    ShowHeaderChips(show: show, following: following) {
+                        Task { await follow.toggle(show.artist, session: session) }
+                    }
                 }
+                ShowTiles(show: show, newForYou: store.newForYou[show.id])
+                ShowRatingButtons(show: show)
                 SetlistSection(show: show, source: source, undo: $undo, reviewStoredProposal: { review = .stored },
-                               bandSongs: bandSongs)
+                               bandSongs: bandSongs, resync: resyncButton)
                 if let listening {
                     ListenSection(show: show, listening: listening)
                     StreamingSection(platforms: listening.streaming)
                 }
+                if !isGuest {
+                    // Friends who were there (Stage 3, Part 3b): accounts only.
+                    TaggedWithCard(taggedUids: show.taggedFriendUids, taggedBy: show.taggedBy, upcoming: false) { tagging = true }
+                }
+                ShowNoteCard(note: show.comment) { editingNote = true }
                 // Everyone who logged this night shares the photos (6-4)
                 // and the thread (6-3); guests see a prompt instead (D-1).
                 ShowMediaSection(show: show)
                 CommentsSection(show: show)
                     .id(Self.commentsAnchor)
+                OtherShowsAtVenue(show: show)
             }
             .padding(.horizontal, Space.x5)
             .padding(.top, Space.x2)
@@ -133,15 +144,6 @@ struct ShowDetailView: View {
         .toolbar {
             // The header carries the band; the title stays for VoiceOver and the back stack.
             ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
-            if let resync = source?.resync, resync.offered, let label = resync.label {
-                ToolbarItem(placement: .primaryAction) {
-                    if opBusy {
-                        ProgressView().accessibilityLabel(resync.busyLabel ?? "Working")
-                    } else {
-                        Button { Task { await runResync() } } label: { Label(label, systemImage: "arrow.triangle.2.circlepath") }
-                    }
-                }
-            }
             ToolbarItem(placement: .primaryAction) { moreMenu }
         }
         .sheet(isPresented: $editingNote) {
@@ -250,6 +252,18 @@ struct ShowDetailView: View {
 
     private var sourceName: String { source?.source.label ?? "the band's archive" }
 
+    private var following: Bool {
+        !show.artist.isEmpty && BandFollows.isFollowing(show.artist, in: session.profile?.favoriteArtists ?? [])
+    }
+
+    /// Re-sync under the setlist (SF06), when the source offers it.
+    private var resyncButton: SetlistSection.Resync? {
+        guard let resync = source?.resync, resync.offered, let label = resync.label else { return nil }
+        return SetlistSection.Resync(label: label, busy: opBusy, busyLabel: resync.busyLabel ?? "Working") {
+            Task { await runResync() }
+        }
+    }
+
     /// The ⟳ button: `resync-show` for a band source; for `review` (the
     /// Internet Archive), `propose-setlist` and the review sheet first.
     private func runResync() async {
@@ -278,77 +292,14 @@ struct ShowDetailView: View {
     }
 }
 
-// MARK: - Tour, run and venue
-
-/// The show's tour (when it's one of yours), "Night 2 of 3" when it's part
-/// of a run (Stage 4, 4-6), and its venue page (4-7).
-struct ShowPlaceLinks: View {
-    @Environment(ShowsStore.self) private var store
-    let show: Show
-
-    var body: some View {
-        let tour = store.tour(for: show)
-        let run = store.run(containing: show.id)
-        let venueKey = VenueNames.venueKey(name: show.venue, city: show.city)
-        if tour != nil || run != nil || (venueKey != nil && !show.venue.isEmpty) {
-            VStack(alignment: .leading, spacing: 0) {
-                if let tour {
-                    linkRow(NavigationLink(value: AppRoute.tour(key: tour.key)) {
-                        rowLabel(tour.tourName, detail: "\(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s") you caught", symbol: "map", outward: false)
-                    })
-                }
-                if let run, let night = run.nightNumber(of: show.id) {
-                    if tour != nil { Divider().overlay(Color.borderSubtle) }
-                    linkRow(NavigationLink(value: AppRoute.run(key: run.key)) {
-                        rowLabel("Night \(night) of \(run.nightCount)", detail: "View the full run", symbol: "calendar.day.timeline.left", outward: false)
-                    })
-                }
-                if let venueKey, !show.venue.isEmpty {
-                    if tour != nil || run != nil { Divider().overlay(Color.borderSubtle) }
-                    linkRow(NavigationLink(value: AppRoute.venue(key: venueKey)) {
-                        rowLabel(show.venue, detail: "Venue page", symbol: "building.columns", outward: false)
-                    })
-                }
-            }
-            .padding(.horizontal, Space.x3)
-            .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
-        }
-    }
-
-    private func linkRow<V: View>(_ content: V) -> some View {
-        content.buttonStyle(.plain)
-    }
-
-    private func rowLabel(_ title: String, detail: String, symbol: String, outward: Bool) -> some View {
-        HStack(spacing: Space.x3) {
-            Image(systemName: symbol).foregroundStyle(Color.brand).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
-                Text(detail)
-                    .font(.jakarta(size: 12, relativeTo: .caption))
-                    .foregroundStyle(Color.textSecondary)
-            }
-            Spacer(minLength: Space.x2)
-            Image(systemName: outward ? "arrow.up.forward.square" : "chevron.right")
-                .font(.footnote)
-                .foregroundStyle(Color.textMuted)
-                .accessibilityHidden(true)
-        }
-        .frame(minHeight: TouchTarget.minimum + 8)
-        .contentShape(Rectangle())
-    }
-}
-
 // MARK: - Header
 
-/// "SAT, NOV 8, 2026 · FALL TOUR", the band, the venue and city, and the
-/// festival it was part of.
+/// The mono date, the band (to its page), the venue and city (to the venue
+/// page), and the festival it was part of.
 struct ShowHeader: View {
     let date: String
-    let tour: String?
+    /// An upcoming show's door or start time, after the date.
+    var time: String? = nil
     let artist: String
     let venue: String
     let city: String
@@ -359,13 +310,15 @@ struct ShowHeader: View {
     /// The festival's page (Stage 5, 5-3): the attendance id the show
     /// points at. The badge opens it when given.
     var festivalId: String? = nil
+    /// The venue's page (4-7); the place links to it when given.
+    var venueKey: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x1) {
-            Text(kicker)
-                .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-                .tracking(0.4)
+            Text(dateLine)
+                .font(.mono(.footnote, weight: .semibold))
                 .foregroundStyle(Color.brand)
+                .accessibilityLabel(ShowDateText.spoken(date) + (time.map { ", \($0)" } ?? ""))
             if let bandSlug {
                 NavigationLink(value: AppRoute.band(slug: bandSlug)) {
                     HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
@@ -388,9 +341,21 @@ struct ShowHeader: View {
                     .accessibilityAddTraits(.isHeader)
             }
             if !place.isEmpty {
-                Text(place)
-                    .font(.jakarta(size: 15, relativeTo: .subheadline))
-                    .foregroundStyle(Color.textSecondary)
+                if let venueKey, !venue.trimmingCharacters(in: .whitespaces).isEmpty {
+                    NavigationLink(value: AppRoute.venue(key: venueKey)) {
+                        (Text(place) + Text(" \(Image(systemName: "chevron.right"))").font(.caption2.weight(.semibold)).foregroundStyle(Color.textMuted))
+                            .font(.jakarta(size: 15, relativeTo: .subheadline))
+                            .foregroundStyle(Color.textSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(place)
+                    .accessibilityHint("Opens the venue's page")
+                } else {
+                    Text(place)
+                        .font(.jakarta(size: 15, relativeTo: .subheadline))
+                        .foregroundStyle(Color.textSecondary)
+                }
             }
             if let festival {
                 if let festivalId {
@@ -422,10 +387,13 @@ struct ShowHeader: View {
         .padding(.top, Space.x1)
     }
 
-    private var kicker: String {
-        let day = ShowDateText.date(date).map { $0.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()) }
-            ?? (date.isEmpty ? "No date" : date)
-        return [day, tour].compactMap { $0 }.joined(separator: " · ").uppercased()
+    /// "SAT 2026-11-08" in mono: the day name, then the date as stored
+    /// days are written everywhere else in the app.
+    private var dateLine: String {
+        let when = time.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : " · \($0)" } ?? ""
+        guard let day = ShowDateText.date(date) else { return (date.isEmpty ? "NO DATE" : date) + when }
+        let weekday = day.formatted(.dateTime.weekday(.abbreviated)).uppercased()
+        return "\(weekday) \(ShowDate.isoDay(date))\(when)"
     }
 
     /// "Red Rocks Amphitheatre · Morrison, CO".
@@ -438,69 +406,135 @@ struct ShowHeader: View {
     }
 }
 
-// MARK: - Ratings and note
-
-/// Your show rating, venue rating and note: each changes one field.
-struct YourRatingsCard: View {
+/// Chips under the header: the tour (to its page when it's one of yours),
+/// "Night 2 of 3" when it's part of a run (to the run), and following the
+/// band (a tap follows or unfollows).
+struct ShowHeaderChips: View {
     @Environment(ShowsStore.self) private var store
     let show: Show
-    let editNote: () -> Void
+    let following: Bool
+    let toggleFollow: () -> Void
+
+    var body: some View {
+        let tour = store.tour(for: show)
+        let tourName = tour?.tourName ?? show.tour.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        let run = store.run(containing: show.id)
+        let night = run.flatMap { r in r.nightNumber(of: show.id).map { (r, $0) } }
+        FlowLayout(spacing: Space.x2) {
+            if let tourName {
+                if let tour {
+                    NavigationLink(value: AppRoute.tour(key: tour.key)) { HeaderChip(tourName, symbol: "map", link: true) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the tour")
+                } else {
+                    HeaderChip(tourName, symbol: "map", link: false)
+                }
+            }
+            if let (run, number) = night {
+                NavigationLink(value: AppRoute.run(key: run.key)) {
+                    HeaderChip("Night \(number) of \(run.nightCount)", symbol: "calendar.day.timeline.left", link: true, mono: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the run")
+            }
+            if !show.artist.isEmpty {
+                Button(action: toggleFollow) {
+                    HeaderChip(following ? "Following" : "Follow \(show.artist)",
+                               symbol: following ? "bell.fill" : "bell", link: false, filled: following)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(following ? "Following \(show.artist)" : "Follow \(show.artist)")
+                .accessibilityHint(following ? "Unfollows the band" : "Get alerts for the band's shows")
+                .accessibilityAddTraits(following ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// One header chip: outlined, or mint-tinted when it's on.
+private struct HeaderChip: View {
+    let title: String
+    let symbol: String
+    let link: Bool
+    var mono = false
+    var filled = false
+
+    init(_ title: String, symbol: String, link: Bool, mono: Bool = false, filled: Bool = false) {
+        self.title = title
+        self.symbol = symbol
+        self.link = link
+        self.mono = mono
+        self.filled = filled
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle.brand(Radius.lg)
+        HStack(spacing: Space.x1) {
+            Image(systemName: symbol).imageScale(.small).accessibilityHidden(true)
+            Text(title)
+                .font(mono ? .mono(.footnote, weight: .semibold) : .jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
+                .lineLimit(1)
+            if link {
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
+            }
+        }
+        .foregroundStyle(filled ? Color.brand : Color.textPrimary)
+        .padding(.horizontal, Space.x3)
+        .frame(minHeight: TouchTarget.minimum - 8)
+        .background(filled ? Color.brandSubtle : Color.surface, in: shape)
+        .overlay(shape.strokeBorder(filled ? Color.clear : Color.borderActive))
+        .frame(minHeight: TouchTarget.minimum)
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Tiles and ratings
+
+/// SF06's tiles: your rating, songs, new for you, bustouts, debuts and
+/// venue rating. A tile with no data is left out, never shown as 0.
+struct ShowTiles: View {
+    let show: Show
+    let newForYou: Int?
+
+    var body: some View {
+        let tiles = Self.models(show, newForYou: newForYou)
+        if !tiles.isEmpty { StatGrid(tiles, columns: 3) }
+    }
+
+    static func models(_ show: Show, newForYou: Int?) -> [StatTile.Model] {
+        let debuts = show.setlist.filter { $0.debut == true }.count
+        return [
+            show.rating.map { StatTile.Model(value: "\($0)/10", label: "your rating", accent: true, spoken: "Your rating, \($0) out of 10") },
+            .count(show.setlist.isEmpty ? nil : show.setlist.count, one: "song", many: "songs"),
+            newForYou.flatMap { $0 > 0 ? StatTile.Model(value: "\($0)", label: "new for you", accent: true) : nil },
+            .count(ShowCardFacts.bustoutCount(show), one: "bustout", many: "bustouts"),
+            .count(debuts, one: "debut", many: "debuts"),
+            show.venueRating.map { StatTile.Model(value: "\($0)/10", label: "venue rating", spoken: "Venue rating, \($0) out of 10") },
+        ].compactMap { $0 }
+    }
+}
+
+/// Rate or change the show and venue ratings: each one field
+/// (`ShowFieldEdit`). The tiles show what's set; these set it.
+struct ShowRatingButtons: View {
+    @Environment(ShowsStore.self) private var store
+    let show: Show
     /// Counts saved ratings, for the haptic (F-8).
     @State private var rated = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.x3) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Your show rating")
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.textSecondary)
-                    RatingFigure(rating: show.rating, size: 22)
-                }
-                Spacer()
-                RatingMenu(title: "Show rating", rating: show.rating) { rate(.rating, $0) }
-            }
-            Divider().overlay(Color.borderSubtle)
-            HStack {
-                Text("Venue rating")
-                    .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                Spacer()
-                RatingFigure(rating: show.venueRating, size: 15)
-                RatingMenu(title: "Venue rating", rating: show.venueRating) { rate(.venueRating, $0) }
-            }
-            Divider().overlay(Color.borderSubtle)
-            note
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.x2) { buttons }
+            VStack(alignment: .leading, spacing: Space.x2) { buttons }
         }
-        .brandCard(radius: Radius.xl2)
         .sensoryFeedback(.success, trigger: rated)
     }
 
-    @ViewBuilder private var note: some View {
-        if let comment = show.comment {
-            Button(action: editNote) {
-                HStack(alignment: .top, spacing: Space.x2) {
-                    Image(systemName: "text.bubble").foregroundStyle(Color.textMuted)
-                    Text(comment)
-                        .italic()
-                        .font(.jakarta(size: 15, relativeTo: .body))
-                        .foregroundStyle(Color.textSecondary)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Your note: \(comment)")
-            .accessibilityHint("Edit your note")
-        } else {
-            Button(action: editNote) {
-                Label("Add a note", systemImage: "square.and.pencil")
-                    .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                    .frame(minHeight: TouchTarget.minimum)
-            }
-            .tint(.brand)
-        }
+    @ViewBuilder private var buttons: some View {
+        RatingMenu(title: "Show rating", rating: show.rating,
+                   prompt: show.rating == nil ? "Rate the show" : "Change show rating") { rate(.rating, $0) }
+        RatingMenu(title: "Venue rating", rating: show.venueRating,
+                   prompt: show.venueRating == nil ? "Rate the venue" : "Change venue rating") { rate(.venueRating, $0) }
     }
 
     private func rate(_ field: ShowField, _ value: Int?) {
@@ -512,29 +546,11 @@ struct YourRatingsCard: View {
     }
 }
 
-/// "★ 8/10" in mint, or "Not rated".
-struct RatingFigure: View {
-    let rating: Int?
-    let size: CGFloat
-
-    var body: some View {
-        if let rating {
-            Text("★ \(rating)/10")
-                .font(.jakarta(size: size, weight: .bold, relativeTo: size > 18 ? .title3 : .body))
-                .monospacedDigit()
-                .foregroundStyle(Color.brand)
-        } else {
-            Text("Not rated")
-                .font(.jakarta(size: size > 18 ? 17 : 15, relativeTo: .body))
-                .foregroundStyle(Color.textMuted)
-        }
-    }
-}
-
 /// A 1–10 picker for one rating, with "No rating" to clear it.
 struct RatingMenu: View {
     let title: String
     let rating: Int?
+    var prompt: String? = nil
     let onChange: (Int?) -> Void
 
     var body: some View {
@@ -545,7 +561,7 @@ struct RatingMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Text(rating == nil ? "Rate" : "Change")
+            Label(prompt ?? (rating == nil ? "Rate" : "Change"), systemImage: rating == nil ? "star" : "star.fill")
                 .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
                 .padding(.horizontal, Space.x3)
                 .frame(minHeight: 36)
@@ -556,6 +572,102 @@ struct RatingMenu: View {
         .tint(.textPrimary)
         .accessibilityLabel(title)
         .accessibilityValue(rating.map { "\($0) out of 10" } ?? "Not rated")
+    }
+}
+
+/// Your note on the show (`comment`), or a prompt to add one.
+struct ShowNoteCard: View {
+    let note: String?
+    let edit: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.x2) {
+            SectionHeader("Your notes")
+            if let note {
+                Button(action: edit) {
+                    HStack(alignment: .top, spacing: Space.x2) {
+                        Image(systemName: "text.bubble").foregroundStyle(Color.textMuted)
+                        Text(note)
+                            .italic()
+                            .font(.jakarta(size: 15, relativeTo: .body))
+                            .foregroundStyle(Color.textSecondary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Your note: \(note)")
+                .accessibilityHint("Edit your note")
+            } else {
+                Button(action: edit) {
+                    Label("Add a note", systemImage: "square.and.pencil")
+                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
+                        .frame(minHeight: TouchTarget.minimum)
+                }
+                .tint(.brand)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard(radius: Radius.xl2)
+    }
+}
+
+// MARK: - Other shows at this venue
+
+/// Your other shows at this venue, newest first (three, then "All N" to the
+/// venue page). Hidden when this is your only one.
+struct OtherShowsAtVenue: View {
+    @Environment(ShowsStore.self) private var store
+    let show: Show
+
+    var body: some View {
+        if let key = VenueNames.venueKey(name: show.venue, city: show.city), !show.venue.isEmpty {
+            let others = ShowList.sorted(store.shows.filter {
+                $0.id != show.id && VenueNames.venueKey(name: $0.venue, city: $0.city) == key
+            }, by: .newest)
+            if !others.isEmpty {
+                VStack(alignment: .leading, spacing: Space.x2) {
+                    SectionHeader("Other shows at \(show.venue)", count: "\(others.count)")
+                    VStack(spacing: 0) {
+                        ForEach(Array(others.prefix(3).enumerated()), id: \.element.id) { index, other in
+                            NavigationLink(value: AppRoute.show(id: other.id)) { row(other) }
+                                .buttonStyle(.plain)
+                            if index < min(others.count, 3) - 1 { Divider().overlay(Color.borderSubtle) }
+                        }
+                    }
+                    .padding(.horizontal, Space.x3)
+                    .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
+                    NavigationLink(value: AppRoute.venue(key: key)) {
+                        Text(others.count + 1 > 4 ? "All \(others.count + 1) shows at this venue" : "Venue page")
+                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
+                            .foregroundStyle(Color.brand)
+                            .frame(minHeight: TouchTarget.minimum)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func row(_ other: Show) -> some View {
+        HStack(spacing: Space.x3) {
+            Text(other.isoDate.isEmpty ? other.date : other.isoDate)
+                .font(.monoDate)
+                .foregroundStyle(Color.textSecondary)
+            Text(other.artist.isEmpty ? "Unknown band" : other.artist)
+                .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
+                .foregroundStyle(Color.textPrimary)
+                .lineLimit(1)
+            Spacer(minLength: Space.x2)
+            if let rating = other.rating {
+                Text("\(rating)/10").font(.mono(.footnote, weight: .semibold)).foregroundStyle(Color.brand)
+            }
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.textMuted).accessibilityHidden(true)
+        }
+        .frame(minHeight: TouchTarget.minimum + 4)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -611,8 +723,17 @@ struct NoteEditor: View {
 // MARK: - Setlist
 
 /// The setlist by set and encore: tap a song to rate it, long-press to
-/// edit (the Stage 1 mockup). Every change is one `SetlistEdit`.
+/// edit (the Stage 1 mockup). Every change is one `SetlistEdit`. The
+/// source line and Re-sync sit under it (SF06).
 struct SetlistSection: View {
+    /// The source's Re-sync (or Archive review), run by the show page.
+    struct Resync {
+        let label: String
+        let busy: Bool
+        let busyLabel: String
+        let run: () -> Void
+    }
+
     @Environment(ShowsStore.self) private var store
     @Environment(AppRouter.self) private var router
     let show: Show
@@ -620,6 +741,7 @@ struct SetlistSection: View {
     @Binding var undo: DeletedSong?
     let reviewStoredProposal: () -> Void
     var bandSongs: (band: PublicBand, slugs: BandSongSlugs)? = nil
+    var resync: Resync? = nil
 
     @State private var editingSong: Song?
     @State private var addingSong = false
@@ -631,6 +753,7 @@ struct SetlistSection: View {
         let groups = SetGroups.group(show.setlist)
         let options = SetlistEdits.setOptions(existing: groups.map(\.label))
         VStack(alignment: .leading, spacing: Space.x4) {
+            SectionHeader("Setlist", count: show.setlist.isEmpty ? nil : (show.setlist.count == 1 ? "1 song" : "\(show.setlist.count) songs"))
             if show.setlistProposal?.status == "pending" {
                 Notice(title: "A setlist is waiting for your review",
                        text: "A setlist from \(sourceName(show.setlistProposal?.source)) was found for this show. Your ratings and comments are kept if you accept it.",
@@ -659,9 +782,10 @@ struct SetlistSection: View {
                 ForEach(groups) { group in
                     VStack(alignment: .leading, spacing: Space.x2) {
                         Text(group.label.uppercased())
-                            .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
+                            .font(.mono(.footnote, weight: .bold))
                             .tracking(0.8)
                             .foregroundStyle(Color.brand)
+                            .accessibilityLabel(group.label)
                             .accessibilityAddTraits(.isHeader)
                         VStack(spacing: 0) {
                             ForEach(Array(group.songs.enumerated()), id: \.element.id) { index, song in
@@ -716,6 +840,23 @@ struct SetlistSection: View {
             }
 
             SetlistCredit(show: show, source: source)
+            if let resync {
+                Button(action: resync.run) {
+                    HStack(spacing: Space.x2) {
+                        if resync.busy {
+                            ProgressView().controlSize(.small)
+                            Text(resync.busyLabel)
+                        } else {
+                            Label(resync.label, systemImage: "arrow.triangle.2.circlepath")
+                        }
+                    }
+                    .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
+                    .frame(minHeight: TouchTarget.minimum - 8)
+                }
+                .buttonStyle(.bordered)
+                .tint(.brand)
+                .disabled(resync.busy)
+            }
         }
         .sheet(item: $editingSong) { song in SongSheet(showId: show.id, song: song) }
         .sheet(isPresented: $addingSong) { AddSongSheet(showId: show.id, options: options, defaultSet: groups.last?.label ?? "Set I") }
@@ -800,9 +941,11 @@ struct SetlistSection: View {
     }
 }
 
-/// One song: its number, title and segue mark, a cover's original artist,
-/// a band source's footnote, jam chart and debut marks, and your rating
-/// and comment. Tapping it opens the rating sheet.
+/// One song: its position, title and segue mark, a "gap N" (bustout) or
+/// "debut" label, a cover's original artist, a band source's footnote and
+/// jam chart mark, your rating, and a note marker with your comment.
+/// Tapping it opens the rating sheet. No source stores a duration, so none
+/// is shown.
 struct SongRow: View {
     let number: Int
     let song: Song
@@ -814,21 +957,22 @@ struct SongRow: View {
         Button(action: onTap) {
             HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
                 Text("\(number)")
-                    .font(.jakarta(size: 13, relativeTo: .footnote))
-                    .monospacedDigit()
+                    .font(.mono(.footnote))
                     .foregroundStyle(Color.textMuted)
-                    .frame(minWidth: 20, alignment: .trailing)
-                VStack(alignment: .leading, spacing: 2) {
+                    .frame(minWidth: 22, alignment: .trailing)
+                VStack(alignment: .leading, spacing: 3) {
                     (Text(song.name.isEmpty ? "Untitled" : song.name).foregroundStyle(Color.textPrimary)
-                     + Text(segue.map { " \($0)" } ?? "").foregroundStyle(Color.brand).fontWeight(.bold))
+                     + Text(segue.map { " \($0)" } ?? "").font(.mono(.body, weight: .bold)).foregroundStyle(Color.brand))
                         .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                    if let seen {
-                        Text("Seen \(seen)×")
-                            .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                            .foregroundStyle(Color.brand)
-                            .padding(.horizontal, 6).padding(.vertical, 1)
-                            .background(Color.brand.opacity(0.12), in: Capsule())
-                            .accessibilityLabel(seen == 1 ? "Seen at 1 show" : "Seen at \(seen) shows")
+                    let tags = self.tags
+                    if !tags.isEmpty || seen != nil {
+                        FlowLayout(spacing: Space.x1, rowSpacing: Space.x1) {
+                            ForEach(tags, id: \.text) { $0 }
+                            if let seen {
+                                Tag("seen \(seen)×", style: .outline)
+                                    .accessibilityLabel(seen == 1 ? "Seen at 1 show" : "Seen at \(seen) shows")
+                            }
+                        }
                     }
                     let marks = self.marks
                     if !marks.isEmpty {
@@ -850,15 +994,23 @@ struct SongRow: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.x2)
-                if let rating = song.rating {
-                    Text("★ \(rating)")
-                        .font(.jakarta(size: 13, weight: .bold, relativeTo: .footnote))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.brand)
-                } else {
-                    Text("Rate")
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.textMuted)
+                HStack(spacing: Space.x1) {
+                    if song.comment != nil {
+                        Image(systemName: "text.bubble.fill")
+                            .font(.caption)
+                            .foregroundStyle(Color.textMuted)
+                            .accessibilityLabel("Has your note")
+                    }
+                    if let rating = song.rating {
+                        Text("★ \(rating)")
+                            .font(.mono(.footnote, weight: .bold))
+                            .foregroundStyle(Color.brand)
+                            .accessibilityLabel("Rated \(rating) out of 10")
+                    } else {
+                        Text("Rate")
+                            .font(.jakarta(size: 13, relativeTo: .footnote))
+                            .foregroundStyle(Color.textMuted)
+                    }
                 }
             }
             .padding(.vertical, Space.x2)
@@ -878,10 +1030,18 @@ struct SongRow: View {
         return ">"
     }
 
+    /// "gap 112" in orange for a bustout (phish.net's gap, 50 or more) and
+    /// "debut" in mint, each with its word, never color alone.
+    private var tags: [Tag] {
+        var out: [Tag] = []
+        if ShowCardFacts.isBustout(song), let gap = song.sourceGap { out.append(Tag("gap \(gap)", style: .bustout)) }
+        if song.debut == true { out.append(Tag("debut", style: .accent)) }
+        return out
+    }
+
     private var marks: [String] {
         var out: [String] = []
         if let cover = song.cover { out.append("\(cover) cover") }
-        if song.debut == true { out.append("Debut") }
         if song.jamchart == true { out.append(song.jamchartNote.map { "Jam chart: \($0)" } ?? "Jam chart") }
         if song.manuallyAdded == true { out.append("Added by you") }
         return out
@@ -1009,7 +1169,7 @@ struct QueuedShowDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x5) {
-                ShowHeader(date: entry.display.date, tour: nil, artist: entry.display.artist, venue: entry.display.venue,
+                ShowHeader(date: entry.display.date, artist: entry.display.artist, venue: entry.display.venue,
                            city: entry.display.city, state: nil, festival: nil)
                 switch entry.state {
                 case .queued:
