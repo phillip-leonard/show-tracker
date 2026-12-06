@@ -214,6 +214,19 @@ async function main() {
     await assertSucceeds(aliceCtx().storage().ref(`showPhotos/k/${ALICE}/a.png`).put(PNG, { contentType: 'image/png' }));
   });
 
+  // Profile photos (5.60.59): the account's own avatar.jpg, an image, accounts only.
+  await test('storage: a guest cannot upload a profile photo', async () => {
+    await assertFails(guestCtx().storage().ref(`profilePhotos/${GUEST}/avatar.jpg`).put(PNG, { contentType: 'image/jpeg' }));
+  });
+
+  await test('storage: an account uploads only its own avatar.jpg, as an image', async () => {
+    const s = aliceCtx().storage();
+    await assertSucceeds(s.ref(`profilePhotos/${ALICE}/avatar.jpg`).put(PNG, { contentType: 'image/jpeg' }));
+    await assertFails(s.ref(`profilePhotos/${BOB}/avatar.jpg`).put(PNG, { contentType: 'image/jpeg' }));
+    await assertFails(s.ref(`profilePhotos/${ALICE}/other.jpg`).put(PNG, { contentType: 'image/jpeg' }));
+    await assertFails(s.ref(`profilePhotos/${ALICE}/avatar.jpg`).put(PNG, { contentType: 'text/html' }));
+  });
+
   await testEnv.cleanup();
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);

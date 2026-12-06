@@ -1,5 +1,5 @@
 /**
- * community-rating — a show's score on its band's Songfish archive (5.60.58),
+ * community-rating — a show's score on its band's Songfish archive (5.60.60),
  * e.g. "elgoose.net 4.3/5 · 20 ratings" on a Goose show page.
  *
  *   GET /.netlify/functions/community-rating?artist=<name>&date=<YYYY-MM-DD>

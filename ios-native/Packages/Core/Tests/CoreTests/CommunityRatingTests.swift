@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-/// `community-rating`'s answer (5.60.58), as the function sends it
+/// `community-rating`'s answer (5.60.60), as the function sends it
 /// (tests/setlists/communityRating.test.js pins the server side).
 struct CommunityRatingTests {
     @Test func decodesTheAnswerAndReadsWell() throws {

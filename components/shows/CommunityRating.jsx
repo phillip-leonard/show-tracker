@@ -1,6 +1,6 @@
 'use client';
 
-// A show's score on its band's Songfish archive (5.60.58): "El Goose fans
+// A show's score on its band's Songfish archive (5.60.60): "El Goose fans
 // ★ 4.3/5 · 20 ratings", linking to the show's page there. Read by
 // community-rating (netlify/functions/lib/communityRating.js) and cached a
 // day; nothing shows while it loads, for a band no archive covers, or for a

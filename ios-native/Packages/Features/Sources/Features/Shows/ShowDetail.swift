@@ -59,7 +59,7 @@ struct ShowDetailView: View {
     let onDelete: () -> Void
 
     @State private var source: SetlistSourceAnswer?
-    /// The band archive's fans' score (5.60.58), only for a band source.
+    /// The band archive's fans' score (5.60.60), only for a band source.
     @State private var communityRating: CommunityRating?
     @State private var festival: String?
     @State private var editingNote = false
@@ -526,7 +526,7 @@ struct ShowTiles: View {
 }
 
 /// "El Goose fans ★ 4.3/5 · 20 ratings", opening the show's page there
-/// (5.60.58). Read only; your rating is the tiles' and the buttons'.
+/// (5.60.60). Read only; your rating is the tiles' and the buttons'.
 struct CommunityRatingLink: View {
     @Environment(AppRouter.self) private var router
     let rating: CommunityRating
