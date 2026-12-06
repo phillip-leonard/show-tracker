@@ -111,6 +111,9 @@ public enum NotificationKind: String, Sendable, CaseIterable {
 
     public var isEngagement: Bool { [.commentReply, .commentLike, .commentMention, .photoLike].contains(self) }
 
+    /// Something another person did: the inbox's "Friends" filter.
+    public var isFromPeople: Bool { isEngagement || self == .meetupJoin }
+
     /// An SF Symbol for the row.
     public var symbol: String {
         switch self {

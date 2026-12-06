@@ -42,7 +42,7 @@ struct FriendActivitySection: View {
                     .foregroundStyle(Color.brand)
             }
         } header: {
-            Text("Friend activity")
+            SectionHeader("Activity").textCase(nil)
         }
         .brandRow()
         .task { await activity.refreshIfStale() }
@@ -203,13 +203,13 @@ struct ActivityRow: View {
                         .foregroundStyle(Color.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(item.timestamp, format: .relative(presentation: .named))
-                        .font(.caption)
+                        .font(.brand(.xs))
                         .foregroundStyle(Color.textSecondary)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: icon)
                     .font(.footnote)
-                    .foregroundStyle(item.action == .ratedShow ? Color.brand : Color.brand)
+                    .foregroundStyle(Color.brand)
                     .accessibilityHidden(true)
             }
             .contentShape(Rectangle())

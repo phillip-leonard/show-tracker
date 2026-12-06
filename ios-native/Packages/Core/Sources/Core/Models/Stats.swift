@@ -123,6 +123,27 @@ public struct PublicUserStats: Decodable, Hashable, Sendable {
     public var rank: Int?
     public var rankedOf: Int?
     public var computedAt: FlexibleDate?
+
+    /// From the stored fields. A count that is missing or not a whole
+    /// number of zero or more is nil, so it's hidden rather than shown as 0.
+    public init(fields: [String: Any]) {
+        func count(_ key: String) -> Int? {
+            guard let n = fields[key] as? NSNumber, !(n is Bool) else { return nil }
+            let d = n.doubleValue
+            guard d.isFinite, d >= 0, d == d.rounded() else { return nil }
+            return Int(d)
+        }
+        statsVersion = count("statsVersion")
+        showCount = count("showCount") ?? 0
+        songCount = count("songCount") ?? 0
+        ratedSongCount = count("ratedSongCount") ?? 0
+        venueCount = count("venueCount") ?? 0
+        // rank / rankedOf are left out: "N of M" would show a user count
+        // (CLAUDE.md, decision 2026-11-14).
+        rank = nil
+        rankedOf = nil
+        computedAt = nil
+    }
 }
 
 public struct NameCount: Decodable, Hashable, Sendable {

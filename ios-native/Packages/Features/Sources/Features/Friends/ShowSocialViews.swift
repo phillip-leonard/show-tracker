@@ -45,7 +45,9 @@ struct ShowsToConfirmSection: View {
                                onNo: { Task { notice = await friends.answer(s, confirmed: false) } })
                 }
             } header: {
-                Text("Shows to confirm")
+                SectionHeader("Shows to confirm",
+                              count: "\(friends.pendingTags.count + friends.pendingEmailTags.count + friends.pendingSuggestions.count)")
+                    .textCase(nil)
             }
             .brandRow()
         }
@@ -184,9 +186,11 @@ struct TaggedWithCard: View {
 // MARK: - Shows together (person sheet)
 
 /// Your shows a friend was at too (`friends.js showsTogether`, mutual
-/// friends only). Each opens your own show.
+/// friends only), as cards with both ratings (Year in Review's buddy).
+/// Each opens your own show.
 struct ShowsTogetherList: View {
     @Environment(FriendsStore.self) private var friends
+    @Environment(ShowsStore.self) private var myShows
     let friendUid: String
     let name: String
     @State private var shows: [ShowsTogetherResponse.TogetherShow]?
@@ -199,18 +203,19 @@ struct ShowsTogetherList: View {
                     ContentUnavailableView("No shows together yet", systemImage: "music.mic",
                                            description: Text("Shows you and \(name) have both logged appear here."))
                 } else {
+                    let today = ShowDate.today()
                     List(shows) { show in
                         NavigationLink {
                             ShowDetailScreen(id: show.id).brandScreen()
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(show.artist).font(.brand(.base, weight: .medium))
-                                Text([show.venue, ShowDateText.display(show.date)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
-                            }
+                            ShowCard(PersonTogetherSection.card(show, mine: myShows.show(id: show.id), friend: name, today: today),
+                                     setLineLimit: 1)
                         }
-                        .listRowBackground(Color.surface)
+                        .listRowInsets(EdgeInsets(top: Space.x1, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
+                    .listStyle(.plain)
                 }
             } else if let problem {
                 ContentUnavailableView {

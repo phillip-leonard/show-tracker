@@ -489,4 +489,14 @@ public final class FriendsStore {
               snap.exists else { return nil }
         return try? snap.decodeProfile()
     }
+
+    /// Someone's numbers as other accounts see them (`publicUserStats/{uid}`,
+    /// written only by the server, as the web's profile sheet reads them).
+    /// nil when there's none yet or it can't be read.
+    public func publicStats(uid: String) async -> PublicUserStats? {
+        let db = await Database.ready()
+        guard let snap = try? await withDeadline(.seconds(10), { try await db.document("publicUserStats/\(uid)").getDocument() }),
+              snap.exists, let data = snap.data() else { return nil }
+        return PublicUserStats(fields: data)
+    }
 }

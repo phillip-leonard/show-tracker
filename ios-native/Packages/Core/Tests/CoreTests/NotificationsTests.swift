@@ -115,6 +115,11 @@ struct NotificationsTests {
         let pending = try note(#"{"type":"venue_bucket_list_match","message":"c"}"#, id: "c")
         #expect(NotificationLists.sorted([a, b, pending]).map(\.id) == ["c", "b", "a"], "one still waiting for its server time goes first")
         #expect(NotificationLists.bandAlerts([a, b, pending]).map(\.id) == ["b", "c"])
+        let reply = try note(#"{"type":"comment_reply","message":"r"}"#, id: "r")
+        let join = try note(#"{"type":"meetup_join","message":"j"}"#, id: "j")
+        let anniversary = try note(#"{"type":"anniversary","message":"n"}"#, id: "n")
+        #expect(NotificationLists.fromFriends([a, b, reply, join, anniversary, pending]).map(\.id) == ["a", "r", "j"],
+                "the Friends filter: what other people did")
     }
 
     @Test func theInboxLinkOpensTheInbox() {
