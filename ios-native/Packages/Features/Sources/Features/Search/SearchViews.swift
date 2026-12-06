@@ -15,10 +15,18 @@ struct SearchHome: View {
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
     @Environment(SavedSearchesStore.self) private var savedSearches
+    @Environment(AppRouter.self) private var router
     @State private var query = ""
     @State private var scope: QuickSearch.Scope = .all
     @State private var recent: [RecentSearch] = []
     @State private var browsingTours = false
+    /// Whether the search field is active. A result closes it before
+    /// opening (4.0.86): left active, the field stayed in front and the
+    /// show opened behind it.
+    @State private var searchActive = false
+    /// The text to put back when you come back from a result, since closing
+    /// the search clears it.
+    @State private var returnQuery: String?
 
     private var uid: String? { session.user?.uid }
     private var today: String { ShowDate.today() }
@@ -33,12 +41,24 @@ struct SearchHome: View {
         }
         .brandScreen()
         .navigationTitle("Search")
-        .searchable(text: $query, prompt: "Bands, venues, cities, songs")
+        .searchable(text: $query, isPresented: $searchActive, prompt: "Bands, venues, cities, songs")
         .searchScopes($scope, activation: .onSearchPresentation) {
             ForEach(QuickSearch.Scope.allCases) { Text($0.label).tag($0) }
         }
         .sheet(isPresented: $browsingTours) { TourBrowseSheet(start: .search) }
-        .onAppear(perform: reload)
+        .onAppear {
+            reload()
+            if let kept = returnQuery, query.isEmpty { query = kept }
+            returnQuery = nil
+        }
+    }
+
+    /// Closes the search, then opens the screen on the Search tab's stack.
+    private func open(_ route: AppRoute) {
+        let kept = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        returnQuery = kept.isEmpty ? nil : query
+        searchActive = false
+        router.push(route)
     }
 
     /// Saved searches come from Firestore (`SavedSearchesStore`), shared
@@ -54,10 +74,10 @@ struct SearchHome: View {
 
     @ViewBuilder private var home: some View {
         Section {
-            NavigationLink(value: AppRoute.advancedSearch) {
+            OpenRow(action: { open(AppRoute.advancedSearch) }) {
                 row("Advanced search", detail: "Filter by band, place, dates, tour, rating, notes or song", symbol: "line.3.horizontal.decrease.circle")
             }
-            NavigationLink(value: AppRoute.artistGroups) {
+            OpenRow(action: { open(AppRoute.artistGroups) }) {
                 row("By artist", detail: "Every band you've seen, with your shows of each", symbol: "music.mic")
             }
             Button { browsingTours = true } label: {
@@ -70,7 +90,7 @@ struct SearchHome: View {
         if !saved.isEmpty {
             Section {
                 ForEach(saved) { search in
-                    NavigationLink(value: AppRoute.advancedSearchWith(search.filters)) {
+                    OpenRow(action: { open(AppRoute.advancedSearchWith(search.filters)) }) {
                         Label(search.name, systemImage: "bookmark")
                             .foregroundStyle(Color.textPrimary)
                     }
@@ -88,7 +108,7 @@ struct SearchHome: View {
             Section {
                 ForEach(recent) { item in
                     if let filters = item.filters {
-                        NavigationLink(value: AppRoute.advancedSearchWith(filters)) {
+                        OpenRow(action: { open(AppRoute.advancedSearchWith(filters)) }) {
                             recentLabel(item.summary)
                         }
                     } else {
@@ -148,22 +168,22 @@ struct SearchHome: View {
                 .listRowBackground(Color.clear)
         } else {
             group(.bands, r.bands) { row in
-                NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: row.name))) {
+                OpenRow(action: { open(AppRoute.band(slug: BandDirectory.slug(forArtist: row.name))) }) {
                     SearchResultRow(symbol: "guitars", title: row.name, detail: row.detail, trailing: Self.shows(row.count))
                 }
             }
             group(.songs, r.songs) { row in
-                NavigationLink(value: AppRoute.song(artist: row.artistSlug, song: row.songSlug)) {
+                OpenRow(action: { open(AppRoute.song(artist: row.artistSlug, song: row.songSlug)) }) {
                     SearchResultRow(symbol: "music.note", title: row.title, detail: row.artistName, trailing: "×\(row.timesSeen)")
                 }
             }
             group(.venues, r.venues) { row in
-                NavigationLink(value: AppRoute.myShows(row.filter)) {
+                OpenRow(action: { open(AppRoute.myShows(row.filter)) }) {
                     SearchResultRow(symbol: "mappin.and.ellipse", title: row.name, detail: row.detail, trailing: Self.shows(row.count))
                 }
             }
             group(.shows, r.shows) { show in
-                NavigationLink(value: AppRoute.show(id: show.id)) {
+                OpenRow(action: { open(AppRoute.show(id: show.id)) }) {
                     SearchResultRow(symbol: "ticket", title: show.artist.isEmpty ? "Unknown band" : show.artist,
                                     detail: show.venue.isEmpty ? nil : show.venue,
                                     trailing: show.isoDate.isEmpty ? show.date : show.isoDate)
@@ -171,7 +191,7 @@ struct SearchHome: View {
             }
         }
         Section {
-            NavigationLink(value: AppRoute.advancedSearch) {
+            OpenRow(action: { open(AppRoute.advancedSearch) }) {
                 Label("More filters in Advanced search", systemImage: "line.3.horizontal.decrease.circle")
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.brand)
@@ -215,6 +235,28 @@ struct SearchHome: View {
 }
 
 /// One search result: a type icon, the name, a detail and a mono count or date.
+/// A Search row that opens a screen, drawn like a `NavigationLink` row.
+/// A button, so the search can close before the screen opens.
+private struct OpenRow<Content: View>: View {
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Space.x2) {
+                content
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.textMuted)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct SearchResultRow: View {
     let symbol: String
     let title: String
