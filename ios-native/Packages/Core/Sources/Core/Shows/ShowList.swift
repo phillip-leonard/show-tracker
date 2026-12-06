@@ -248,6 +248,19 @@ public enum ShowList {
         return order.map { YearSection(year: $0, shows: groups[$0] ?? []) }
     }
 
+    /// Shows already in order, grouped by year as they come (a saved
+    /// search's list keeps the web's order).
+    public static func yearSections(inOrder shows: [Show]) -> [YearSection] {
+        var order: [String] = []
+        var groups: [String: [Show]] = [:]
+        for show in shows {
+            let year = ShowDate.year(show.date)
+            if groups[year] == nil { order.append(year) }
+            groups[year, default: []].append(show)
+        }
+        return order.map { YearSection(year: $0, shows: groups[$0] ?? []) }
+    }
+
     // MARK: By artist (the web's artistGroups)
 
     /// A band and its shows, for the By artist view.

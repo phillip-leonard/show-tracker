@@ -315,4 +315,14 @@ Calls made while building the Shows tab, for the record:
 - **Cleaning on the way in**: a migrated search keeps only the twelve filters; a non-text field becomes "any", and `minRating` must be a whole number from 0 to 10 (both apps already stored it as a number).
 - **Recent searches stay per device** (localStorage, UserDefaults).
 - **Deletion**: `savedSearches` joins `USER_SUBTREE` in `userDataPurge.js`.
-- **Not in 3c**: the native Shows tab's saved-search toggles (the web's "Saved:" row on My Shows). They read `SavedSearchesStore.saved`; that's the next native PR.
+- **Not in 3c**: the native Shows tab's saved-search toggles (the web's "Saved:" row on My Shows): 3d (§15).
+
+## 15. Part 3d as built (native 4.0.64)
+
+The web's "Saved:" toggles on My Shows, on the native Shows tab:
+
+- **Where**: a row of `ToggleChip`s under Past | Upcoming, when you have shows and saved searches. One is on at a time; tapping it again turns it off. Turning one on clears the text, year and day, as the web's `toggleSavedSearch` does.
+- **The list**: `ShowSearch.savedSearchShows`, the web's `savedSearchShows`: Advanced search's matching (tour and festival filters included), newest first with an unreadable date first. It's drawn by year in that order whatever the sort and view, as the web draws one date-sorted list. The count line reads "“Name” · N of M shows". Relive, the backfill card and the Chase list hide, as the web hides its extras.
+- **Filter badge** counts a saved search as one more filter (the web's `extraActiveCount`). The Filter & sort sheet names it, with Turn off, and Clear filters clears it too.
+- **One difference from the web, on purpose**: setting the text, a year or a day while a saved search is on turns the saved search off. The web keeps the saved search and quietly ignores what you typed.
+- **Live**: the toggle is kept by name and read from `SavedSearchesStore`, so a search edited on another device updates the list, and one deleted there turns off.
