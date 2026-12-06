@@ -12,6 +12,7 @@ import { bandHref } from '@/lib/showRouting';
 import { sourceLabel, resolveSource, SETLIST_SOURCES } from '@/lib/setlistSources';
 import SetlistView from './SetlistView';
 import SetlistfmAttribution from './SetlistfmAttribution';
+import CommunityRating from './CommunityRating';
 import BandSourceAttribution from './BandSourceAttribution';
 import { Avatar, Button } from '@/components/ui';
 import EntityInfoPanel from '@/components/EntityInfoPanel';
@@ -634,6 +635,9 @@ export default function ShowDetailView({
               <span className="text-sm font-semibold text-amber">{show.venueRating}/10</span>
             )}
           </div>
+
+          {/* The band archive's own fans' score (5.60.60), when it has one. */}
+          <CommunityRating artist={show.artist} date={show.date} enabled={artistSource.isBandSource} />
         </div>
 
         {/* Show note */}

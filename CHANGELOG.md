@@ -4,6 +4,37 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.60] — 2026-12-05
+
+Ships in **iOS 3.13.76** (Capacitor) and **native 4.0.83**. Renumbered from 5.60.54 / 3.13.70 / 4.0.76 (opened), then 5.60.58 / 3.13.74 / 4.0.81: main passed both before it merged.
+
+**Goose shows carry El Goose's fan score.** A Goose show page now shows the
+score elgoose.net's own fans gave the show ("El Goose fans ★ 4.3/5 · 20
+ratings"), linking to that show's page there. Your own rating is untouched;
+this only reads.
+
+- Songfish's v2 API has no ratings, so the new public `community-rating`
+  function (`GET ?artist=&date=`) reads the score from the show's public page
+  badge (`sf-rating-avg`, `sf-badge-max`, `sf-rating-count`). It asks only
+  enabled sites in `songfishSites.js`, for a mapped artist: the day's show
+  list for the permalink, then the page. Two requests per show per day at
+  most.
+- `netlify/functions/lib/communityRating.js`: input validated with
+  `cacheGuard`, the cache key built on the server, every miss counted with
+  `checkProxyLimit(event, 'metadata')`, only a good upstream answer cached
+  (`communityRatingCache`, a day; "nobody rated it yet" counts as an answer),
+  six hours at the CDN. An upstream failure answers `rating: null` and isn't
+  cached, so a show page never shows an error.
+- `communityRatingCache` is deny-all in `firestore.rules`.
+- Website: `components/shows/CommunityRating.jsx` on the show page, for
+  band-source shows. Native: `CommunityRating` in Core, cached in
+  `ShowsStore`, a `CommunityRatingLink` under the rating buttons.
+- Tests: `tests/setlists/communityRating.test.js` (parser against a real page,
+  permalink validation, cache, limit, the function) and
+  `CommunityRatingTests` (native).
+
+---
+
 ## [5.60.59] — 2026-12-06
 
 Ships in **iOS 3.13.75** (Capacitor) and **native 4.0.82**. Renumbered from 5.60.55 / 3.13.71 / 4.0.77, which were below main by the time it merged.
