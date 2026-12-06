@@ -1102,7 +1102,7 @@ service cloud.firestore {
     match /passwordResetTokens/{tokenHash} {
       allow read, write: if false;
     }
-    // A Songfish archive's score for a show (5.60.54): written only by
+    // A Songfish archive's score for a show (5.60.58): written only by
     // community-rating from the site's own page, read only through it.
     match /communityRatingCache/{key} {
       allow read, write: if false;

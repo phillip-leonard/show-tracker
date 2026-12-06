@@ -636,7 +636,7 @@ export default function ShowDetailView({
             )}
           </div>
 
-          {/* The band archive's own fans' score (5.60.54), when it has one. */}
+          {/* The band archive's own fans' score (5.60.58), when it has one. */}
           <CommunityRating artist={show.artist} date={show.date} enabled={artistSource.isBandSource} />
         </div>
 

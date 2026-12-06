@@ -56,7 +56,7 @@ const NOT_USER_OWNED = {
   venues: 'Shared venue records. Only verifiedOwnerUid is user-linked, and it is tombstoned.',
   voters: 'Subcollection of roadmapItems, keyed by uid. Handled explicitly.',
   wikiCache: 'Cache of Wikipedia lookups.',
-  communityRatingCache: 'Cache of a Songfish archive\'s public show score (5.60.54). No uid anywhere.',
+  communityRatingCache: 'Cache of a Songfish archive\'s public show score (5.60.58). No uid anywhere.',
   passwordResetLog: 'Outcome and time of each password reset request (5.60.51). No address, no uid.',
   venueAnnouncements: 'Venue-authored, not user-authored.',
   festivals: 'Shared canonical festival records; createdBy is tombstoned. firestore.rules forbids deleting them.',

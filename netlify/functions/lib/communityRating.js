@@ -1,6 +1,6 @@
 /**
  * communityRating — a Songfish archive's own fans' score for a show
- * (5.60.54), "4.3/5 from 20 ratings" on elgoose.net, shown on our show page
+ * (5.60.58), "4.3/5 from 20 ratings" on elgoose.net, shown on our show page
  * as a link to theirs. Your own rating is untouched; this only reads.
  *
  * Songfish's v2 API has no ratings (v_api_ratings and v_api_showratings are

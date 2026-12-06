@@ -1,5 +1,5 @@
 /**
- * community-rating (5.60.54): a show's score on its band's Songfish archive,
+ * community-rating (5.60.58): a show's score on its band's Songfish archive,
  * read from the show page's badge, cached a day, behind the metadata limit.
  *
  *   node tests/setlists/communityRating.test.js

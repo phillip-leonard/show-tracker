@@ -612,7 +612,7 @@ public final class ShowsStore {
         await sources?.answer(for: show)
     }
 
-    /// The band archive's own fans' score for this show (5.60.54), or nil.
+    /// The band archive's own fans' score for this show (5.60.58), or nil.
     public func communityRating(for show: Show) async -> CommunityRating? {
         await communityRatings?.rating(for: show)
     }

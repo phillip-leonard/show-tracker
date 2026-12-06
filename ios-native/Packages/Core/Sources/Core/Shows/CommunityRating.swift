@@ -1,6 +1,6 @@
 import Foundation
 
-/// A show's score on its band's Songfish archive (5.60.54), "El Goose fans
+/// A show's score on its band's Songfish archive (5.60.58), "El Goose fans
 /// ★ 4.3/5 · 20 ratings": read by the `community-rating` function from the
 /// site's show page and cached there a day. The app only shows it and links
 /// to the page; your own rating is separate.
