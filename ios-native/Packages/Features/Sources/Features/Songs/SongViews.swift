@@ -7,34 +7,55 @@ import SwiftUI
 // both from the shows on this phone (`ShowsStore.songIndex`, the Swift copy
 // of `lib/songIndex.js`). Guests too: it's their own data.
 
-/// Every song you've seen: times seen and the average of your ratings,
-/// searchable and sortable. Each row is one song page (the strict artist
-/// slug and the title, Stage 4 call C), so the same title by two bands is
-/// two rows.
+/// Every song you've seen: times seen, the average of your ratings and
+/// when you last heard it, searchable, with chips for the year, the band,
+/// the sort and originals only (Part 6, SF12). Each row is one song page
+/// (the strict artist slug and the title, Stage 4 call C), so the same
+/// title by two bands is two rows.
 struct SongListView: View {
     @Environment(ShowsStore.self) private var store
-    /// One year's songs (Stats' year picker, 4-8), or nil for all time.
-    var year: String? = nil
     @State private var query = ""
     @State private var sort: SongList.Sort = .timesSeen
+    @State private var year: String?
+    @State private var band: String?
+    @State private var originalsOnly = false
+
+    /// One year's songs (Stats' year picker, 4-8), or nil for all time.
+    init(year: String? = nil) {
+        _year = State(initialValue: year)
+    }
 
     /// "Longest since seen" counts gaps across every show, so it's for all time only.
     private var sorts: [SongList.Sort] { year == nil ? SongList.Sort.allCases : SongList.Sort.allCases.filter { $0 != .gap } }
 
+    private var years: [String] {
+        Array(Set(store.shows.map { ShowDate.year($0.date) }.filter { !$0.isEmpty })).sorted(by: >)
+    }
+
     var body: some View {
         let all = year.map { SongList.rows(SongIndex.build(StatsLists.shows(store.shows, in: .year($0)))) }
             ?? SongList.rows(store.songIndex)
-        let rows = SongList.sorted(SongList.filtered(all, query: query), by: sort)
+        let bands = SongList.bands(all)
+        let narrowed = SongList.narrowed(all, band: band, originalsOnly: originalsOnly)
+        let rows = SongList.sorted(SongList.filtered(narrowed, query: query), by: sort == .gap && year != nil ? .timesSeen : sort)
         List {
+            Section {
+                chips(bands: bands)
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+
             Section {
                 ForEach(rows) { row in
                     NavigationLink(value: AppRoute.song(artist: row.artistSlug, song: row.songSlug)) {
                         SongListRow(row: row, sort: sort)
                     }
                 }
+            } footer: {
+                // No total: rows are per band, and Stats' "Different song titles"
+                // counts a title once, so two numbers would disagree (4-4).
+                if originalsOnly { Text("Originals: songs you've never heard played as a cover.") }
             }
-            // No total: rows are per band, and Stats' "Different song titles"
-            // counts a title once, so two numbers would disagree (4-4).
             .brandRow()
         }
         .overlay {
@@ -42,24 +63,82 @@ struct SongListView: View {
                 ProgressView("Loading your songs")
             } else if all.isEmpty {
                 ContentUnavailableView("No songs yet", systemImage: "music.note",
-                                       description: Text("Add a show with a setlist, and every song you heard lands here."))
+                                       description: Text(year.map { "None of your \($0) shows has a setlist yet." }
+                                                         ?? "Add a show with a setlist, and every song you heard lands here."))
             } else if rows.isEmpty {
-                ContentUnavailableView.search(text: query)
+                if query.isEmpty {
+                    ContentUnavailableView("No songs match", systemImage: "line.3.horizontal.decrease.circle",
+                                           description: Text("Try another band, or turn off Originals."))
+                } else {
+                    ContentUnavailableView.search(text: query)
+                }
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Songs or bands")
         .navigationTitle(year.map { "Songs · \($0)" } ?? "Songs")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
+        .onChange(of: year) {
+            if year != nil, sort == .gap { sort = .timesSeen }
+            if let band, !SongList.bands(year.map { SongList.rows(SongIndex.build(StatsLists.shows(store.shows, in: .year($0)))) }
+                                         ?? SongList.rows(store.songIndex)).contains(where: { $0.slug == band }) {
+                self.band = nil
+            }
+        }
+    }
+
+    /// Year, band, sort and Originals, in one scrolling row.
+    private func chips(bands: [(slug: String, name: String, count: Int)]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.x2) {
+                MenuChip(title: year ?? "All years", isSet: year != nil) {
+                    Picker("Year", selection: $year) {
+                        Text("All years").tag(String?.none)
+                        ForEach(years, id: \.self) { Text($0).tag(Optional($0)) }
+                    }
+                }
+                if bands.count > 1 {
+                    MenuChip(title: band.flatMap { b in bands.first { $0.slug == b }?.name } ?? "All bands", isSet: band != nil) {
+                        Picker("Band", selection: $band) {
+                            Text("All bands").tag(String?.none)
+                            ForEach(bands, id: \.slug) { Text($0.name).tag(Optional($0.slug)) }
+                        }
+                    }
+                }
+                MenuChip(title: sort.label, isSet: sort != .timesSeen) {
                     Picker("Sort by", selection: $sort) {
                         ForEach(sorts) { Text($0.label).tag($0) }
                     }
-                } label: {
-                    Label("Sort", systemImage: "arrow.up.arrow.down")
                 }
+                ToggleChip("Originals", isOn: $originalsOnly)
             }
+            .padding(.horizontal, Space.x4)
+            .padding(.vertical, Space.x1)
         }
+    }
+}
+
+/// A chip that opens a menu: the value it's set to, and a chevron.
+struct MenuChip<Content: View>: View {
+    let title: String
+    let isSet: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Menu(content: content) {
+            HStack(spacing: 4) {
+                Text(title).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
+            }
+            .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
+            .foregroundStyle(isSet ? Color.onAccent : Color.textPrimary)
+            .padding(.horizontal, Space.x3)
+            .padding(.vertical, 6)
+            .background(isSet ? Color.brand : Color.surface, in: RoundedRectangle.brand(Radius.lg))
+            .overlay(RoundedRectangle.brand(Radius.lg).strokeBorder(isSet ? Color.clear : Color.borderActive))
+            .frame(minHeight: TouchTarget.minimum)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
     }
 }
 
@@ -74,21 +153,27 @@ struct SongListRow: View {
                     .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(2)
-                Text(row.artistName)
-                    .font(.jakarta(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color.textSecondary)
-                    .lineLimit(1)
+                HStack(spacing: Space.x1) {
+                    Text(row.artistName)
+                        .font(.jakarta(size: 13, relativeTo: .footnote))
+                        .foregroundStyle(Color.textSecondary)
+                        .lineLimit(1)
+                    if !lastHeard.isEmpty {
+                        Text("· last \(lastHeard)")
+                            .font(.mono(.caption))
+                            .foregroundStyle(Color.textMuted)
+                            .lineLimit(1)
+                    }
+                }
             }
             Spacer(minLength: Space.x2)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(sort == .gap ? gapText : "\(row.timesSeen)×")
-                    .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.textPrimary)
+                Text(sort == .gap ? gapText : "×\(row.timesSeen)")
+                    .font(.mono(.subheadline, weight: .semibold))
+                    .foregroundStyle(sort == .gap && row.currentGap > 0 ? Color.bustout : Color.textPrimary)
                 if let rating = row.averageRating {
                     Text("★ \(rating.formatted(.number.precision(.fractionLength(1))))")
-                        .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                        .monospacedDigit()
+                        .font(.mono(.caption, weight: .semibold))
                         .foregroundStyle(Color.brand)
                 }
             }
@@ -97,10 +182,13 @@ struct SongListRow: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private var gapText: String { row.currentGap == 0 ? "Last show" : "\(row.currentGap) since" }
+    private var lastHeard: String { ShowDate.isoDay(row.lastSeen) }
+
+    private var gapText: String { row.currentGap == 0 ? "last show" : "gap \(row.currentGap)" }
 
     private var accessibilityText: String {
         var parts = [row.title, row.artistName, row.timesSeen == 1 ? "seen once" : "seen \(row.timesSeen) times"]
+        if !lastHeard.isEmpty { parts.append("last heard \(ShowDateText.spoken(row.lastSeen))") }
         if let rating = row.averageRating { parts.append("average rating \(rating.formatted(.number.precision(.fractionLength(1))))") }
         if sort == .gap { parts.append(row.currentGap == 0 ? "at your last show" : "\(row.currentGap) shows since") }
         return parts.joined(separator: ", ")

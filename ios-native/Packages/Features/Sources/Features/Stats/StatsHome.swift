@@ -80,64 +80,21 @@ struct StatsHome: View {
                 .listRowBackground(Color.clear)
             }
 
+            // Year in Review first, under the year chips (Part 6, SF11).
+            yearInReviewCard(year: year)
+
             Section {
                 TotalsGrid(numbers: numbers, yearsActive: year == nil ? stats.yearsActive : nil)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             } header: {
-                Text(year.map { "Your \($0)" } ?? "All time")
+                SectionHeader(year.map { "Your \($0)" } ?? "All time").textCase(nil)
             } footer: {
                 statusNote(stats, numbers: numbers, period: period)
             }
-            .brandRow()
-
-            averageSection(numbers)
 
             if year == nil {
                 rankSection(stats)
-
-                // Community (Stage 4, F-1): next to where you rank.
-                CommunitySection()
-
-                if RecapWindow.shown(isAccount: !isGuest) {
-                    Section {
-                        Button { router.show(RecapWindow.url) } label: {
-                            Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Your \(String(RecapWindow.year)) in review")
-                                        .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                                        .foregroundStyle(Color.textPrimary)
-                                    Text("Opens on mysetlists.net. Sign in there the first time.")
-                                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                                        .foregroundStyle(Color.textSecondary)
-                                }
-                            } icon: {
-                                Image(systemName: "sparkles").foregroundStyle(Color.brand)
-                            }
-                        }
-                    }
-                    .brandRow()
-                }
-            }
-
-            // Year in Review (6-10), natively for the year picked: every
-            // year but 2026 before Jan 16 (the card above opens the web).
-            if let picked = year.flatMap(Int.init), !isGuest, YearReview.isNative(year: picked) {
-                Section {
-                    NavigationLink(value: AppRoute.yearInReview(user: "", year: String(picked))) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Your \(String(picked)) in review")
-                                    .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                                    .foregroundStyle(Color.textPrimary)
-                                Text("Top bands and songs, rare ones, your show buddy and a card to share")
-                                    .font(.jakarta(size: 13, relativeTo: .footnote))
-                                    .foregroundStyle(Color.textSecondary)
-                            }
-                        } icon: {
-                            Image(systemName: "sparkles").foregroundStyle(Color.brand)
-                        }
-                    }
-                }
-                .brandRow()
             }
 
             if !stats.showsByYear.isEmpty {
@@ -148,7 +105,7 @@ struct StatsHome: View {
                     }
                     .padding(.vertical, Space.x2)
                 } header: {
-                    Text("Shows by year")
+                    SectionHeader("Shows by year").textCase(nil)
                 } footer: {
                     Text("Touch and drag to read a year. Tap a bar to see that year.")
                 }
@@ -160,7 +117,7 @@ struct StatsHome: View {
                     MonthHeatmap(counts: numbers.showsByMonth)
                         .padding(.vertical, Space.x2)
                 } header: {
-                    Text("Shows by month")
+                    SectionHeader("Shows by month").textCase(nil)
                 } footer: {
                     Text(year == nil ? "Every year added up." : "\(numbers.showCount.formatted()) show\(numbers.showCount == 1 ? "" : "s") in \(year!).")
                 }
@@ -169,92 +126,106 @@ struct StatsHome: View {
 
             topSection("Top bands", numbers.topBands.map { TopEntry(filter: ShowsFilter(kind: .band, title: $0.name), detail: nil, count: $0.count) },
                        all: numbers.bandCount > numbers.topBands.count ? (AppRoute.statsList(.bands, year: year), "All \(numbers.bandCount.formatted()) bands") : nil)
+            // Every song (Stage 4, 4-4), from the shows on this phone.
+            let songList: (AppRoute, String)? = !numbers.topSongs.isEmpty || periodShows.contains(where: { !$0.setlist.isEmpty })
+                ? (year == nil ? AppRoute.songs : AppRoute.statsList(.songs, year: year), year.map { "All your songs in \($0)" } ?? "All your songs")
+                : nil
             topSection("Top songs", numbers.topSongs.map {
                 TopEntry(filter: ShowsFilter(kind: .song, title: $0.name, artist: $0.artist), detail: $0.artist.isEmpty ? nil : $0.artist, count: $0.count)
-            }, all: nil)
-            // Every song (Stage 4, 4-4), from the shows on this phone.
-            if !numbers.topSongs.isEmpty || periodShows.contains(where: { !$0.setlist.isEmpty }) {
-                Section {
-                    NavigationLink(value: year == nil ? AppRoute.songs : AppRoute.statsList(.songs, year: year)) {
-                        Label(year.map { "All your songs in \($0)" } ?? "All your songs", systemImage: "music.note.list")
-                            .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                            .foregroundStyle(Color.textPrimary)
-                    }
-                }
-                .brandRow()
-            }
+            }, all: songList)
+            topSection("Top venues", numbers.topVenues.map { TopEntry(filter: ShowsFilter(kind: .venue, title: $0.name), detail: nil, count: $0.count) },
+                       all: numbers.venueCount > numbers.topVenues.count ? (AppRoute.statsList(.venues, year: year), "All \(numbers.venueCount.formatted()) venues") : nil)
             // The Songs I've heard tool for the archive bands you've seen (F-11, 6-9).
             if year == nil, !HeardTool.bandsFor(store.shows).isEmpty {
                 Section { HeardToolCard() }.brandRow()
             }
-            topSection("Top venues", numbers.topVenues.map { TopEntry(filter: ShowsFilter(kind: .venue, title: $0.name), detail: nil, count: $0.count) },
-                       all: numbers.venueCount > numbers.topVenues.count ? (AppRoute.statsList(.venues, year: year), "All \(numbers.venueCount.formatted()) venues") : nil)
 
-            topRatedSection(periodShows, year: year)
-
-            // Your runs (Stage 4, 4-6), all time: `/stats/runs`.
-            if year == nil, !store.runs.isEmpty {
-                Section {
-                    NavigationLink(value: AppRoute.runs) {
-                        Label("Your runs · \(store.runs.count.formatted())", systemImage: "calendar.day.timeline.left")
-                            .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                            .foregroundStyle(Color.textPrimary)
-                    }
-                } footer: {
-                    Text("Two or more nights of one band at one venue.")
-                }
-                .brandRow()
-            }
+            moreSection(periodShows, year: year)
         }
         .refreshable { await store.refresh() }
     }
 
-    /// The period's average show rating (the server's), and how many shows it's from.
-    @ViewBuilder private func averageSection(_ numbers: PeriodStats) -> some View {
-        if let average = NumberText.rating(numbers.avgShowRating), numbers.ratedShowCount > 0 {
+    /// The year's review: the web's recap card for 2026 in its window, or
+    /// the native Year in Review (6-10) for the year picked.
+    @ViewBuilder private func yearInReviewCard(year: String?) -> some View {
+        if year == nil, RecapWindow.shown(isAccount: !isGuest) {
             Section {
-                LabeledContent {
-                    Text("\(average)/10")
-                        .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.brand)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label("Average show rating", systemImage: "star")
-                            .font(.jakarta(size: 15, relativeTo: .body))
-                            .foregroundStyle(Color.textPrimary)
-                        Text("From \(numbers.ratedShowCount.formatted()) rated show\(numbers.ratedShowCount == 1 ? "" : "s")")
-                            .font(.jakarta(size: 12, relativeTo: .caption))
-                            .foregroundStyle(Color.textSecondary)
-                    }
+                Button { router.show(RecapWindow.url) } label: {
+                    reviewLabel("Your \(String(RecapWindow.year)) in review", detail: "Opens on mysetlists.net. Sign in there the first time.")
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
             }
-            .brandRow()
+            .listRowBackground(Color.brandSubtle)
+        } else if let picked = year.flatMap(Int.init), !isGuest, YearReview.isNative(year: picked) {
+            Section {
+                NavigationLink(value: AppRoute.yearInReview(user: "", year: String(picked))) {
+                    reviewLabel("Your \(String(picked)) in review", detail: "Top bands and songs, rare ones, your show buddy and a card to share")
+                }
+            }
+            .listRowBackground(Color.brandSubtle)
         }
     }
 
-    /// The three best-rated shows of the period, then all ten (the web's "Top Shows").
-    @ViewBuilder private func topRatedSection(_ shows: [Show], year: String?) -> some View {
-        let top = StatsLists.topRated(shows)
-        if !top.isEmpty {
-            let today = ShowDate.today()
-            Section {
-                ForEach(top.prefix(3)) { show in
-                    NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
-                }
-                if top.count > 3 {
-                    NavigationLink(value: AppRoute.statsList(.topShows, year: year)) {
-                        Text("Top \(top.count) rated shows")
-                            .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                            .foregroundStyle(Color.brand)
-                    }
-                }
-            } header: {
-                Text("Top-rated shows")
+    private func reviewLabel(_ title: String, detail: String) -> some View {
+        HStack(spacing: Space.x3) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color.brand)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.jakarta(size: 16, weight: .bold, relativeTo: .body))
+                    .foregroundStyle(Color.textPrimary)
+                Text(detail)
+                    .font(.jakarta(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color.textSecondary)
             }
-            .brandRow()
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, Space.x1)
+        .contentShape(Rectangle())
+    }
+
+    /// Top-rated shows (the web's "Top Shows"), runs (all time) and the
+    /// community: where Stats goes next.
+    @ViewBuilder private func moreSection(_ shows: [Show], year: String?) -> some View {
+        let topRated = StatsLists.topRated(shows).count
+        Section {
+            if topRated > 0 {
+                NavigationLink(value: AppRoute.statsList(.topShows, year: year)) {
+                    linkLabel("Top-rated shows", systemImage: "star", count: topRated)
+                }
+            }
+            if year == nil, !store.runs.isEmpty {
+                NavigationLink(value: AppRoute.runs) {
+                    linkLabel("Your runs", systemImage: "calendar.day.timeline.left", count: store.runs.count)
+                }
+            }
+            if year == nil {
+                LibraryRow(item: .community)
+            }
+        } header: {
+            SectionHeader("More").textCase(nil)
+        } footer: {
+            if year == nil, !store.runs.isEmpty {
+                Text("A run is two or more nights of one band at one venue.")
+            }
+        }
+        .brandRow()
+    }
+
+    private func linkLabel(_ title: String, systemImage: String, count: Int) -> some View {
+        HStack(spacing: Space.x3) {
+            Image(systemName: systemImage).foregroundStyle(Color.brand).frame(width: 24)
+            Text(title)
+                .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
+                .foregroundStyle(Color.textPrimary)
+            Spacer(minLength: Space.x2)
+            Text(count.formatted())
+                .font(.mono(.footnote, weight: .medium))
+                .foregroundStyle(Color.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func rankSection(_ stats: UserStats) -> some View {
@@ -272,8 +243,7 @@ struct StatsHome: View {
             Section {
                 LabeledContent {
                     Text("#\(rank)")
-                        .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-                        .monospacedDigit()
+                        .font(.monoCount)
                         .foregroundStyle(Color.brand)
                 } label: {
                     Label("Rank by shows", systemImage: "trophy")
@@ -287,10 +257,11 @@ struct StatsHome: View {
 
     @ViewBuilder private func topSection(_ title: String, _ entries: [TopEntry], all: (AppRoute, String)?) -> some View {
         if !entries.isEmpty {
-            Section(title) {
+            let most = entries.map(\.count).max() ?? 1
+            Section {
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                     NavigationLink(value: AppRoute.myShows(entry.filter)) {
-                        TopRow(place: index + 1, entry: entry)
+                        TopRow(place: index + 1, entry: entry, most: most)
                     }
                 }
                 if let all {
@@ -300,6 +271,8 @@ struct StatsHome: View {
                             .foregroundStyle(Color.brand)
                     }
                 }
+            } header: {
+                SectionHeader(title).textCase(nil)
             }
             .brandRow()
         }
@@ -325,52 +298,37 @@ struct TopEntry: Hashable {
     let count: Int
 }
 
-/// Shows, bands, venues, songs heard, song titles and (all time) years, as
-/// the server counts them for the period.
+/// Shows, bands, venues, songs heard, song titles, (all time) years and
+/// the average show rating, as the server counts them for the period. A
+/// tile with nothing to count is left out, never shown as 0.
 struct TotalsGrid: View {
     let numbers: PeriodStats
     /// All time only: a year is one year.
     let yearsActive: Int?
 
-    var body: some View {
-        Grid(horizontalSpacing: Space.x2, verticalSpacing: Space.x4) {
-            GridRow {
-                figure(numbers.showCount, numbers.showCount == 1 ? "Show" : "Shows")
-                figure(numbers.bandCount, numbers.bandCount == 1 ? "Band" : "Bands")
-                figure(numbers.venueCount, numbers.venueCount == 1 ? "Venue" : "Venues")
-            }
-            GridRow {
-                figure(numbers.songCount, "Songs heard")
-                // Song titles, whatever the band (lib/stats): "Arcadia" by two
-                // bands is one. The song list has a row per band, so it shows
-                // no total of its own (Stage 4, 4-4).
-                figure(numbers.uniqueSongCount, "Different song titles")
-                if let yearsActive {
-                    figure(yearsActive, yearsActive == 1 ? "Year" : "Years")
-                } else {
-                    figure(numbers.ratedShowCount, numbers.ratedShowCount == 1 ? "Rated show" : "Rated shows")
-                }
-            }
+    var tiles: [StatTile.Model?] {
+        var average: StatTile.Model?
+        if let rating = NumberText.rating(numbers.avgShowRating), numbers.ratedShowCount > 0 {
+            average = StatTile.Model(value: rating, label: "Avg rating", accent: true,
+                                     spoken: "Average show rating \(rating) out of 10, from \(numbers.ratedShowCount) rated show\(numbers.ratedShowCount == 1 ? "" : "s")")
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.x2)
+        return [
+            .count(numbers.showCount, one: "Show", many: "Shows"),
+            .count(numbers.bandCount, one: "Band", many: "Bands"),
+            .count(numbers.venueCount, one: "Venue", many: "Venues"),
+            .count(numbers.songCount, one: "Song heard", many: "Songs heard"),
+            // Song titles, whatever the band (lib/stats): "Arcadia" by two
+            // bands is one. The song list has a row per band, so it shows
+            // no total of its own (Stage 4, 4-4).
+            .count(numbers.uniqueSongCount, one: "Song title", many: "Song titles"),
+            yearsActive.flatMap { .count($0, one: "Year", many: "Years") },
+            average,
+        ]
     }
 
-    private func figure(_ value: Int, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value.formatted())
-                .font(.jakarta(size: 22, weight: .bold, relativeTo: .title2))
-                .monospacedDigit()
-                .foregroundStyle(Color.textPrimary)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-            Text(label)
-                .font(.jakarta(size: 12, relativeTo: .caption))
-                .foregroundStyle(Color.textMuted)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+    var body: some View {
+        StatGrid(tiles, columns: 3)
+            .padding(.vertical, Space.x1)
     }
 }
 
@@ -594,36 +552,62 @@ struct MonthHeatmap: View {
     }
 }
 
+/// A top band, song or venue: its place, name, a bar against the top
+/// entry and the count in mono.
 struct TopRow: View {
     let place: Int
     let entry: TopEntry
+    /// The list's highest count, for the bar's length.
+    let most: Int
 
     var body: some View {
         HStack(spacing: Space.x3) {
             Text("\(place)")
-                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                .monospacedDigit()
+                .font(.mono(.footnote, weight: .semibold))
                 .foregroundStyle(Color.textMuted)
                 .frame(minWidth: 20, alignment: .trailing)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.filter.title)
-                    .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
-                if let detail = entry.detail {
-                    Text(detail)
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
+            VStack(alignment: .leading, spacing: Space.x1) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.filter.title)
+                            .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(2)
+                        if let detail = entry.detail {
+                            Text(detail)
+                                .font(.jakarta(size: 13, relativeTo: .footnote))
+                                .foregroundStyle(Color.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: Space.x2)
+                    Text("×\(entry.count.formatted())")
+                        .font(.mono(.footnote, weight: .semibold))
                         .foregroundStyle(Color.textSecondary)
-                        .lineLimit(1)
+                }
+                Bar(fraction: Double(entry.count) / Double(max(most, 1)))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([entry.filter.title, entry.detail, entry.count == 1 ? "1 show" : "\(entry.count) shows"]
+            .compactMap { $0 }.joined(separator: ", "))
+    }
+
+    /// The share of the top entry, in mint on a quiet track.
+    struct Bar: View {
+        let fraction: Double
+
+        var body: some View {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.surfaceHover)
+                    Capsule().fill(Color.brand)
+                        .frame(width: max(4, geo.size.width * min(max(fraction, 0), 1)))
                 }
             }
-            Spacer(minLength: Space.x2)
-            Text(entry.count == 1 ? "1 show" : "\(entry.count) shows")
-                .font(.jakarta(size: 13, relativeTo: .footnote))
-                .monospacedDigit()
-                .foregroundStyle(Color.textSecondary)
+            .frame(height: 4)
+            .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

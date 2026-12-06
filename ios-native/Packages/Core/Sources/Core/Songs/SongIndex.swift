@@ -29,6 +29,8 @@ public enum SongIndex {
         public var segueOut: Bool
         public var rating: Int?
         public var manuallyAdded: Bool
+        /// The original artist when it was played as a cover.
+        public var cover: String? = nil
     }
 
     /// Where and when, for first and last seen.
@@ -163,7 +165,7 @@ public enum SongIndex {
                     isShowOpener: i == 0, isSetCloser: info?.closer ?? false, isEncore: info?.encore ?? false,
                     // `tape` on a song means it ran into the next one.
                     segueIn: i > 0 && setlist[i - 1].tape == true, segueOut: song.tape == true,
-                    rating: song.rating, manuallyAdded: song.manuallyAdded == true)
+                    rating: song.rating, manuallyAdded: song.manuallyAdded == true, cover: song.cover)
                 performances[key, default: []].append((perf, place, order))
                 order += 1
             }

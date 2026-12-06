@@ -116,6 +116,10 @@ public enum SongList {
         public var timesSeen: Int
         public var averageRating: Double?
         public var currentGap: Int
+        /// The day you last heard it (the stored show date).
+        public var lastSeen: String = ""
+        /// Never played as a cover at your shows (the song list's Originals chip).
+        public var isOriginal: Bool = true
         public var id: String { key }
         /// `/songs/?artist=&song=` (the song page).
         public var songSlug: String { SongIndex.songSlug(title) }
@@ -125,8 +129,22 @@ public enum SongList {
         index.values.map {
             Row(key: $0.key, title: $0.title, artistName: $0.artistName, artistSlug: $0.artistSlug,
                 timesSeen: $0.timesSeen, averageRating: SongHistory.averageRating($0.performances),
-                currentGap: $0.currentGap.shows)
+                currentGap: $0.currentGap.shows, lastSeen: $0.lastSeen.date,
+                isOriginal: !$0.performances.contains { $0.cover != nil })
         }
+    }
+
+    /// The bands in the list, by most songs, then name: the song list's band chips.
+    public static func bands(_ rows: [Row]) -> [(slug: String, name: String, count: Int)] {
+        var counts: [String: (name: String, count: Int)] = [:]
+        for row in rows { counts[row.artistSlug, default: (row.artistName, 0)].count += 1 }
+        return counts.map { (slug: $0.key, name: $0.value.name, count: $0.value.count) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// One band's rows (by artist slug), and only originals when asked.
+    public static func narrowed(_ rows: [Row], band: String?, originalsOnly: Bool) -> [Row] {
+        rows.filter { (band == nil || $0.artistSlug == band) && (!originalsOnly || $0.isOriginal) }
     }
 
     /// Sorted, then by name and band so the order never jumps.

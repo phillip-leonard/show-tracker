@@ -348,6 +348,16 @@ Friends, the person page and the inbox (SF08–SF10). Restyle only: every answer
 - **Not built: Their shows and Songs.** No server function returns a friend's shows or songs. `friends.js` has only `showsTogether` and the counts, and `public-profile` renders HTML for public profiles only. Since 5.60.11 the app never reads a friend's shows itself, so these two tabs need a new `friends.js` action (mutual friends only, blocks either way left out, the same fields as `friendShowView`). Flagged rather than built. The person page keeps "View public profile" for anyone with a public page.
 - **Inbox**: All | Band alerts | Friends. Friends means replies, likes, mentions and meetup joins (`NotificationKind.isFromPeople`). Each segment shows its unread count, and read rows dim their icon. Alert settings is in the toolbar, as on Me (guests too).
 
+## 18. Part 6 as built (native 4.0.67)
+
+Stats, the stats lists, Year in Review, Community and the Search tab (SF11–SF15).
+
+- **Stats**: the year chips, then the Year in Review card (the web's recap card for 2026 in its window, the native review for a picked year), then the tiles. Shows, bands, venues, songs heard, song titles, years (all time) and the average rating (mint) come from `userStats`, and a tile with nothing to count is hidden. Then the rank ("#N" only), shows by year (the 4-8 chart, unchanged), the month heatmap, and top bands, songs and venues, each with a bar against the top entry and "×N" in mono. A **More** section links to Top-rated shows, Your runs and Community. The top-rated preview rows moved behind the link.
+- **Song list (SF12)**: chips for the year, the band, the sort and **Originals** (songs never played as a cover at your shows; `SongIndex.Performance` now keeps the song's `cover`). Rows show "×N" in mono, the band and "last YYYY-MM-DD", or the gap in orange when sorted by it. Bands and venues lists use mono ranks and "×N".
+- **Year in Review**: section headers, mono ranks and counts, tiles that hide at 0, and each bust-out's "gap N" as an orange tag.
+- **Community**: section headers, mono counts, and the totals as tiles. The user total stays behind `UserCount.shouldShow` (1,000), as before.
+- **Search tab**: the field searches your own shows and groups what it finds: All | Bands | Songs | Venues | My shows (`.searchScopes`, `QuickSearch`). "All" lists three of each with "See all". Every row has a type icon and a mono count or date. Saved and recent searches use the same section headers. Everything still reads the shows on the device, so it works offline and for guests.
+
 ## 19. Part 7a as built (native 4.0.68)
 
 The band page, the band's song page, your song page and the venue page (SF16–SF19), restyled through their shared pieces.

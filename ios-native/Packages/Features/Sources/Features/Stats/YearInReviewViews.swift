@@ -166,7 +166,7 @@ private struct YearRecapBody: View {
     private var header: some View {
         VStack(spacing: Space.x2) {
             Text("YEAR IN REVIEW")
-                .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
+                .font(.monoLabel)
                 .tracking(2)
                 .foregroundStyle(Color.brand)
             (Text("Your ") + Text(String(year)).foregroundColor(Color.brand))
@@ -190,14 +190,15 @@ private struct YearRecapBody: View {
 
     private var headline: some View {
         VStack(spacing: Space.x2) {
-            FigureGrid(figures: [
-                (count(recap.totalShows), recap.totalShows == 1 ? "Show" : "Shows", nil),
-                (count(recap.totalBands), recap.totalBands == 1 ? "Band" : "Bands", nil),
-                (count(recap.totalVenues), recap.totalVenues == 1 ? "Venue" : "Venues", nil),
-                (count(recap.songsHeard), recap.songsHeard == 1 ? "Song heard" : "Songs heard", nil),
-                (count(recap.newBands), recap.newBands == 1 ? "New band" : "New bands", nil),
-                (count(recap.newVenues), recap.newVenues == 1 ? "New venue" : "New venues", nil),
-            ])
+            // Tiles with nothing to count are left out, never shown as 0.
+            StatGrid([
+                .count(recap.totalShows, one: "Show", many: "Shows", accent: true),
+                .count(recap.totalBands, one: "Band", many: "Bands"),
+                .count(recap.totalVenues, one: "Venue", many: "Venues"),
+                .count(recap.songsHeard, one: "Song heard", many: "Songs heard"),
+                .count(recap.newBands, one: "New band", many: "New bands"),
+                .count(recap.newVenues, one: "New venue", many: "New venues"),
+            ], columns: 3)
             if recap.totalCities > 1 {
                 Text("Across \(plural(recap.totalCities, "city", "cities"))")
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -226,7 +227,7 @@ private struct YearRecapBody: View {
                     NavigationLink(value: AppRoute.song(artist: song.artist.isEmpty ? nil : SongIndex.artistSlug(song.artist),
                                                          song: SongIndex.songSlug(song.name))) {
                         RankRow(rank: i + 1, title: song.name, subtitle: song.artist.isEmpty ? nil : song.artist,
-                                trailing: "\(song.count)×", accent: true)
+                                trailing: "×\(song.count)", accent: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -240,7 +241,7 @@ private struct YearRecapBody: View {
                 if let rarest = rarity.rarest {
                     VStack(alignment: .leading, spacing: Space.x1) {
                         Label("RAREST CATCH", systemImage: "diamond")
-                            .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
+                            .font(.monoLabel)
                             .foregroundStyle(Color.brand)
                         Text(rarest.name).font(.jakarta(size: 20, weight: .heavy, relativeTo: .title3))
                         Text(rarestLine(rarest)).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -251,17 +252,18 @@ private struct YearRecapBody: View {
                 }
                 if !rarity.bustOuts.isEmpty {
                     Label("BUST-OUTS WITNESSED", systemImage: "flame")
-                        .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                        .foregroundStyle(Color.brand)
+                        .font(.monoLabel)
+                        .foregroundStyle(Color.bustout)
                     RecapRows(rarity.bustOuts, id: \.id) { bust in
                         HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(bust.name).font(.brand(.base)).foregroundStyle(Color.textPrimary)
-                                Text([bust.band, ShowDateText.display(bust.date), bust.venue ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(Color.textMuted)
+                                Text([bust.band, ShowDate.isoDay(bust.date), bust.venue ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.mono(.caption)).foregroundStyle(Color.textMuted)
                             }
                             Spacer(minLength: Space.x2)
-                            Text("after \(plural(bust.gap, "show"))").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
+                            Tag("gap \(bust.gap.formatted())", style: .bustout)
+                                .accessibilityLabel("after \(plural(bust.gap, "show"))")
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -472,11 +474,8 @@ private struct RecapSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            Text(title)
-                .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            if let note { Text(note).font(.caption).foregroundStyle(Color.textMuted) }
+            SectionHeader(title)
+            if let note { Text(note).font(.brand(.xs)).foregroundStyle(Color.textMuted) }
             content
         }
     }
@@ -518,14 +517,14 @@ private struct RankRow: View {
 
     var body: some View {
         HStack(spacing: Space.x3) {
-            Text("\(rank)").font(.caption).foregroundStyle(Color.textMuted).frame(width: 20, alignment: .leading)
+            Text("\(rank)").font(.mono(.footnote, weight: .semibold)).foregroundStyle(Color.textMuted).frame(width: 20, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.brand(.base, weight: .medium)).foregroundStyle(Color.textPrimary).lineLimit(1)
                 if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Color.textMuted).lineLimit(1) }
             }
             Spacer(minLength: Space.x2)
             Text(trailing)
-                .font(.brand(.sm, weight: accent ? .bold : .regular))
+                .font(.mono(.footnote, weight: accent ? .bold : .medium))
                 .foregroundStyle(accent ? Color.brand : Color.textSecondary)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
                 .accessibilityHidden(true)
