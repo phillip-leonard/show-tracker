@@ -37,4 +37,26 @@ import UIKit
         #expect(jpeg.starts(with: [0xFF, 0xD8]))
         #expect(ProfilePhoto.squareJPEG(from: Data("not a picture".utf8)) == nil)
     }
+
+    /// What Photos hands over from a phone: a HEIC, taken sideways.
+    @Test func aPhonesHEICBecomesASquareJPEG() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let wide = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 900), format: format).image { ctx in
+            UIColor.systemTeal.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 1200, height: 900))
+        }
+        let sideways = UIImage(cgImage: try #require(wide.cgImage), scale: 1, orientation: .right)
+        let heic = try #require(sideways.heicData())
+        let jpeg = try #require(ProfilePhoto.squareJPEG(from: heic))
+        let image = try #require(UIImage(data: jpeg))
+        #expect(image.size == CGSize(width: 512, height: 512))
+    }
+
+    /// The Photo screen is a route on the Me stack (4.0.84), and its web
+    /// twin is the Profile page.
+    @Test func photoScreenIsARoute() {
+        #expect(AppRoute.profilePhoto.webURL.absoluteString == "https://mysetlists.net/profile/")
+        #expect(AppRoute.profilePhoto != AppRoute.followedBands)
+    }
 }

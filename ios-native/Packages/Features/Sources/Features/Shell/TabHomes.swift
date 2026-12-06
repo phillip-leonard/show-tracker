@@ -46,6 +46,7 @@ struct RoutePlaceholder: View {
         case .artistGroups: "By artist"
         case .yourNotes: "Your notes"
         case .followedBands: "Bands you follow"
+        case .profilePhoto: "Photo"
         case .showsTogether: "Shows together"
         case .venue: "Venue"
         case .yearInReview(_, let year): "\(year) in Review"
@@ -78,6 +79,7 @@ struct RoutePlaceholder: View {
         case .artistGroups: "music.mic"
         case .yourNotes: "text.bubble"
         case .followedBands: "bell"
+        case .profilePhoto: "person.crop.circle"
         case .showsTogether: "person.2"
         case .venue: "building.columns"
         case .yearInReview: "sparkles"
@@ -105,7 +107,7 @@ struct RoutePlaceholder: View {
         case .wishlist: ""
         case .wishlistArtist(let artist): artist.name
         case .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
-        case .artistGroups, .yourNotes, .followedBands: ""
+        case .artistGroups, .yourNotes, .followedBands, .profilePhoto: ""
         case .showsTogether(_, let name): name
         case .festival(let id): id
         case .venue(let key): key

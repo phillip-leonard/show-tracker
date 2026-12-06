@@ -34,9 +34,7 @@ struct ProfileSection: View {
             } else {
                 NavigationLink { HandleClaim() } label: { LabeledContent("Handle", value: "Not set") }
             }
-            NavigationLink {
-                PhotoURLEditor(current: profile?.photoURL ?? "")
-            } label: {
+            NavigationLink(value: AppRoute.profilePhoto) {
                 LabeledContent("Photo", value: (profile?.photoURL ?? "").isEmpty ? "None" : "Set")
             }
         } header: {
@@ -217,43 +215,62 @@ struct HandleClaim: View {
     }
 }
 
-/// The photo as a web address, as the web has it (no upload, C-6).
-/// Upload a picture from Photos (4.0.77, the same file the website writes:
-/// `ProfilePhoto`), paste a link to one already online, or remove it.
+/// Me → Profile → Photo: upload a picture from Photos (the same file the
+/// website writes: `ProfilePhoto`), paste a link to one already online, or
+/// remove it.
+///
+/// 4.0.84: an uploaded or removed photo is saved at once, with no Save to
+/// tap (4.0.82 uploaded the picture and then waited for Save, so leaving
+/// the screen lost it). The picker is the `.photosPicker` modifier, not an
+/// inline `PhotosPicker` in a Form row (the import screen's note: closing a
+/// one-photo picker in a row closed what presented it), and the screen is
+/// a route (`AppRoute.profilePhoto`), not a view link on the Me stack.
 struct PhotoURLEditor: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
-    let current: String
     @State private var url = ""
+    @State private var loaded = false
     @State private var problem: String?
+    @State private var saved: String?
     @State private var saving = false
     @State private var uploading = false
+    @State private var choosing = false
     @State private var picked: PhotosPickerItem?
+
+    private var current: String { session.profile?.photoURL ?? "" }
 
     private var previewURL: URL? {
         guard let u = URL(string: url.trimmingCharacters(in: .whitespaces)), u.scheme?.hasPrefix("http") == true else { return nil }
         return u
     }
 
+    private var busy: Bool { uploading || saving }
+
     var body: some View {
         Form {
             Section {
                 HStack(spacing: Space.x4) {
                     PersonAvatar(name: session.profile?.displayName ?? "", photoURL: previewURL?.absoluteString, size: 72)
-                        .overlay { if uploading { ProgressView() } }
+                        .overlay { if busy { ProgressView() } }
                     VStack(alignment: .leading, spacing: Space.x2) {
-                        PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) {
+                        Button {
+                            choosing = true
+                        } label: {
                             Label(uploading ? "Uploading…" : "Choose a photo", systemImage: "photo.on.rectangle")
                         }
-                        .disabled(uploading || saving)
-                        if !url.isEmpty {
-                            Button("Remove photo", role: .destructive) { url = "" }
-                                .disabled(uploading || saving)
+                        .disabled(busy)
+                        if !current.isEmpty || !url.isEmpty {
+                            Button("Remove photo", role: .destructive) {
+                                Task { await remove() }
+                            }
+                            .disabled(busy)
                         }
                     }
+                    .buttonStyle(.borderless)
                 }
             } footer: {
                 if let problem { Text(problem).foregroundStyle(Color.danger) }
+                else if let saved { Text(saved) }
                 else { Text("Shown next to anything you share and on your public profile.") }
             }
             .brandRow()
@@ -265,7 +282,7 @@ struct PhotoURLEditor: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.done)
-                    .onSubmit { Task { await save() } }
+                    .onSubmit { Task { await saveLink() } }
             } header: {
                 Text("Or a link to a picture")
             }
@@ -276,11 +293,16 @@ struct PhotoURLEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Save") } }
-                    .disabled(saving || uploading || url == current)
+                Button { Task { await saveLink() } } label: { if saving { ProgressView() } else { Text("Save") } }
+                    .disabled(busy || url == current)
             }
         }
-        .onAppear { url = current }
+        .photosPicker(isPresented: $choosing, selection: $picked, matching: .images, photoLibrary: .shared())
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            url = current
+        }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             Task { await upload(item) }
@@ -291,29 +313,56 @@ struct PhotoURLEditor: View {
         guard !uploading, let uid = session.user?.uid else { return }
         uploading = true
         problem = nil
+        saved = nil
         defer { uploading = false; picked = nil }
+        let data: Data
         do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
+            guard let loaded = try await item.loadTransferable(type: Data.self) else {
                 problem = "That picture couldn’t be opened. Try another."
                 return
             }
-            url = try await ProfilePhoto.upload(data, uid: uid)
-        } catch let error as ProfileSettingError {
-            problem = error.message
+            data = loaded
         } catch {
             problem = "That picture couldn’t be opened. Try another."
+            return
+        }
+        do {
+            let uploaded = try await ProfilePhoto.upload(data, uid: uid)
+            url = uploaded
+            if await save(uploaded, uid: uid) { saved = "Photo saved." }
+        } catch {
+            problem = error.message
         }
     }
 
-    private func save() async {
-        guard !saving, let uid = session.user?.uid else { return }
+    private func remove() async {
+        guard let uid = session.user?.uid else { return }
+        problem = nil
+        saved = nil
+        url = ""
+        if await save("", uid: uid) { saved = "Photo removed." }
+    }
+
+    /// The link typed in the field; leaves the screen once it's saved.
+    private func saveLink() async {
+        guard let uid = session.user?.uid else { return }
+        problem = nil
+        saved = nil
+        if await save(url, uid: uid) { dismiss() }
+    }
+
+    /// Writes `photoURL` (the web's path, `ProfileSettings.setPhotoURL`);
+    /// false with the reason shown if it didn't save.
+    private func save(_ value: String, uid: String) async -> Bool {
+        guard !saving else { return false }
         saving = true
         defer { saving = false }
         do {
-            try await ProfileSettings(api: session.api).setPhotoURL(url, uid: uid)
-            dismiss()
+            try await ProfileSettings(api: session.api).setPhotoURL(value, uid: uid)
+            return true
         } catch {
             problem = error.message
+            return false
         }
     }
 }
