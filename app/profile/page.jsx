@@ -1,15 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Users, Send, Bell, Activity } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import ProfileView from '@/components/profile/ProfileView';
 import ProfileHero from '@/components/profile/ProfileHero';
-import { SectionHeader, Card, Button } from '@/components/ui';
-import { formatDate } from '@/lib/utils';
+import { SectionHeader, Button } from '@/components/ui';
 import { showHref } from '@/lib/showRouting';
-import { compareShowDates } from '@/lib/showDate';
 
 export default function ProfilePage() {
   const {
@@ -19,14 +16,6 @@ export default function ProfilePage() {
   } = useApp();
   const unreadNotificationCount = unreadNotifications?.length || 0;
   const router = useRouter();
-
-  // Before the early return: hooks run in the same order on every render
-  // (react-hooks/rules-of-hooks, found by the 5.59.12 lint setup).
-  const recentShows = useMemo(() =>
-    [...shows]
-      .sort((a, b) => compareShowDates(b.date, a.date))
-      .slice(0, 6),
-  [shows]);
 
   if (guestMode || !user) return null;
 
@@ -86,35 +75,6 @@ export default function ProfilePage() {
           </>
         }
       />
-
-      {recentShows.length > 0 && (
-        <>
-          <SectionHeader title="Recent shows" className="mb-4" />
-          <div className="space-y-2 mb-8">
-            {recentShows.map((s) => (
-              <Card
-                key={s.id}
-                as="button"
-                padding="none"
-                interactive
-                onClick={() => router.push(showHref(s.id))}
-                className="w-full flex items-center gap-4 px-4 py-3 text-left"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-primary truncate">{s.artist}</div>
-                  <div className="text-sm text-secondary truncate">
-                    {s.venue}{s.city ? ` · ${s.city}` : ''}
-                  </div>
-                </div>
-                <div className="text-sm text-muted whitespace-nowrap">{formatDate(s.date)}</div>
-                {s.rating && (
-                  <div className="text-amber font-bold text-sm">★ {s.rating}</div>
-                )}
-              </Card>
-            ))}
-          </div>
-        </>
-      )}
 
       <SectionHeader title="Profile settings" className="mb-4" />
       <ProfileView

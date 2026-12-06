@@ -46,7 +46,7 @@ public struct StatTile: View {
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, Space.x3)
         .padding(.vertical, Space.x3)
         .background(Color.surface, in: shape)
@@ -56,8 +56,12 @@ public struct StatTile: View {
     }
 }
 
-/// Tiles in a grid, 3 or 4 across; 2 across at accessibility text sizes, so
-/// they wrap instead of truncating.
+/// Tiles in rows of at most `columns` (3 or 4), 2 at accessibility text
+/// sizes so they wrap instead of truncating. Every row fills the width and
+/// the rows differ by at most one tile, the fuller ones first: seven tiles
+/// three across are 3 + 2 + 2, never a lone tile under two full rows. The
+/// tiles in a row share one height, so a label that wraps doesn't leave
+/// its neighbours short.
 public struct StatGrid: View {
     public let tiles: [StatTile.Model]
     public let columns: Int
@@ -69,11 +73,32 @@ public struct StatGrid: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// How many tiles go in each row: as few rows as `maxColumns` allows,
+    /// spread evenly, fuller rows first.
+    nonisolated public static func rowSizes(count: Int, maxColumns: Int) -> [Int] {
+        guard count > 0 else { return [] }
+        let perRow = max(maxColumns, 1)
+        let rows = (count + perRow - 1) / perRow
+        let base = count / rows, extra = count % rows
+        return (0..<rows).map { $0 < extra ? base + 1 : base }
+    }
+
+    private var rows: [ArraySlice<StatTile.Model>] {
+        var start = 0
+        return Self.rowSizes(count: tiles.count, maxColumns: typeSize.isAccessibilitySize ? 2 : columns).map { size in
+            defer { start += size }
+            return tiles[start ..< start + size]
+        }
+    }
+
     public var body: some View {
-        let count = typeSize.isAccessibilitySize ? 2 : min(columns, max(tiles.count, 1))
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.x2, alignment: .top), count: count),
-                  alignment: .leading, spacing: Space.x2) {
-            ForEach(tiles) { StatTile($0) }
+        VStack(alignment: .leading, spacing: Space.x2) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .top, spacing: Space.x2) {
+                    ForEach(row) { StatTile($0) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -97,6 +122,20 @@ public struct StatGrid: View {
     }
     .padding()
     .frame(maxHeight: .infinity, alignment: .top)
+    .background(Color.bgBase)
+}
+
+#Preview("Seven tiles, three across") {
+    StatGrid([
+        .init(value: "212", label: "Shows", accent: true),
+        .init(value: "68", label: "Bands"),
+        .init(value: "91", label: "Venues"),
+        .init(value: "1,914", label: "Songs heard"),
+        .init(value: "1,229", label: "Song titles"),
+        .init(value: "27", label: "Years"),
+        .init(value: "8.4", label: "Avg rating", accent: true),
+    ], columns: 3)
+    .padding()
     .background(Color.bgBase)
 }
 
