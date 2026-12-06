@@ -337,7 +337,7 @@ Show detail (SF06) and the recordings fixes from §7:
 - **Listen to this night**: the brief's footnote; source labels, taper and transfer credits and the lineage cleaned to one plain line (`Listening.oneLine`: tags stripped, entities read, whitespace collapsed); the rating and review count in mono. One recording stays a static row (§7.2).
 - **Offline**: `Listening.lookup` keeps each answer for the launch, so a show opened before keeps its recordings and streaming links when the server can't be reached. A show never opened while online still has none offline: the streaming list is built on the server (Stage 4 call A, no Swift copy), so that one difference from the web remains.
 - **Then**: friends at the show and Tag friends, **Your notes** (its own card now), photos, comments, and a new **Other shows at <venue>** section (your three newest there, then "All N shows at this venue" to the venue page; hidden when it's your only one). Delete stays in the ⋯ menu.
-- **Not built: the playlist.** The web's playlist button is its Spotify playlist creator (`PlaylistCreatorModal`, `/spotify-callback`). The native app has no Spotify sign-in, so there's nothing to enable; it needs its own decision (out of scope here).
+- **Not built: the playlist, by decision.** The web's playlist button is its Spotify playlist creator (`PlaylistCreatorModal`, `/spotify-callback`). Playlists are left out of native (F-9), and since 2026-12-05 there is no Spotify anywhere in the app (DECISIONS.md).
 
 ## 17. Part 5 as built (native 4.0.66)
 
