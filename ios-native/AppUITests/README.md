@@ -27,5 +27,6 @@ Or pick the `MySetlistsUITests` scheme in Xcode and press ⌘U.
 
 ## Tests
 
-- `SearchOpensShowUITests`: a show picked from Search opens in front, with the
+- `SearchOpensShowUITests`: the Search tab opens with its field showing
+  (native 4.0.91), and a show picked from Search opens in front, with the
   search closed (native 4.0.86).
