@@ -14,8 +14,8 @@ struct BandsTests {
     // MARK: The directory
 
     /// The app bundles the repo's config/ (the Config symlink, a `.copy`
-    /// resource of Core). Read from the bundle only: Xcode Cloud runs the
-    /// tests where the source tree isn't, as with `Fixtures`.
+    /// resource of Core). Read from the bundle only: a test host may run
+    /// where the source tree isn't, as with `Fixtures`.
     @Test func theConfigIsBundled() throws {
         let slugs = BandDirectory.configured.map(\.slug)
         #expect(slugs.count >= 20)

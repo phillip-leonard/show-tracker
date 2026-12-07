@@ -1,6 +1,6 @@
 # MySetlists native iOS app
 
-SwiftUI, iOS 18+, version 4.0.x. It replaces the Capacitor app in `ios/` at cutover, under the same bundle ID (`com.mysetlists.app`) and App Store record. Decisions: [`docs/ios-native/DECISIONS.md`](../docs/ios-native/DECISIONS.md). Xcode Cloud: [`docs/ios-native/XCODE-CLOUD.md`](../docs/ios-native/XCODE-CLOUD.md).
+SwiftUI, iOS 18+, version 4.0.x. It replaces the Capacitor app in `ios/` at cutover, under the same bundle ID (`com.mysetlists.app`) and App Store record. Decisions: [`docs/ios-native/DECISIONS.md`](../docs/ios-native/DECISIONS.md). Builds and uploads: [`docs/ios-native/BUILDS.md`](../docs/ios-native/BUILDS.md).
 
 **Open `MySetlists.xcworkspace`**, not the `.xcodeproj`. The workspace includes the local packages, so their tests run from the MySetlists scheme. It also holds the committed `Package.resolved`.
 
@@ -18,7 +18,8 @@ ios-native/
     Core/                     no UI: Firebase, models, API, auth (+ CoreTests)
     Features/                 screens, built from Core and DesignSystem
     DesignSystem/             tokens and Plus Jakarta Sans (+ DesignSystemTests)
-  ci_scripts/ci_post_clone.sh Xcode Cloud; no npm
+  AppTests/, AppUITests/      app-target tests; UI tests run against the local emulators
+  scripts/upload-testflight.sh  archive and upload to TestFlight (docs/ios-native/BUILDS.md)
 ```
 
 Only `Core` depends on Firebase (13.x) and GoogleSignIn (10.x). Features and the app reach them through it.
@@ -89,4 +90,4 @@ Netlify compares a push with the last build it *finished* (`CACHED_COMMIT_REF`).
 
 ## Versioning
 
-A PR that touches `ios-native/` bumps `MARKETING_VERSION` here (4.0.0 → 4.0.1 …) **as well as** the Capacitor and web versions. CLAUDE.md, "Versioning", has the rule. Leave `CURRENT_PROJECT_VERSION` alone: Xcode Cloud sets it.
+A PR that touches `ios-native/` bumps `MARKETING_VERSION` here (4.0.0 → 4.0.1 …). A PR that also changes anything outside `ios-native/`, `fixtures/` and `docs/` bumps the Capacitor and web versions too. CLAUDE.md, "Versioning", has the rule. Leave `CURRENT_PROJECT_VERSION` alone: App Store Connect picks the build number when `scripts/upload-testflight.sh` uploads.

@@ -5,7 +5,7 @@ The decisions behind the native iOS app, approved by Phillip. **This file is the
 ## Platform and project
 
 - Native SwiftUI, iPhone-first, minimum **iOS 18**. Liquid Glass comes from standard SwiftUI components on iOS 26+. Use `if #available` only where needed, and build no custom glass for iOS 18.
-- Same bundle ID (`com.mysetlists.app`) and the same App Store record. The native app ~~ships as **4.0.0**~~ started at 4.0.0; **the App Store launch is 4.1.0** (2026-11-30, "Internal TestFlight" below).
+- Same bundle ID (`com.mysetlists.app`) and the same App Store record. The native app ~~ships as **4.0.0**~~ started at 4.0.0; ~~**the App Store launch is 4.1.0** (2026-11-30, "Internal TestFlight" below)~~ **went to App Review as 4.0.0 (build 460), approved 2026-12-07** ("Manual builds" below).
 - The project lives in `ios-native/`, next to the Capacitor `ios/`, which stays untouched and buildable until cutover.
 - **Versioning:** a PR that touches `ios-native/` bumps the native `MARKETING_VERSION` (4.0.0, 4.0.1, …). The Capacitor rule for `ios/` and the web version in `package.json` stay as they are (CLAUDE.md).
 - Native builds go to internal TestFlight only until cutover. Nothing is submitted to App Store review from the foundation work.
@@ -81,6 +81,8 @@ The plan and the Part 1 audit are [`RESTYLE-AUDIT.md`](RESTYLE-AUDIT.md); the mo
 
 ## Xcode Cloud (Q-07, D-7)
 
+**Superseded 2026-12-06:** Xcode Cloud is no longer used; every build is manual ("Manual builds" below). Kept for the record:
+
 - Assume **one Xcode Cloud product** for `com.mysetlists.app` (Apple: "a bundle ID always matches exactly one Xcode Cloud product").
 - **Capacitor builds are made manually** (archive and upload from Xcode) during the transition. Xcode Cloud builds the native project.
 - Build numbers can't collide: no Capacitor build uses 4.x. During the transition the Capacitor app stays on 3.x, and a rollback build must use a version above the native one.
@@ -121,7 +123,7 @@ Not during the Year in Review peak (Dec 2 to mid-January), because the cutover m
 
 ## Project setup (2026-11-15, Part 3)
 
-- **`ios-native/MySetlists.xcworkspace` is the entry point.** It holds the project, the three local packages and the committed `Package.resolved`. Xcode Cloud builds the workspace.
+- **`ios-native/MySetlists.xcworkspace` is the entry point.** It holds the project, the three local packages and the committed `Package.resolved`. Builds are made from the workspace (`BUILDS.md`).
 - **iPhone and iPad.** "iPhone-first" describes the design. The target stays universal because the Capacitor app supports iPad and an App Store update can't drop a device family.
 - **The keychain access group is `66N4YR3VP9.com.mysetlists.app`**, the default, because neither app has a keychain-sharing entitlement. Q-01 depends on this.
 - **Plus Jakarta Sans:** Google Fonts' variable TTFs, weights 200 to 800, roman and italic, registered from the DesignSystem package. Extra-bold renders as itself; it isn't mapped to bold, as the Part 1 audit assumed.
@@ -467,7 +469,7 @@ From the Stage 6 audit ([`STAGE6-AUDIT.md`](STAGE6-AUDIT.md)), approved with all
 ## Internal TestFlight (2026-11-20)
 
 - **The plan is [`TESTFLIGHT.md`](TESTFLIGHT.md):** the pipeline as it stands (every `main` merge already reaches internal TestFlight), what to do in App Store Connect before inviting testers, the What to Test text, the test round by area, and the cutover checklist from SCOPING §7.4 with each step's status.
-- **The native launch is 4.1.0** (decided 2026-11-30). TestFlight builds keep the patch bumps until then; the release PR sets `MARKETING_VERSION` to 4.1.0 and adds its What's New entry. Patch bumps resume after it (4.1.1, …).
+- ~~**The native launch is 4.1.0** (decided 2026-11-30).~~ Superseded: the App Store build was 4.0.0 (2026-12-07, "Manual builds" below). TestFlight builds keep the patch bumps until then; the release PR sets `MARKETING_VERSION` to 4.1.0 and adds its What's New entry. Patch bumps resume after it (4.1.1, …).
 - **Open before cutover, for Phillip:** Capacitor guests' shows (Q-02; size it with `scripts/count-capacitor-guests.js`), new App Store screenshots, and the privacy labels against the manifest (Q-08).
 - **No native-only version key:** `minSupportedIosVersion` compares every 4.x above every 3.x, so one key retires Capacitor builds and old native builds alike.
 
@@ -499,3 +501,9 @@ Work decided for after cutover, not before:
 - **Venue aliases for runs** (2026-11-18): runs match venues with `venuesFuzzyMatch` (`lib/showIdentity.js`), so "MSG" and "Madison Square Garden" don't match and a night logged under the other name splits a run (`fixtures/runs/` pins it). A small alias table (MSG = Madison Square Garden, and the like), shared by the web and native through the same fixture.
 - **A public `/shared` bucket-list link** (2026-11-19): "Share with friends" sends plain text in both apps today. A public page for the bucket list, like the past-shows `/shared` collection, would need `create-shared-collection` to build one from `bucketList` (accounts only, as now).
 - **One copy of the gap math** (2026-11-18): `netlify/functions/lib/artistSnapshotStats.js` keeps its own port of `lib/songIndex.js`'s gaps for the public band snapshot, checked by `lib/__tests__/artistSnapshotStatsParity.test.js`. `lib/songIndex.js` is CommonJS since 5.60.32, so the snapshot can require it and the copy and the parity test go (CLAUDE.md: no server twin of a `lib/` module).
+
+## Manual builds (2026-12-06)
+
+- **Xcode Cloud is dropped** (Phillip, 2026-12-06): the same archive and upload are free from Xcode on the Mac mini. Every native build, TestFlight and App Store alike, is archived and uploaded by hand with `ios-native/scripts/upload-testflight.sh` ([`BUILDS.md`](BUILDS.md)). `ios-native/ci_scripts/` is removed. A merge to `main` no longer reaches TestFlight by itself.
+- **Build numbers come from App Store Connect at upload** (Xcode's "Manage Version and Build Number"); the project keeps `CURRENT_PROJECT_VERSION = 1`. The first manual App Store build was 4.0.0 (460), so every later build is above 460.
+- **The App Store version was 4.0.0, not 4.1.0:** build 460 (`main` at #519, native 4.0.86, version set to 4.0.0 for the submission) was approved by App Review on 2026-12-07, with manual release. Later App Store versions use the native `MARKETING_VERSION` from `main` (4.0.93 and up), so the App Store version and the build always match.

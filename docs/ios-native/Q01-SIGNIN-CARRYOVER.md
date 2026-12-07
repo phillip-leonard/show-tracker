@@ -52,7 +52,7 @@ The native app (4.0.5 and later) records **once per install**, on its first laun
 
 ## Before you start
 
-1. **A native build of 4.0.5 or later in internal TestFlight.** That needs the Xcode Cloud setup (`XCODE-CLOUD.md`) or a manual archive and upload. Use a build number above the highest already in TestFlight (Q-07, `Q07-BUILD-NUMBERS.md`).
+1. **A native build of 4.0.5 or later in internal TestFlight.** That needs an archive and upload (`BUILDS.md`). Use a build number above the highest already in TestFlight (Q-07, `Q07-BUILD-NUMBERS.md`).
 2. **The Capacitor app from the App Store**, the version people have now. Installing the TestFlight build over the App Store app keeps its data, which is what a real update does.
 3. **A test iPhone** on Wi-Fi. Offline, the native app can't read the profile, so even a carried-over account stops at the terms screen (by design: an unreadable profile fails closed). Online, an account that has accepted the terms goes straight in.
 4. **Three accounts you can sign in to on production:** one Google, one Apple, one email and password. Existing accounts are fine; the test creates nothing new.

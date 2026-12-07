@@ -7,7 +7,7 @@ import XCTest
 /// Runs against the local emulators (`Emulators`) as a guest, with one show
 /// written straight into Firestore. Skipped when the emulators aren't
 /// running, so it never touches Firebase itself. Not part of the MySetlists
-/// scheme Xcode Cloud runs; run it on the Mac with the MySetlistsUITests
+/// scheme the upload script tests; run it on the Mac with the MySetlistsUITests
 /// scheme (see AppUITests/README.md).
 @MainActor
 final class SearchOpensShowUITests: XCTestCase {

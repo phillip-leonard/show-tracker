@@ -88,7 +88,7 @@ These closed real holes. `tests/rules/security.rules.test.js` and `tests/securit
 
 ## Native SwiftUI app
 
-The approved decisions for the native app (`ios-native/`, 4.0.0) are in `docs/ios-native/DECISIONS.md`: architecture, tabs, guests on anonymous auth, what the server owns, design tokens, Xcode Cloud. Read it before any native work, and don't reopen a decision there without asking.
+The approved decisions for the native app (`ios-native/`, 4.0.0) are in `docs/ios-native/DECISIONS.md`: architecture, tabs, guests on anonymous auth, what the server owns, design tokens, how builds are made. Read it before any native work, and don't reopen a decision there without asking.
 
 ## Versioning: every PR bumps the App Store version
 
@@ -97,7 +97,7 @@ The approved decisions for the native app (`ios-native/`, 4.0.0) are in `docs/io
 - Change `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`. It appears twice (Debug and Release); change both. `Info.plist` reads `CFBundleShortVersionString` from it, so nothing else needs editing.
 - Default to a patch bump (3.6 → 3.6.1 → 3.6.2). Use a minor bump (3.6.x → 3.7) only when the user asks for one.
 - Bump from the value on the latest `main`, not from your branch's starting point. If another open PR already took the next number, take the one after it and say so in the PR description.
-- Leave `CURRENT_PROJECT_VERSION` (the build number) alone. Xcode Cloud sets it.
+- Leave `CURRENT_PROJECT_VERSION` (the build number) alone. It's set when the app is archived and uploaded by hand.
 - Name the new version in the PR description, and in the `CHANGELOG.md` entry ("Ships in iOS 3.6.1").
 
 **The native app (`ios-native/`) has its own version** (Q-09, decided 2026-11-14). The rule above still applies to every PR, `ios-native/` ones included. In addition:
@@ -106,4 +106,5 @@ The approved decisions for the native app (`ios-native/`, 4.0.0) are in `docs/io
 - Name both versions in the PR description and the `CHANGELOG.md` entry ("Ships in iOS 3.13.30 (Capacitor) and native 4.0.1").
 - **A native-only PR bumps only the native version** (decided 2026-11-15). That is a PR whose changes are all under `ios-native/`, `fixtures/` or `docs/`, or in `CLAUDE.md`, in any combination. It leaves `package.json`, `CHANGELOG.md` and the Capacitor `MARKETING_VERSION` alone, since neither the website nor the Capacitor app changes. Name the native version in the PR description ("Ships in native 4.0.10; web and Capacitor unchanged"). A PR that also touches anything else (`lib/`, `netlify/`, `app/`, `components/`, `ios/`, `package.json`, …) bumps all three, as above. Netlify builds no deploy preview for a PR that changes only `ios-native/`, so the required Smoke Tests check passes it with a notice instead of testing a preview (`.github/workflows/smoke-tests.yml`, 5.60.26).
 - The Capacitor app stays on 3.x and never takes a 4.x number: build numbers can't collide while the two share one App Store record.
-- Leave the native `CURRENT_PROJECT_VERSION` alone too. Xcode Cloud sets it.
+- Leave the native `CURRENT_PROJECT_VERSION` alone too (1 in the project). App Store Connect picks the build number when `ios-native/scripts/upload-testflight.sh` uploads.
+- **Native builds are made by hand on the Mac mini, not by Xcode Cloud** (since 2026-12-06). Merging a PR doesn't reach TestFlight; `docs/ios-native/BUILDS.md` has the upload and release routine. A "cancelled" Xcode Cloud check on a PR means nothing.
