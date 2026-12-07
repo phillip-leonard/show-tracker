@@ -152,6 +152,8 @@ struct TabStack<Root: View>: View {
                 .brandScreen()
                 .navigationDestination(for: AppRoute.self) { RouteScreen(route: $0).brandScreen() }
         }
+        // The long-press menus' sheet and follow flow, for every screen on the tab.
+        .quickActionsHost()
     }
 }
 

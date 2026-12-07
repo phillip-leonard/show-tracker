@@ -37,6 +37,10 @@ struct ShowsHome: View {
     @State private var backfill: [Show] = []
     @State private var backfillChecked: Set<String> = []
     @State private var backfillReview: ArchiveBackfillSection.ReviewList?
+    /// Goes up by one to scroll the Past list to its top.
+    @State private var scrollToTop = 0
+    /// The router's last `showsListReset` this tab has acted on.
+    @State private var handledReset = 0
 
     struct Chase: Equatable {
         let band: PublicBand
@@ -45,6 +49,7 @@ struct ShowsHome: View {
     }
 
     private var isGuest: Bool { session.user?.isAnonymous == true }
+    private static let topID = "shows.top"
     private var activeSaved: SavedSearch? {
         activeSavedName.flatMap { name in savedSearches.saved.first { $0.name == name } }
     }
@@ -89,6 +94,12 @@ struct ShowsHome: View {
         // toggleSavedSearch clears them); setting one of those turns the
         // saved search off, rather than being ignored as on the web.
         .onChange(of: filter) { _, value in if !value.isEmpty { activeSavedName = nil } }
+        // Stats' Shows and Years tiles: every show, or one year's, as a timeline.
+        .onChange(of: router.showsListReset, initial: true) { _, reset in
+            guard reset > 0, reset != handledReset else { return }
+            handledReset = reset
+            showTimeline(year: router.showsListYear)
+        }
         .task(id: store.fromCache) {
             // A launch's first snapshot is often the cache for a moment; only
             // a cache that lasts means the phone is offline.
@@ -96,6 +107,35 @@ struct ShowsHome: View {
             guard store.fromCache else { return }
             try? await Task.sleep(for: .seconds(3))
             if !Task.isCancelled { showOfflineNote = store.fromCache }
+        }
+    }
+
+    // MARK: Tiles
+
+    /// Every show, or one year's, newest first in year sections: no search,
+    /// saved search or day, the Timeline, scrolled to the top.
+    private func showTimeline(year: String? = nil) {
+        activeSavedName = nil
+        var cleared = ShowList.Filter()
+        cleared.setYear(year)
+        filter = cleared
+        sort = .newest
+        viewMode = .timeline
+        segment = .past
+        scrollToTop += 1
+    }
+
+    /// A tile on the Past list (`ShowsTiles.Key`).
+    private func openTile(_ key: String) {
+        switch ShowsTiles.Key(rawValue: key) {
+        case .shows: showTimeline()
+        case .artists:
+            activeSavedName = nil
+            filter = ShowList.Filter()
+            viewMode = .byArtist
+        case .venues: router.paths[.shows, default: []].append(.statsList(.venues, year: nil))
+        case .rating: router.paths[.shows, default: []].append(.statsList(.topShows, year: nil))
+        case nil: break
         }
     }
 
@@ -113,7 +153,7 @@ struct ShowsHome: View {
     /// The switch and active filters as the list's first row, so a pull to
     /// refresh moves them with the list and the spinner shows above them.
     private var headerSection: some View {
-        Section { header }
+        Section { header.id(Self.topID) }
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -194,7 +234,7 @@ struct ShowsHome: View {
         let filtered = pastShows
         let saved = activeSaved
         let newForYou = store.newForYou
-        return List {
+        return ScrollViewReader { proxy in List {
             headerSection
             // "Keep your shows" for a guest with a show (6-11).
             if isGuest {
@@ -224,7 +264,7 @@ struct ShowsHome: View {
             if !store.shows.isEmpty {
                 Section {
                     VStack(alignment: .leading, spacing: Space.x2) {
-                        ShowsTiles(showCount: store.shows.count, stats: store.stats)
+                        ShowsTiles(showCount: store.shows.count, stats: store.stats, open: openTile)
                         if let saved {
                             Text("\u{201C}\(saved.name)\u{201D} · \(filtered.count) of \(store.shows.count) shows")
                                 .font(.mono(.footnote, weight: .medium))
@@ -284,6 +324,10 @@ struct ShowsHome: View {
                 if let uid = session.user?.uid { ArchiveBackfill.remember(showId, uid: uid) }
                 backfillChecked.insert(showId)
             }
+        }
+        .onChange(of: scrollToTop) {
+            withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
+        }
         }
     }
 

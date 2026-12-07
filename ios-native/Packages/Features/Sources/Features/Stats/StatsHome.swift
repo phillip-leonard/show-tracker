@@ -60,6 +60,21 @@ struct StatsHome: View {
 
     // MARK: The numbers
 
+    /// A totals tile (3.2): the list behind the number, for the period.
+    private func openTotal(_ key: String, year: String?) {
+        switch TotalsGrid.Key(rawValue: key) {
+        case .shows: router.openShowsList(year: year)
+        case .years: router.openShowsList()
+        case .bands: router.push(.statsList(.bands, year: year))
+        case .venues: router.push(.statsList(.venues, year: year))
+        case .songsHeard, .songTitles: router.push(year == nil ? .songs : .statsList(.songs, year: year))
+        case .rating: router.push(.statsList(.topShows, year: year))
+        case nil: break
+        }
+    }
+
+    private var follows: [FollowedBand] { session.profile?.favoriteArtists ?? [] }
+
     /// The picked period, or all time when that year has gone (its shows deleted).
     private func current(_ stats: UserStats) -> StatsPeriod {
         if let year = period.year, stats.years[year] == nil { return .allTime }
@@ -84,7 +99,7 @@ struct StatsHome: View {
             yearInReviewCard(year: year)
 
             Section {
-                TotalsGrid(numbers: numbers, yearsActive: year == nil ? stats.yearsActive : nil)
+                TotalsGrid(numbers: numbers, yearsActive: year == nil ? stats.yearsActive : nil, year: year) { openTotal($0, year: year) }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             } header: {
@@ -267,8 +282,14 @@ struct StatsHome: View {
             let most = entries.map(\.count).max() ?? 1
             Section {
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                    let isBand = entry.filter.kind == .band
                     NavigationLink(value: entry.route ?? AppRoute.myShows(entry.filter)) {
-                        TopRow(place: index + 1, entry: entry, most: most)
+                        TopRow(place: index + 1, entry: entry, most: most,
+                               following: isBand && BandFollows.isFollowing(entry.filter.title, in: follows))
+                    }
+                    // Long-press a band (3.4): follow or unfollow, its page.
+                    .contextMenu {
+                        if isBand { BandQuickActionsMenu(band: entry.filter.title) }
                     }
                 }
                 if let all {
@@ -309,34 +330,45 @@ struct TopEntry: Hashable {
 
 /// Shows, bands, venues, songs heard, song titles, (all time) years and
 /// the average show rating, as the server counts them for the period. A
-/// tile with nothing to count is left out, never shown as 0.
+/// tile with nothing to count is left out, never shown as 0. Each tile
+/// opens the list behind it (3.2, `StatsHome.openTotal`).
 struct TotalsGrid: View {
+    enum Key: String { case shows, bands, venues, songsHeard, songTitles, years, rating }
+
     let numbers: PeriodStats
     /// All time only: a year is one year.
     let yearsActive: Int?
+    /// The period's year, for the hints.
+    var year: String? = nil
+    var open: ((String) -> Void)? = nil
+
+    private func hint(_ what: String) -> String {
+        year.map { "Opens your \(what) from \($0)" } ?? "Opens your \(what)"
+    }
 
     var tiles: [StatTile.Model?] {
         var average: StatTile.Model?
         if let rating = NumberText.rating(numbers.avgShowRating), numbers.ratedShowCount > 0 {
             average = StatTile.Model(value: rating, label: "Avg rating", accent: true,
-                                     spoken: "Average show rating \(rating) out of 10, from \(numbers.ratedShowCount) rated show\(numbers.ratedShowCount == 1 ? "" : "s")")
+                                     spoken: "Average show rating \(rating) out of 10, from \(numbers.ratedShowCount) rated show\(numbers.ratedShowCount == 1 ? "" : "s")",
+                                     key: Key.rating.rawValue, hint: hint("top-rated shows"))
         }
         return [
-            .count(numbers.showCount, one: "Show", many: "Shows"),
-            .count(numbers.bandCount, one: "Band", many: "Bands"),
-            .count(numbers.venueCount, one: "Venue", many: "Venues"),
-            .count(numbers.songCount, one: "Song heard", many: "Songs heard"),
+            .count(numbers.showCount, one: "Show", many: "Shows", key: Key.shows.rawValue, hint: hint("shows")),
+            .count(numbers.bandCount, one: "Band", many: "Bands", key: Key.bands.rawValue, hint: hint("bands")),
+            .count(numbers.venueCount, one: "Venue", many: "Venues", key: Key.venues.rawValue, hint: hint("venues")),
+            .count(numbers.songCount, one: "Song heard", many: "Songs heard", key: Key.songsHeard.rawValue, hint: hint("songs")),
             // Song titles, whatever the band (lib/stats): "Arcadia" by two
             // bands is one. The song list has a row per band, so it shows
             // no total of its own (Stage 4, 4-4).
-            .count(numbers.uniqueSongCount, one: "Song title", many: "Song titles"),
-            yearsActive.flatMap { .count($0, one: "Year", many: "Years") },
+            .count(numbers.uniqueSongCount, one: "Song title", many: "Song titles", key: Key.songTitles.rawValue, hint: hint("songs")),
+            yearsActive.flatMap { .count($0, one: "Year", many: "Years", key: Key.years.rawValue, hint: "Opens your shows by year") },
             average,
         ]
     }
 
     var body: some View {
-        StatGrid(tiles, columns: 3)
+        StatGrid(tiles, columns: 3, action: open)
             .padding(.vertical, Space.x1)
     }
 }
@@ -568,6 +600,8 @@ struct TopRow: View {
     let entry: TopEntry
     /// The list's highest count, for the bar's length.
     let most: Int
+    /// A band you follow: a bell after its name.
+    var following = false
 
     var body: some View {
         HStack(spacing: Space.x3) {
@@ -578,10 +612,13 @@ struct TopRow: View {
             VStack(alignment: .leading, spacing: Space.x1) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.filter.title)
-                            .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                            .foregroundStyle(Color.textPrimary)
-                            .lineLimit(2)
+                        HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
+                            Text(entry.filter.title)
+                                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
+                                .foregroundStyle(Color.textPrimary)
+                                .lineLimit(2)
+                            if following { FollowingMark() }
+                        }
                         if let detail = entry.detail {
                             Text(detail)
                                 .font(.jakarta(size: 13, relativeTo: .footnote))
@@ -598,7 +635,7 @@ struct TopRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([entry.filter.title, entry.detail, entry.count == 1 ? "1 show" : "\(entry.count) shows"]
+        .accessibilityLabel([entry.filter.title, following ? "following" : nil, entry.detail, entry.count == 1 ? "1 show" : "\(entry.count) shows"]
             .compactMap { $0 }.joined(separator: ", "))
     }
 

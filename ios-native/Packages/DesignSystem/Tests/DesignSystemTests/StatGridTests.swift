@@ -29,4 +29,17 @@ import Testing
         #expect(StatGrid.rowSizes(count: 3, maxColumns: 4) == [3])
         #expect(StatGrid.rowSizes(count: 0, maxColumns: 3) == [])
     }
+
+    @Test func aTileWithAKeyIsTappableAndKeepsItsIdentity() {
+        let plain = StatTile.Model.count(3, one: "show", many: "shows")
+        #expect(plain?.key == nil, "no key: a plain tile, even in a grid with an action")
+        #expect(plain?.id == "shows")
+        let one = StatTile.Model.count(1, one: "artist", many: "artists", key: "artists", hint: "Shows your shows by artist")
+        let many = StatTile.Model.count(42, one: "artist", many: "artists", key: "artists", hint: "Shows your shows by artist")
+        #expect(one?.id == many?.id, "the key, not the singular or plural label, identifies the tile")
+        #expect(many?.hint == "Shows your shows by artist")
+        #expect(StatTile.Model.count(0, one: "venue", many: "venues", key: "venues") == nil, "zero is still left out")
+        let tapped = StatTile.Model(value: "8.4", label: "avg rating").tapping("rating", hint: "Opens your top-rated shows")
+        #expect(tapped.key == "rating" && tapped.value == "8.4")
+    }
 }

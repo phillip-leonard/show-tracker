@@ -11,36 +11,71 @@ public struct StatTile: View {
         public var accent: Bool
         /// What VoiceOver says, when the visible text isn't enough ("8.4 average rating").
         public var spoken: String?
-        public var id: String { label }
+        /// What a tap on the tile is for, in a grid with an action: the
+        /// grid's action gets it. A tile without one isn't tappable.
+        public var key: String?
+        /// What a tap does, for VoiceOver ("Opens your shows by artist").
+        public var hint: String?
+        public var id: String { key ?? label }
 
-        public init(value: String, label: String, accent: Bool = false, spoken: String? = nil) {
+        public init(value: String, label: String, accent: Bool = false, spoken: String? = nil,
+                    key: String? = nil, hint: String? = nil) {
             self.value = value
             self.label = label
             self.accent = accent
             self.spoken = spoken
+            self.key = key
+            self.hint = hint
         }
 
         /// A tile for a count above zero, or nil.
-        public static func count(_ count: Int?, one: String, many: String, accent: Bool = false) -> Model? {
+        public static func count(_ count: Int?, one: String, many: String, accent: Bool = false,
+                                 key: String? = nil, hint: String? = nil) -> Model? {
             guard let count, count > 0 else { return nil }
-            return Model(value: count.formatted(), label: count == 1 ? one : many, accent: accent)
+            return Model(value: count.formatted(), label: count == 1 ? one : many, accent: accent, key: key, hint: hint)
+        }
+
+        /// The same tile, opening something when tapped.
+        public func tapping(_ key: String, hint: String) -> Model {
+            var copy = self
+            copy.key = key
+            copy.hint = hint
+            return copy
         }
     }
 
     public let model: Model
+    /// Drawn as a button: a chevron, and the pressed fill while held.
+    let tappable: Bool
+    let pressed: Bool
 
     public init(_ model: Model) {
+        self.init(model, tappable: false, pressed: false)
+    }
+
+    init(_ model: Model, tappable: Bool, pressed: Bool) {
         self.model = model
+        self.tappable = tappable
+        self.pressed = pressed
     }
 
     public var body: some View {
         let shape = RoundedRectangle.brand(Radius.tile)
         VStack(alignment: .leading, spacing: 2) {
-            Text(model.value)
-                .font(.monoCount)
-                .foregroundStyle(model.accent ? Color.brand : Color.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
+                Text(model.value)
+                    .font(.monoCount)
+                    .foregroundStyle(model.accent ? Color.brand : Color.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if tappable {
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.textMuted)
+                        .accessibilityHidden(true)
+                }
+            }
             Text(model.label)
                 .font(.jakarta(size: 12, weight: .medium, relativeTo: .caption))
                 .foregroundStyle(Color.textSecondary)
@@ -49,10 +84,22 @@ public struct StatTile: View {
         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, Space.x3)
         .padding(.vertical, Space.x3)
-        .background(Color.surface, in: shape)
-        .overlay(shape.strokeBorder(Color.borderSubtle))
+        .background(pressed ? Color.surfaceHover : Color.surface, in: shape)
+        .overlay(shape.strokeBorder(pressed ? Color.borderActive : Color.borderSubtle))
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.spoken ?? "\(model.value) \(model.label)")
+    }
+}
+
+/// A tile as a button: the surface fill turns `surfaceHover` while pressed.
+struct StatTileButtonStyle: ButtonStyle {
+    let model: StatTile.Model
+
+    func makeBody(configuration: Configuration) -> some View {
+        StatTile(model, tappable: true, pressed: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
 
@@ -65,10 +112,14 @@ public struct StatTile: View {
 public struct StatGrid: View {
     public let tiles: [StatTile.Model]
     public let columns: Int
+    /// Called with a tile's `key` when it's tapped. Tiles with a key are
+    /// buttons (with their `hint` for VoiceOver); the rest are plain.
+    public let action: ((String) -> Void)?
 
-    public init(_ tiles: [StatTile.Model?], columns: Int = 4) {
+    public init(_ tiles: [StatTile.Model?], columns: Int = 4, action: ((String) -> Void)? = nil) {
         self.tiles = tiles.compactMap { $0 }
         self.columns = columns
+        self.action = action
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -95,10 +146,20 @@ public struct StatGrid: View {
         VStack(alignment: .leading, spacing: Space.x2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: Space.x2) {
-                    ForEach(row) { StatTile($0) }
+                    ForEach(row) { tile($0) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    @ViewBuilder private func tile(_ model: StatTile.Model) -> some View {
+        if let action, let key = model.key {
+            Button { action(key) } label: { EmptyView() }
+                .buttonStyle(StatTileButtonStyle(model: model))
+                .accessibilityHint(model.hint ?? "")
+        } else {
+            StatTile(model)
         }
     }
 }

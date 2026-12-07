@@ -112,6 +112,8 @@ struct ShowCardRow: View {
     /// Why a search found it, when the card doesn't show it ("matched your notes").
     var hint: String?
     @Environment(FestivalsStore.self) private var festivals: FestivalsStore?
+    /// Counts ratings saved from the long-press menu, for the haptic.
+    @State private var rated = 0
 
     var body: some View {
         CardRow(route: .show(id: show.id)) {
@@ -125,6 +127,11 @@ struct ShowCardRow: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            // Long-press (3.3): rate, follow its band, tag friends. The
+            // preview is the card.
+            .contentShape(.contextMenuPreview, RoundedRectangle.brand(Radius.card))
+            .contextMenu { ShowQuickActionsMenu(show: show) { rated += 1 } }
+            .sensoryFeedback(.success, trigger: rated)
         }
     }
 }
@@ -133,20 +140,31 @@ struct ShowCardRow: View {
 /// the filtered list (the web's My Shows). Shows are counted from the
 /// list; the rest are the server's `userStats`. A number the server
 /// hasn't sent, or a zero, is left out rather than shown as 0.
+///
+/// Each tile opens something (3.1): Shows, every show as a timeline;
+/// artists, the list by artist; venues, your venues; the average, your
+/// top-rated shows.
 struct ShowsTiles: View {
+    enum Key: String { case shows, artists, venues, rating }
+
     let showCount: Int
     let stats: UserStats?
+    var open: ((String) -> Void)? = nil
 
     var body: some View {
         StatGrid([
-            .count(showCount, one: "show", many: "shows", accent: true),
-            .count(stats?.bandCount, one: "artist", many: "artists"),
-            .count(stats?.venueCount, one: "venue", many: "venues"),
+            .count(showCount, one: "show", many: "shows", accent: true,
+                   key: Key.shows.rawValue, hint: "Shows every show, newest first"),
+            .count(stats?.bandCount, one: "artist", many: "artists",
+                   key: Key.artists.rawValue, hint: "Shows your shows by artist"),
+            .count(stats?.venueCount, one: "venue", many: "venues",
+                   key: Key.venues.rawValue, hint: "Opens your venues"),
             stats?.avgShowRating.flatMap { $0 > 0 ? $0 : nil }.map {
                 StatTile.Model(value: String(format: "%.1f", $0), label: "avg rating",
-                               spoken: "\(String(format: "%.1f", $0)) average rating")
+                               spoken: "\(String(format: "%.1f", $0)) average rating",
+                               key: Key.rating.rawValue, hint: "Opens your top-rated shows")
             },
-        ])
+        ], action: open)
     }
 }
 
