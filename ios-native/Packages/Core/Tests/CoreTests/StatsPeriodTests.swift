@@ -5,7 +5,7 @@ import Testing
 
 /// Stats by period (Stage 4, 4-8): the server's `years` block decodes, the
 /// picker reads it, the full lists built on the phone count the bands and
-/// venues the server counts, and the shows-by-year chart's timeline.
+/// venues the server counts, and which years the comparison card compares.
 @Suite struct StatsPeriodTests {
     let decoder = Firestore.Decoder()
 
@@ -101,46 +101,33 @@ import Testing
         #expect(!StatsLists.topRated(edge).contains { $0.rating == 11 })
     }
 
-    @Test func theTimelineKeepsEmptyYears() {
-        let bars = StatsYears.timeline(["2019": 4, "2022": 1, "2024": 7], currentYear: 2026)
-        #expect(bars.map(\.year) == Array(2019...2026))
-        #expect(bars.map(\.count) == [4, 0, 0, 1, 0, 7, 0, 0])
-        #expect(StatsYears.peak(bars)?.year == 2024)
-        #expect(StatsYears.caption(bars[5]) == "2024 · 7 shows")
-        #expect(StatsYears.caption(StatsYears.Bar(year: 2022, count: 1)) == "2022 · 1 show")
-        // A future-dated show extends the timeline past this year.
-        #expect(StatsYears.timeline(["2027": 1], currentYear: 2026).map(\.year) == [2027])
-        #expect(StatsYears.timeline([:], currentYear: 2026).isEmpty)
-        // A typo a century back doesn't draw a hundred empty bars.
-        #expect(StatsYears.timeline(["1900": 1, "2025": 3], currentYear: 2026).count <= 100)
+    @Test func allTimeComparesThisYearOrTheLatestWithLastYear() throws {
+        let (stats, _, _) = try fixture("years") // shows in 2025 and 2024
+        let late = try #require(YearComparison.make(stats, period: .allTime, today: "2026-12-07"))
+        #expect(late.year == "2025" && late.previous == "2024", "no shows yet this year: the latest year")
+        #expect(!late.isThisYear)
+        #expect(late.current.showCount == 2 && late.prior?.showCount == 3)
+        #expect(late.title == "2025 vs 2024")
+        let during = try #require(YearComparison.make(stats, period: .allTime, today: "2025-06-01"))
+        #expect(during.year == "2025" && during.isThisYear)
+        #expect(during.summary.hasPrefix("2025 so far: 2 shows"))
     }
 
-    @Test func labelsAreEveryFiveYearsPlusTheEnds() {
-        func labels(_ from: Int, _ to: Int) -> [Int] {
-            StatsYears.labeledYears((from...to).map { StatsYears.Bar(year: $0, count: 1) }).sorted()
-        }
-        #expect(labels(2026, 2026) == [2026])
-        #expect(labels(2022, 2026) == [2022, 2023, 2024, 2025, 2026]) // five years: all of them
-        #expect(labels(2000, 2026) == [2000, 2005, 2010, 2015, 2020, 2026])
-        // A multiple of five within two years of an end would collide with it.
-        #expect(labels(1999, 2024) == [1999, 2005, 2010, 2015, 2020, 2024])
-        #expect(labels(1998, 2026) == [1998, 2005, 2010, 2015, 2020, 2026])
-        #expect(labels(1994, 2025) == [1994, 2000, 2005, 2010, 2015, 2020, 2025])
+    @Test func aPickedYearComparesWithTheYearBefore() throws {
+        let (stats, _, _) = try fixture("years")
+        #expect(YearComparison.make(stats, period: .year("2025"), today: "2026-12-07")?.previous == "2024")
+        #expect(YearComparison.make(stats, period: .year("2024"), today: "2026-12-07") == nil, "nothing before the first year")
+        #expect(YearComparison.make(stats, period: .year("1999"), today: "2026-12-07") == nil)
     }
 
-    @Test func peakIsTheLatestOnATie() {
-        let bars = [StatsYears.Bar(year: 2020, count: 5), StatsYears.Bar(year: 2021, count: 0), StatsYears.Bar(year: 2022, count: 5)]
-        #expect(StatsYears.peak(bars)?.year == 2022)
-        #expect(StatsYears.peak([StatsYears.Bar(year: 2020, count: 0)]) == nil)
-    }
-
-    @Test func heatmapShadesMatchTheWeb() {
-        #expect(StatsHeatmap.level(0, max: 10) == 0)
-        #expect(StatsHeatmap.level(1, max: 10) == 1)
-        #expect(StatsHeatmap.level(4, max: 10) == 2)
-        #expect(StatsHeatmap.level(6, max: 10) == 3)
-        #expect(StatsHeatmap.level(9, max: 10) == 4)
-        #expect(StatsHeatmap.level(3, max: 0) == 1)
+    @Test func aYearBeforeWithNoShowsIsNone() throws {
+        let year: (Int) -> [String: Any] = { ["showCount": $0, "bandCount": 1, "venueCount": 1] }
+        let stats = try decoder.decode(UserStats.self, from: ["statsVersion": 3, "showCount": 5,
+                                                              "years": ["2025": year(3), "2022": year(2)]])
+        let comparison = try #require(YearComparison.make(stats, period: .year("2025"), today: "2026-01-02"))
+        #expect(comparison.previous == "2024")
+        #expect(comparison.prior == nil)
+        #expect(comparison.summary.hasSuffix("No shows in 2024"))
     }
 
     @Test func averagesAreTheWebsToFixed() {
