@@ -65,64 +65,58 @@ public extension UserStats {
     }
 }
 
-// MARK: - Shows by year
+// MARK: - This year vs last year
 
-/// The shows-by-year chart's data: every year from the first to the later
-/// of the last and the current year, zeros included, so gaps show.
-public enum StatsYears {
-    public struct Bar: Hashable, Sendable, Identifiable {
-        public var year: Int
-        public var count: Int
-        public var id: Int { year }
-    }
+/// Stats' comparison card (4.2, option B; it replaced Shows by year and
+/// Shows by month): one year against the year before, both straight from
+/// the server's `years` block. All time compares this year with last year;
+/// a picked year, that year with the one before it.
+public struct YearComparison: Hashable, Sendable {
+    public var year: String
+    public var previous: String
+    public var current: YearStats
+    /// Nil for a year before with no shows: the card shows it as none.
+    public var prior: YearStats?
+    /// `year` is the current year, still under way ("So far this year").
+    public var isThisYear: Bool
 
-    public static func timeline(_ showsByYear: [String: Int], currentYear: Int) -> [Bar] {
-        let counts = Dictionary(showsByYear.compactMap { pair in Int(pair.key).map { ($0, pair.value) } }, uniquingKeysWith: +)
-        guard let first = counts.keys.min(), let last = counts.keys.max() else { return [] }
-        // A first year far in the past (a typo like 1900) would draw a century of empty bars.
-        let start = max(first, last - 99)
-        let end = max(last, min(currentYear, start + 99))
-        return (start...end).map { Bar(year: $0, count: counts[$0] ?? 0) }
-    }
-
-    /// Which years get an axis label: all of them up to six years; else
-    /// the first, the last, and every year divisible by 5 that's at least
-    /// three years from both (closer, their labels would overlap).
-    public static func labeledYears(_ bars: [Bar]) -> Set<Int> {
-        guard let first = bars.first?.year, let last = bars.last?.year else { return [] }
-        if bars.count <= 6 { return Set(bars.map(\.year)) }
-        var out: Set<Int> = [first, last]
-        for bar in bars where bar.year % 5 == 0 && bar.year - first >= 3 && last - bar.year >= 3 {
-            out.insert(bar.year)
+    /// The comparison for `period`, or nil when there's nothing to compare:
+    /// no shows in the year, or none in any year before it. All time uses
+    /// this year, or the latest year with shows when this year has none.
+    public static func make(_ stats: UserStats, period: StatsPeriod, today: String) -> YearComparison? {
+        let years = stats.pickerYears
+        let thisYear = ShowDate.year(today)
+        let year: String
+        if let picked = period.year {
+            year = picked
+        } else if years.contains(thisYear) {
+            year = thisYear
+        } else if let latest = years.first {
+            year = latest
+        } else {
+            return nil
         }
-        return out
+        guard let current = stats.years[year], current.showCount > 0, let number = Int(year),
+              years.contains(where: { (Int($0) ?? .max) < number }) else { return nil }
+        let previous = String(number - 1)
+        let prior = stats.years[previous].flatMap { $0.showCount > 0 ? $0 : nil }
+        return YearComparison(year: year, previous: previous, current: current, prior: prior, isThisYear: year == thisYear)
     }
 
-    /// The busiest year (the latest, on a tie), or nil with no shows.
-    public static func peak(_ bars: [Bar]) -> Bar? {
-        bars.filter { $0.count > 0 }.max { a, b in a.count != b.count ? a.count < b.count : a.year < b.year }
-    }
+    /// The card's title: "2026 vs 2025".
+    public var title: String { "\(year) vs \(previous)" }
 
-    /// "2024 · 12 shows".
-    public static func caption(_ bar: Bar) -> String {
-        "\(bar.year) · \(bar.count.formatted()) show\(bar.count == 1 ? "" : "s")"
-    }
-}
-
-// MARK: - Monthly heatmap
-
-public enum StatsHeatmap {
-    public static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-    /// The web's `YearHeatmap` shade, 0 (none) to 4 (the busiest month).
-    public static func level(_ n: Int, max: Int) -> Int {
-        guard n > 0 else { return 0 }
-        guard max > 0 else { return 1 }
-        let pct = Double(n) / Double(max)
-        if pct >= 0.85 { return 4 }
-        if pct >= 0.6 { return 3 }
-        if pct >= 0.35 { return 2 }
-        return 1
+    /// What VoiceOver reads for the card, in one go.
+    public var summary: String {
+        func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }
+        let lead = isThisYear ? "\(year) so far" : year
+        var parts = ["\(lead): \(count(current.showCount, "show", "shows")), \(count(current.bandCount, "band", "bands")), \(count(current.venueCount, "venue", "venues"))"]
+        if let prior {
+            parts.append("\(previous): \(count(prior.showCount, "show", "shows")), \(count(prior.bandCount, "band", "bands")), \(count(prior.venueCount, "venue", "venues"))")
+        } else {
+            parts.append("No shows in \(previous)")
+        }
+        return parts.joined(separator: ". ")
     }
 }
 

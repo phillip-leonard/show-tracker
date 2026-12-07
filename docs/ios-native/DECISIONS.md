@@ -481,6 +481,15 @@ Phillip ran every Stage 6 check on TestFlight (67 passed) and decided:
 - **Deleting your own comment** is also a long press on it (Copy and Delete comment, with the confirmation), next to the "…" menu. As on the web, the activity entry stays; tapping it falls back once the comment is gone.
 - **Take photo / Record video** sit under "Choose photos or videos" in the upload sheet, shown only where `UIImagePickerController` reports a camera (videos up to 60 seconds, made smaller to fit 10 MB; the microphone description is new). Posters and setlist photos take a photo only.
 
+## Stats and tap targets punch list (2026-12-07)
+
+Phillip's punch list from the Setlist-First build:
+
+- **Shows by month is removed from native Stats** (decision 2026-12-07). Only the section goes: `showsByMonth` stays in `userStats` (overall and per year), the server writes it, Core still decodes it, and the web keeps its heatmap. Don't bring the section back without asking.
+- **Shows by year is replaced by "this year vs last year"** (option B of three, picked 2026-12-07; the others were a cumulative line and top bands by year). The card compares one year with the one before: shows, bands and venues in paired bars, each year's top band and top venue (each opens your shows of it that year), and the average rating, all from the server's `years` block (`YearComparison`), with no new server field. All time compares this year with last year, or the latest year with shows when this year has none; a picked year chip compares that year with the one before. The card is hidden when there's no earlier year to compare with. Tapping a bar no longer picks a year; the chips do.
+- **Every tile opens the list behind its number** (native 4.0.87): on the Shows tab, Shows (every show as a timeline), artists (By artist), venues (the venues list) and the average (Top-rated shows); on Stats, each total for the picked period, where a year's Shows opens the Shows tab with that year's own filter, so the list matches the count.
+- **Long-press menus use the existing writes only**: a show card rates the show (one field), follows or unfollows its band (`FollowFlow`) and tags friends (accounts only); a band row on Stats follows or unfollows and opens the band page.
+
 ## Post-launch list
 
 Work decided for after cutover, not before:

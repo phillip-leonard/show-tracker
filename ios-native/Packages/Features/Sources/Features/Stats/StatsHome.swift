@@ -1,12 +1,12 @@
-import Charts
 import Core
 import DesignSystem
 import SwiftUI
 
 /// The Stats tab (Stage 2; by period since Stage 4, 4-8): the server's
 /// `userStats/{uid}` for all time or one year (`years`, F-15): totals, the
-/// average show rating, shows by month, and the top 10 bands, songs and
-/// venues, with rank as "#N" (C-5) and shows by year for all time. The full
+/// average show rating, the year against the year before (4.2; it replaced
+/// Shows by year and Shows by month), and the top 10 bands, songs and
+/// venues, with rank as "#N" (C-5). The full
 /// lists and top-rated shows, which the server doesn't store, come from the
 /// shows on this phone with the server's keys (`StatsLists`).
 struct StatsHome: View {
@@ -112,29 +112,15 @@ struct StatsHome: View {
                 rankSection(stats)
             }
 
-            if !stats.showsByYear.isEmpty {
+            // This year against last year, or the picked year against the
+            // year before (4.2, option B).
+            if let comparison = YearComparison.make(stats, period: period, today: ShowDate.today()) {
                 Section {
-                    ShowsByYearChart(byYear: stats.showsByYear, pickedYear: year.flatMap(Int.init)) { picked in
-                        let y = String(picked)
-                        if stats.years[y] != nil { self.period = .year(y) }
-                    }
-                    .padding(.vertical, Space.x2)
+                    YearComparisonCard(comparison: comparison)
                 } header: {
-                    SectionHeader("Shows by year").textCase(nil)
+                    SectionHeader(comparison.title).textCase(nil)
                 } footer: {
-                    Text("Touch and drag to read a year. Tap a bar to see that year.")
-                }
-                .brandRow()
-            }
-
-            if numbers.showsByMonth.contains(where: { $0 > 0 }) {
-                Section {
-                    MonthHeatmap(counts: numbers.showsByMonth)
-                        .padding(.vertical, Space.x2)
-                } header: {
-                    SectionHeader("Shows by month").textCase(nil)
-                } footer: {
-                    Text(year == nil ? "Every year added up." : "\(numbers.showCount.formatted()) show\(numbers.showCount == 1 ? "" : "s") in \(year!).")
+                    Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
                 }
                 .brandRow()
             }
@@ -374,8 +360,7 @@ struct TotalsGrid: View {
 }
 
 /// "All time" and each year with shows, newest first, as chips in one
-/// scrolling row. The picked chip scrolls into view, so tapping a bar in
-/// the shows-by-year chart shows its chip.
+/// scrolling row. The picked chip scrolls into view.
 struct PeriodPicker: View {
     let years: [String]
     @Binding var period: StatsPeriod
@@ -414,182 +399,6 @@ struct PeriodPicker: View {
         .buttonStyle(.plain)
         .id(value.label)
         .accessibilityAddTraits(picked ? .isSelected : [])
-    }
-}
-
-/// `showsByYear` as bars, every year from the first, zeros included. Labels
-/// every five years plus the first and last (`StatsYears.labeledYears`).
-/// A fixed readout above the chart says "2024 · 12 shows" for the year
-/// under your finger, else the picked year, else the busiest; it never sits
-/// among the bars, where a taller neighbor hid it. A tap picks that year.
-/// The current year is mint, and the busiest year carries its count.
-struct ShowsByYearChart: View {
-    let byYear: [String: Int]
-    /// The year the picker shows, drawn at full strength while others fade.
-    let pickedYear: Int?
-    let pick: (Int) -> Void
-    @State private var scrubbed: String?
-    @State private var plot: CGRect = .zero
-
-    private var currentYear: Int { Int(ShowDate.year(ShowDate.today())) ?? Calendar.current.component(.year, from: Date()) }
-
-    var body: some View {
-        let bars = StatsYears.timeline(byYear, currentYear: currentYear)
-        let peak = StatsYears.peak(bars)
-        let scrubbedBar = scrubbed.flatMap { y in bars.first { String($0.year) == y } }
-        let pickedBar = pickedYear.flatMap { y in bars.first { $0.year == y } }
-        VStack(alignment: .leading, spacing: Space.x2) {
-            readout(scrubbed: scrubbedBar, picked: pickedBar, peak: peak)
-            chart(bars, peak: peak, highlighted: scrubbedBar?.year ?? pickedYear, scrubbing: scrubbedBar != nil)
-        }
-    }
-
-    /// One line, always the same height: the year under your finger, the
-    /// picked year, or the busiest year.
-    private func readout(scrubbed: StatsYears.Bar?, picked: StatsYears.Bar?, peak: StatsYears.Bar?) -> some View {
-        let text: String
-        let strong: Bool
-        if let scrubbed {
-            text = StatsYears.caption(scrubbed)
-            strong = true
-        } else if let picked {
-            text = StatsYears.caption(picked)
-            strong = false
-        } else if let peak {
-            text = "Busiest: \(StatsYears.caption(peak))"
-            strong = false
-        } else {
-            text = " "
-            strong = false
-        }
-        return Text(text)
-            .font(.jakarta(size: 14, weight: strong ? .bold : .semibold, relativeTo: .subheadline))
-            .monospacedDigit()
-            .foregroundStyle(strong ? Color.textPrimary : Color.textSecondary)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-            .accessibilityHidden(true) // the chart itself reads every year
-    }
-
-    private func chart(_ bars: [StatsYears.Bar], peak: StatsYears.Bar?, highlighted: Int?, scrubbing: Bool) -> some View {
-        let labeled = StatsYears.labeledYears(bars)
-        let top = max(peak?.count ?? 1, 1)
-        return Chart(bars) { bar in
-            BarMark(x: .value("Year", String(bar.year)), y: .value("Shows", bar.count),
-                    width: bars.count < 6 ? .fixed(36) : .automatic)
-                .foregroundStyle(bar.year == currentYear ? Color.brand : Color.brand)
-                .opacity(highlighted == nil || highlighted == bar.year ? 1 : 0.4)
-                .cornerRadius(3)
-                .annotation(position: .top, spacing: 3) {
-                    // The busiest bar is the tallest, so nothing hides its count.
-                    if !scrubbing, peak?.year == bar.year {
-                        Text(bar.count.formatted())
-                            .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                            .monospacedDigit()
-                            .foregroundStyle(Color.textSecondary)
-                    }
-                }
-        }
-        .chartYScale(domain: 0...(Double(top) * 1.2))
-        .chartYAxis(.hidden)
-        .chartXAxis {
-            AxisMarks(values: bars.map { String($0.year) }) { value in
-                if let year = value.as(String.self), let y = Int(year), labeled.contains(y) {
-                    AxisValueLabel(collisionResolution: .disabled) {
-                        Text(year)
-                            .font(.jakarta(size: 11, weight: y == currentYear ? .bold : .regular, relativeTo: .caption2))
-                            .foregroundStyle(y == currentYear ? Color.brand : Color.textMuted)
-                            .fixedSize()
-                    }
-                }
-            }
-        }
-        .chartXSelection(value: $scrubbed)
-        .chartOverlay { proxy in
-            // Where the bars are drawn, for turning a tap into a year.
-            GeometryReader { geo in
-                Color.clear
-                    .onChange(of: geo.size, initial: true) {
-                        if let anchor = proxy.plotFrame { plot = geo[anchor] }
-                    }
-            }
-            .allowsHitTesting(false)
-        }
-        .onTapGesture(coordinateSpace: .local) { location in
-            guard plot.width > 0, !bars.isEmpty, plot.minX...plot.maxX ~= location.x else { return }
-            let index = min(bars.count - 1, max(0, Int((location.x - plot.minX) / plot.width * CGFloat(bars.count))))
-            if bars[index].count > 0 { pick(bars[index].year) }
-        }
-        .frame(height: 170)
-        .accessibilityElement()
-        .accessibilityLabel("Shows by year")
-        .accessibilityValue(bars.filter { $0.count > 0 }.map(StatsYears.caption).joined(separator: ", "))
-        .accessibilityHint("Pick a year above to see its stats.")
-    }
-}
-
-/// Shows per month for the period, shaded as the web's `YearHeatmap`: a
-/// month against the busiest month shown, from none to the busiest (gold).
-struct MonthHeatmap: View {
-    let counts: [Int]
-
-    var body: some View {
-        let busiest = max(1, counts.max() ?? 0)
-        VStack(alignment: .leading, spacing: Space.x2) {
-            HStack(spacing: 3) {
-                ForEach(0..<12, id: \.self) { i in
-                    let n = i < counts.count ? counts[i] : 0
-                    let level = StatsHeatmap.level(n, max: busiest)
-                    VStack(spacing: 4) {
-                        Text("\(n)")
-                            .font(.jakarta(size: 11, weight: .heavy, relativeTo: .caption2))
-                            .monospacedDigit()
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
-                            .foregroundStyle(Self.text(level))
-                            .frame(maxWidth: .infinity)
-                            .aspectRatio(1, contentMode: .fit)
-                            .background(Self.fill(level), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        Text(StatsHeatmap.months[i].prefix(1))
-                            .font(.jakarta(size: 10, weight: .bold, relativeTo: .caption2))
-                            .foregroundStyle(Color.textMuted)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(StatsHeatmap.months[i]): \(n) show\(n == 1 ? "" : "s")")
-                }
-            }
-            HStack(spacing: 4) {
-                Spacer()
-                Text("Fewer")
-                ForEach(0..<5, id: \.self) { level in
-                    RoundedRectangle(cornerRadius: 2).fill(Self.fill(level)).frame(width: 10, height: 10)
-                }
-                Text("More")
-            }
-            .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-            .foregroundStyle(Color.textMuted)
-            .accessibilityHidden(true)
-        }
-    }
-
-    /// Mint by intensity; each level's text passes 4.5:1 on its fill.
-    static func fill(_ level: Int) -> Color {
-        switch level {
-        case 0: Color.surfaceHover
-        case 1: Color.brandSubtle
-        case 2: Color.brand.opacity(0.35)
-        case 3: Color.brand.opacity(0.75)
-        default: Color.brand
-        }
-    }
-
-    static func text(_ level: Int) -> Color {
-        switch level {
-        case 0: Color.textMuted
-        case 1: Color.brand
-        case 2: Color.textPrimary
-        default: Color.onAccent
-        }
     }
 }
 
