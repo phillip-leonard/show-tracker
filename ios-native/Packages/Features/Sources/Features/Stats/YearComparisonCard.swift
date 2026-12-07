@@ -10,6 +10,7 @@ import SwiftUI
 struct YearComparisonCard: View {
     let comparison: YearComparison
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(AppRouter.self) private var router
 
     private var current: YearStats { comparison.current }
     private var prior: YearStats? { comparison.prior }
@@ -96,18 +97,30 @@ struct YearComparisonCard: View {
     @ViewBuilder private func topCell(_ label: String, _ entry: NameCount?, year: String, strong: Bool, kind: ShowsFilter.Kind) -> some View {
         let shape = RoundedRectangle.brand(Radius.tile)
         if let entry {
-            NavigationLink(value: AppRoute.myShows(ShowsFilter(kind: kind, title: entry.name, year: Int(year)))) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.name)
-                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                        .foregroundStyle(Color.textPrimary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    Text("\(year) · ×\(entry.count.formatted())")
-                        .font(.mono(.caption, weight: .semibold))
-                        .foregroundStyle(strong ? Color.brand : Color.textSecondary)
+            // A Button, not a NavigationLink: two links in one List row both
+            // answer a tap anywhere in it (the last one wins) and List adds
+            // its own chevron outside each cell.
+            Button {
+                router.push(.myShows(ShowsFilter(kind: kind, title: entry.name, year: Int(year))))
+            } label: {
+                HStack(alignment: .center, spacing: Space.x2) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.name)
+                            .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Text("\(year) · ×\(entry.count.formatted())")
+                            .font(.mono(.caption, weight: .semibold))
+                            .foregroundStyle(strong ? Color.brand : Color.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.textMuted)
+                        .accessibilityHidden(true)
                 }
-                .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
                 .padding(Space.x3)
                 .background(Color.surfaceHover, in: shape)
                 .contentShape(shape)
