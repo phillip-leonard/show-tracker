@@ -13,6 +13,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		832A547AE4E69C2119732115 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 82CFD9CFA0EAE68AB5CC45CA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6B3EDC966D4709426A1E9369;
+			remoteInfo = MySetlists;
+		};
 		33D75C2637BE769C3AFA2768 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 82CFD9CFA0EAE68AB5CC45CA /* Project object */;
@@ -28,6 +35,7 @@
 		77B5BE89E35A1C4A10E04D4B /* MySetlists.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MySetlists.entitlements; sourceTree = "<group>"; };
 		B4439E36CA8122FDBCC7C0B2 /* MySetlistsRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MySetlistsRelease.entitlements; sourceTree = "<group>"; };
 		28FAB34DC3CAE50F2457E50D /* MySetlistsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MySetlistsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0E389D9408C24ADDBA4E08F0 /* MySetlistsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MySetlistsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -41,9 +49,21 @@
 			path = AppTests;
 			sourceTree = "<group>";
 		};
+		5E987C504E8F9139F73668D6 /* AppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		161F0AAF406C2D01705ACD4C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C6AD67BB8433744ED6ED72A1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -69,6 +89,7 @@
 			children = (
 				5062613BA6A368AD49B04BD2 /* App */,
 				9456473972091F75462891BC /* AppTests */,
+				5E987C504E8F9139F73668D6 /* AppUITests */,
 				FE927749C24B146266AEF2DE /* Config */,
 				E3D5D3A4460C42ACAF051326 /* Products */,
 			);
@@ -89,6 +110,7 @@
 			children = (
 				22FC42C8E490BC80351F81CC /* MySetlists.app */,
 				28FAB34DC3CAE50F2457E50D /* MySetlistsTests.xctest */,
+				0E389D9408C24ADDBA4E08F0 /* MySetlistsUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -143,6 +165,27 @@
 			productReference = 28FAB34DC3CAE50F2457E50D /* MySetlistsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		E1860414FAD4AA326BA29827 /* MySetlistsUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2665F11E8E36B6F43822EFE8 /* Build configuration list for PBXNativeTarget "MySetlistsUITests" */;
+			buildPhases = (
+				0AD5CEFAC9E1CC86F8801888 /* Sources */,
+				161F0AAF406C2D01705ACD4C /* Frameworks */,
+				28E99D31D056FE0D093E0958 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7EC7228FA0ED69704DDCDEAF /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5E987C504E8F9139F73668D6 /* AppUITests */,
+			);
+			name = MySetlistsUITests;
+			productName = MySetlistsUITests;
+			productReference = 0E389D9408C24ADDBA4E08F0 /* MySetlistsUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -157,6 +200,10 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					38CA2FD1FC299AB29667AA0D = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = 6B3EDC966D4709426A1E9369;
+					};
+					E1860414FAD4AA326BA29827 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 6B3EDC966D4709426A1E9369;
 					};
@@ -183,11 +230,19 @@
 			targets = (
 				6B3EDC966D4709426A1E9369 /* MySetlists */,
 				38CA2FD1FC299AB29667AA0D /* MySetlistsTests */,
+				E1860414FAD4AA326BA29827 /* MySetlistsUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		28E99D31D056FE0D093E0958 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3417685F5007656CC8409908 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -233,6 +288,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0AD5CEFAC9E1CC86F8801888 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		13BC3DAAEF87BB450C314A06 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -250,6 +312,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		7EC7228FA0ED69704DDCDEAF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6B3EDC966D4709426A1E9369 /* MySetlists */;
+			targetProxy = 832A547AE4E69C2119732115 /* PBXContainerItemProxy */;
+		};
 		0708F5E1C7A523234A475CE6 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6B3EDC966D4709426A1E9369 /* MySetlists */;
@@ -258,6 +325,42 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		505D7F3051DB75A76E2DDC1F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 66N4YR3VP9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 4.0.90;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mysetlists.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MySetlists;
+			};
+			name = Debug;
+		};
+		24FAC9BEB1CAC9475A1FE568 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 66N4YR3VP9;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 4.0.90;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mysetlists.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MySetlists;
+			};
+			name = Release;
+		};
 		A5546DA8F50CFE44CE277C6F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -372,7 +475,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.0.88;
+				MARKETING_VERSION = 4.0.90;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -407,7 +510,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.0.88;
+				MARKETING_VERSION = 4.0.90;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -432,7 +535,7 @@
 				DEVELOPMENT_TEAM = 66N4YR3VP9;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 4.0.88;
+				MARKETING_VERSION = 4.0.90;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mysetlists.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -451,7 +554,7 @@
 				DEVELOPMENT_TEAM = 66N4YR3VP9;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 4.0.88;
+				MARKETING_VERSION = 4.0.90;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mysetlists.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -464,6 +567,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2665F11E8E36B6F43822EFE8 /* Build configuration list for PBXNativeTarget "MySetlistsUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				505D7F3051DB75A76E2DDC1F /* Debug */,
+				24FAC9BEB1CAC9475A1FE568 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		ED644154D9219412235047B3 /* Build configuration list for PBXProject "MySetlists" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
