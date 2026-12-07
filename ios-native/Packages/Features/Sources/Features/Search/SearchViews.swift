@@ -41,7 +41,12 @@ struct SearchHome: View {
         }
         .brandScreen()
         .navigationTitle("Search")
-        .searchable(text: $query, isPresented: $searchActive, prompt: "Bands, venues, cities, songs")
+        // Always shown: left automatic, iOS 26 tucked the field under the
+        // large title until you pulled the list down, so the Search tab
+        // opened with nothing to type in.
+        .searchable(text: $query, isPresented: $searchActive,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Bands, venues, cities, songs")
         .searchScopes($scope, activation: .onSearchPresentation) {
             ForEach(QuickSearch.Scope.allCases) { Text($0.label).tag($0) }
         }

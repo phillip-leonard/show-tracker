@@ -1,7 +1,8 @@
 import XCTest
 
-/// A show picked from Search opens in front, with the search closed (the
-/// bug fixed in native 4.0.86: the detail opened behind the search field).
+/// The Search tab opens with its field showing (native 4.0.91), and a show
+/// picked from it opens in front, with the search closed (native 4.0.86:
+/// the detail opened behind the search field).
 ///
 /// Runs against the local emulators (`Emulators`) as a guest, with one show
 /// written straight into Firestore. Skipped when the emulators aren't
@@ -36,15 +37,14 @@ final class SearchOpensShowUITests: XCTestCase {
     }
 
     func testShowFromSearchOpensInFront() throws {
-        let searchTab = app.tabBars.buttons["Search"]
-        searchTab.tap()
+        app.tabBars.buttons["Search"].tap()
 
-        // The prompt is the field's placeholder, which a query doesn't match.
-        // The Search tab can open with its field tucked under the title;
-        // pulling the list down shows it.
+        // The field is on screen as soon as the tab opens, with no pull-down
+        // (native 4.0.91). The prompt is the field's placeholder, which a
+        // query doesn't match.
         let field = app.searchFields.firstMatch
-        if !field.waitForExistence(timeout: 3) { app.collectionViews.firstMatch.swipeDown() }
         XCTAssertTrue(field.waitForExistence(timeout: 10), "Search field\n\(app.debugDescription)")
+        XCTAssertTrue(field.isHittable, "The search field is visible when the tab opens")
         field.tap()
         field.typeText("Testgaze")
 
