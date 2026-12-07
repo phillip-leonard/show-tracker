@@ -4,7 +4,7 @@ Build order item 7 (`DECISIONS.md`): with Stage 6 merged (#488, parity check: ev
 
 ## 1. Where the build pipeline stands
 
-- **Xcode Cloud already sends every `main` merge that touches `ios-native/` or `fixtures/` to internal TestFlight** ("Native: internal TestFlight", `XCODE-CLOUD.md`). Its Archive succeeded for 4.0.57 (#488); 4.0.58 (#489) was building when this was written.
+- ~~**Xcode Cloud already sends every `main` merge that touches `ios-native/` or `fixtures/` to internal TestFlight**~~ **Since 2026-12-06 builds are uploaded by hand** with `ios-native/scripts/upload-testflight.sh` ([`BUILDS.md`](BUILDS.md)); a merge no longer reaches TestFlight by itself. Before that, Xcode Cloud's "Native: internal TestFlight" did it. Its Archive succeeded for 4.0.57 (#488); 4.0.58 (#489) was building when this was written.
 - **Signing and entitlements are the App Store ones:** `aps-environment` production, Sign in with Apple, `applinks:mysetlists.net` (`ios-native/Config/MySetlistsRelease.entitlements`). So push and universal links behave on TestFlight as they will in the App Store.
 - **Universal links:** `public/.well-known/apple-app-site-association` claims every route the native app opens, including `/bands`, `/my-poster`, `/upcoming` and referral links. Nothing to change.
 - **Crashlytics** is in the build with dSYM upload in the Archive (DECISIONS "Architecture"), so TestFlight crashes show in the Firebase console.
@@ -58,7 +58,7 @@ Each area lists what a tester checks, roughly in the order of the stages that bu
 ## 5. Decisions needed before cutover
 
 1. **Q-02: Capacitor guests' shows.** A Capacitor or web guest's shows live only in that app's storage. When the native app installs over the Capacitor app, that storage is left behind, so a guest who never made an account loses their shows. Native guests are accounts on anonymous auth and aren't affected. SCOPING §7.4 step 2 proposed a last Capacitor release that (a) prompts guests to make an account and (b) optionally hands their shows to the native app through `@capacitor/preferences`; (b) was never tested. The Capacitor app has shown the "keep your shows" banner since 5.59.10, which covers (a) in part. **Size it first:** `node scripts/count-capacitor-guests.js` (new, read-only, counts only) gives the unconverted app guests with shows, and how many started in the last 30 and 90 days. The production read was refused from this session, so it needs running by you. Then choose: the banner as it is, a stronger last-release prompt, or the hand-off spike.
-2. **The App Store version: decided 2026-11-30, the launch is 4.1.0.** TestFlight builds keep the patch bumps (4.0.58, 4.0.59, …) until then, so the version doesn't climb to 4.1.n before release. The release PR sets the native `MARKETING_VERSION` to **4.1.0** and adds a 4.1.0 entry to `public/native/whats-new.json` describing the native app. (DECISIONS' "ships as 4.0.0" was the starting number, before every native PR bumped the patch version.)
+2. ~~**The App Store version: decided 2026-11-30, the launch is 4.1.0.**~~ **Superseded 2026-12-07:** the App Store build was 4.0.0 (460), approved by App Review; later versions follow `MARKETING_VERSION` (DECISIONS "Manual builds"). The original plan: TestFlight builds keep the patch bumps (4.0.58, 4.0.59, …) until then, so the version doesn't climb to 4.1.n before release. The release PR sets the native `MARKETING_VERSION` to **4.1.0** and adds a 4.1.0 entry to `public/native/whats-new.json` describing the native app. (DECISIONS' "ships as 4.0.0" was the starting number, before every native PR bumped the patch version.)
 3. **The App Store listing:** screenshots and description show the Capacitor app's UI (drawer, tabs). New screenshots of the native app are needed before release (App Store Connect).
 4. **Privacy labels (Q-08)** in App Store Connect against `ios-native/App/Resources/PrivacyInfo.xcprivacy`: no tracking. Collected and linked to the account, for app functionality: email address, name, user ID, photos or videos, other user content. Not linked: crash data and other diagnostic data (Crashlytics). Product interaction is gone (no analytics SDK). Required-reason API: UserDefaults (CA92.1).
 
@@ -73,11 +73,11 @@ Each area lists what a tester checks, roughly in the order of the stages that bu
 | Announcement email a few days ahead (`admin-send-announcement`) | To write at cutover. Draft: "MySetlists for iPhone is now a fully native app. Your shows are safe in your account. If you signed in with Apple or email, you'll sign in once more after the update. Using MySetlists as a guest? Create a free account first to keep your shows." |
 | In-app message on first native launch | Done: "Welcome back" on the sign-in screen after an update from the Capacitor app (4.0.6) |
 | Privacy policy's deletion path | At cutover: change "Profile → Delete My Account" to "Me → Delete my account" in `components/PrivacyPolicy.jsx` (DECISIONS "Data export and the offline cache") |
-| App Store version | Decided: **4.1.0**, set by the release PR (§5.2) |
+| App Store version | 4.0.0 (460), approved 2026-12-07 (§5.2) |
 | Privacy labels, listing | **Open:** §5.3 and §5.4 |
 | Phased release, watching Crashlytics, sign-in success and `pushTokens` | At release |
 | Forcing updates | No new key needed: `minSupportedIosVersion` compares 4.x above every 3.x, so raising it to a 4.0.x retires every Capacitor build and older native builds alike |
 | Freeze `ios/` for one release cycle as the rollback path, then remove Capacitor (web-only cleanup PR) | After release |
-| Rollback | A Capacitor build from the frozen `ios/` with a version above the native one (DECISIONS "Xcode Cloud"); native writes stay readable by the web throughout |
+| Rollback | A Capacitor build from the frozen `ios/` with a version above the native one (DECISIONS "Xcode Cloud", Q07-BUILD-NUMBERS); native writes stay readable by the web throughout |
 | `GATED-CLEANUPS.md` (rules tightening on `minSupportedIosVersion`) | After release, once no Capacitor build is in use |
 | Remove the first-launch report | After the cutover numbers are in |

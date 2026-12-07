@@ -6,8 +6,9 @@ Firestore emulator. It never reaches Firebase itself: the Debug build points
 at the emulators when launched with `MYSETLISTS_EMULATORS` (`AppBootstrap`),
 and each test is skipped when the emulators aren't running.
 
-It has its own scheme, `MySetlistsUITests`. The `MySetlists` scheme, which the
-Xcode Cloud PR check runs, doesn't include it.
+It has its own scheme, `MySetlistsUITests`. The `MySetlists` scheme, whose tests
+`ios-native/scripts/upload-testflight.sh` runs before every upload, doesn't
+include it.
 
 ## Run
 

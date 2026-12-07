@@ -4,7 +4,7 @@ import Foundation
 public struct AppInfo: Sendable, Equatable {
     /// `CFBundleShortVersionString` (the native app's `MARKETING_VERSION`, 4.0.x).
     public let version: String
-    /// `CFBundleVersion`, set by Xcode Cloud.
+    /// `CFBundleVersion`, picked by App Store Connect at upload (1 in local builds).
     public let build: String
 
     public init(version: String, build: String) {
