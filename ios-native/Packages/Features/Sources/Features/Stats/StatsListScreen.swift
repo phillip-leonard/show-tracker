@@ -22,6 +22,7 @@ struct StatsListScreen: View {
 
 private struct StatsRowsList: View {
     @Environment(ShowsStore.self) private var store
+    @Environment(SessionStore.self) private var session
     let kind: StatsLists.Kind
     let year: String?
     @State private var query = ""
@@ -51,9 +52,15 @@ private struct StatsRowsList: View {
                 let all = kind == .bands ? StatsLists.bands(shows) : StatsLists.venues(shows)
                 let rows = filtered(all)
                 Section {
+                    let follows = session.profile?.favoriteArtists ?? []
                     ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
                         NavigationLink(value: AppRoute.myShows(row.filter)) {
-                            StatsListRow(place: i + 1, row: row)
+                            StatsListRow(place: i + 1, row: row,
+                                         following: kind == .bands && BandFollows.isFollowing(row.name, in: follows))
+                        }
+                        // Long-press a band (3.4): follow or unfollow, its page.
+                        .contextMenu {
+                            if kind == .bands { BandQuickActionsMenu(band: row.name) }
                         }
                     }
                 } footer: {
@@ -111,6 +118,8 @@ private struct SearchIf: ViewModifier {
 struct StatsListRow: View {
     let place: Int
     let row: StatsLists.Row
+    /// A band you follow: a bell after its name.
+    var following = false
 
     var body: some View {
         HStack(spacing: Space.x3) {
@@ -119,10 +128,13 @@ struct StatsListRow: View {
                 .foregroundStyle(Color.textMuted)
                 .frame(minWidth: 24, alignment: .trailing)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.name)
-                    .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
+                    Text(row.name)
+                        .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
+                        .foregroundStyle(Color.textPrimary)
+                        .lineLimit(2)
+                    if following { FollowingMark() }
+                }
                 if let detail = row.detail {
                     Text(detail)
                         .font(.jakarta(size: 13, relativeTo: .footnote))

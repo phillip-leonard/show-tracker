@@ -11,6 +11,11 @@ import Observation
 public final class AppRouter {
     public var tab: AppTab = .shows
     public var paths: [AppTab: [AppRoute]] = [:]
+    /// Asks the Shows tab to clear its filters and show the Timeline, with
+    /// `showsListYear` as its year filter: goes up by one each time
+    /// (`openShowsList`); the Shows tab watches it.
+    public var showsListReset = 0
+    public private(set) var showsListYear: String?
     /// A page shown in SFSafariViewController.
     public var web: WebPage?
     /// Me's segment (restyle Part 8): kept for the app's run, and set by a
@@ -54,6 +59,17 @@ public final class AppRouter {
     /// `NavigationLink` (a context menu item).
     public func push(_ route: AppRoute) { paths[tab, default: []].append(route) }
 
+    /// The Shows tab at its root as a timeline: every show, or one year's
+    /// (Stats' Shows and Years tiles). The year is the Shows tab's own
+    /// filter, a chip you tap to clear, matched with `ShowDate.year` as
+    /// Stats counts.
+    public func openShowsList(year: String? = nil) {
+        paths[.shows] = []
+        tab = .shows
+        showsListYear = year
+        showsListReset += 1
+    }
+
     /// A show page to open scrolled to its comments, once (an activity
     /// entry about a comment). The page clears it when it has scrolled.
     public var commentsFor: String?
@@ -68,6 +84,8 @@ public final class AppRouter {
     public func reset() {
         tab = .shows
         paths = [:]
+        showsListReset = 0
+        showsListYear = nil
         web = nil
         meSegment = .library
     }
