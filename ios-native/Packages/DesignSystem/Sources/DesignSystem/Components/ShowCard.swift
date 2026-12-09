@@ -138,7 +138,7 @@ public struct ShowCard: View {
         layout {
             Text(model.band)
                 .font(.jakarta(size: 17, weight: .bold, relativeTo: .headline))
-                .foregroundStyle(Color.textPrimary)
+                .foregroundStyle(Color.amber)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             if !typeSize.isAccessibilitySize { Spacer(minLength: Space.x2) }
             HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
@@ -148,7 +148,7 @@ public struct ShowCard: View {
                 if let rating = model.rating {
                     Text(rating)
                         .font(.mono(.footnote, weight: .bold))
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.amber)
                 }
             }
         }

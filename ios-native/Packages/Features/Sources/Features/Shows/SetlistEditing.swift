@@ -50,7 +50,7 @@ struct RatingGrid: View {
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
                         .foregroundStyle(rating == n ? Color.bgBase : Color.textPrimary)
-                        .background(rating == n ? Color.brand : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
+                        .background(rating == n ? Color.amber : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(n) out of 10")

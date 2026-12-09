@@ -335,7 +335,7 @@ struct ShowHeader: View {
                     HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                         Text(artist)
                             .font(.jakarta(size: 30, weight: .heavy, relativeTo: .largeTitle))
-                            .foregroundStyle(Color.textPrimary)
+                            .foregroundStyle(Color.amber)
                             .multilineTextAlignment(.leading)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 17, weight: .semibold))
@@ -348,7 +348,7 @@ struct ShowHeader: View {
             } else {
                 Text(artist.isEmpty ? "Unknown band" : artist)
                     .font(.jakarta(size: 30, weight: .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color.amber)
                     .accessibilityAddTraits(.isHeader)
             }
             if !place.isEmpty {
@@ -540,7 +540,7 @@ struct CommunityRatingLink: View {
                     .foregroundStyle(Color.textSecondary)
                 Text("★ \(rating.averageText)/\(rating.scale)")
                     .font(.mono(.subheadline, weight: .bold))
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.amber)
                 Text("· \(rating.countText)")
                     .foregroundStyle(Color.textMuted)
                 Image(systemName: "arrow.up.right")
@@ -704,7 +704,7 @@ struct OtherShowsAtVenue: View {
                 .lineLimit(1)
             Spacer(minLength: Space.x2)
             if let rating = other.rating {
-                Text("\(rating)/10").font(.mono(.footnote, weight: .semibold)).foregroundStyle(Color.brand)
+                Text("\(rating)/10").font(.mono(.footnote, weight: .semibold)).foregroundStyle(Color.amber)
             }
             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.textMuted).accessibilityHidden(true)
         }
@@ -1086,7 +1086,7 @@ struct SongRow: View {
             if let rating = song.rating {
                 Text("★ \(rating)")
                     .font(.mono(.footnote, weight: .bold))
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.amber)
             } else {
                 Text("Rate")
                     .font(.jakarta(size: 13, relativeTo: .footnote))

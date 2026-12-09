@@ -18,6 +18,7 @@ public enum BrandColor: String, CaseIterable, Sendable {
     case textPrimary, textSecondary, textMuted
     case brand, brandSubtle
     case bustout, bustoutSubtle
+    case amber, amberSubtle
     case attention
     case onAccent, onBustout
     case danger
@@ -49,7 +50,7 @@ public extension Color {
     static let textSecondary = BrandColor.textSecondary.color
     /// `#8A9FAF`: the third level, still 4.5:1 on every surface.
     static let textMuted = BrandColor.textMuted.color
-    /// Mint `#34D399`: the app's tint, primary actions, set labels, debuts and ratings.
+    /// Mint `#34D399`: the app's tint, primary actions, set labels and debuts.
     static let brand = BrandColor.brand.color
     /// Mint at 12%: selected chips, subtle highlights.
     static let brandSubtle = BrandColor.brandSubtle.color
@@ -57,6 +58,11 @@ public extension Color {
     static let bustout = BrandColor.bustout.color
     /// Orange at 12%.
     static let bustoutSubtle = BrandColor.bustoutSubtle.color
+    /// Amber `#FFB700`, the web's highlight: band names, ratings, "N years
+    /// ago tonight", this year, the top spot on a list (4.0.94).
+    static let amber = BrandColor.amber.color
+    /// Amber at 12%.
+    static let amberSubtle = BrandColor.amberSubtle.color
     /// A notice that needs a look (a waiting proposal, an import warning).
     /// The same orange as `bustout` for now, under its own name.
     static let attention = BrandColor.attention.color

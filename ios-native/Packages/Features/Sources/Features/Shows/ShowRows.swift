@@ -68,7 +68,7 @@ struct ShowRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(show.artist.isEmpty ? "Unknown band" : show.artist)
                     .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color.amber)
                 let place = venueLine(show.venue, show.city)
                 if !place.isEmpty {
                     Text(place)
@@ -115,7 +115,7 @@ struct ShowRow: View {
     }
 }
 
-/// "★ 8/10" in mint, or "Not rated".
+/// "★ 8/10" in amber, or "Not rated".
 struct RatingText: View {
     let rating: Int?
 
@@ -124,7 +124,7 @@ struct RatingText: View {
             Text("★ \(rating)/10")
                 .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
                 .monospacedDigit()
-                .foregroundStyle(Color.brand)
+                .foregroundStyle(Color.amber)
         } else {
             Text("Not rated")
                 .font(.jakarta(size: 12, relativeTo: .caption))

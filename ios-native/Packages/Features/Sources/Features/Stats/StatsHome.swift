@@ -416,7 +416,7 @@ struct TopRow: View {
         HStack(spacing: Space.x3) {
             Text("\(place)")
                 .font(.mono(.footnote, weight: .semibold))
-                .foregroundStyle(Color.textMuted)
+                .foregroundStyle(place == 1 ? Color.amber : Color.textMuted)
                 .frame(minWidth: 20, alignment: .trailing)
             VStack(alignment: .leading, spacing: Space.x1) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.x2) {

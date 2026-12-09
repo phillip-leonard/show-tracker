@@ -309,7 +309,7 @@ struct UpcomingCard: View {
             VStack(spacing: 0) {
                 Text(block.month)
                     .font(.monoLabel)
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.amber)
                 Text(block.day)
                     .font(.monoCount)
                     .foregroundStyle(Color.textPrimary)
@@ -319,7 +319,7 @@ struct UpcomingCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(show.artist.isEmpty ? "Unknown band" : show.artist)
                     .font(.jakarta(size: 17, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color.amber)
                 let place = venueLine(show.venue, show.city)
                 if !place.isEmpty {
                     Text(place)
