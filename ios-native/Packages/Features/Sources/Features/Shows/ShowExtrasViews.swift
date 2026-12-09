@@ -24,7 +24,7 @@ struct ReliveThisNightSection: View {
                         let years = ReliveThisNight.yearsAgo(show, today: today)
                         Text(years == 1 ? "1 year ago tonight" : "\(years) years ago tonight")
                             .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.brand)
+                            .foregroundStyle(Color.amber)
                     }
                     Spacer()
                     Button(action: dismiss) {

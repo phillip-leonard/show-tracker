@@ -169,7 +169,7 @@ private struct YearRecapBody: View {
                 .font(.monoLabel)
                 .tracking(2)
                 .foregroundStyle(Color.brand)
-            (Text("Your ") + Text(String(year)).foregroundColor(Color.brand))
+            (Text("Your ") + Text(String(year)).foregroundColor(Color.amber))
                 .font(.jakarta(size: 36, weight: .heavy, relativeTo: .largeTitle))
             Text("in live music").font(.jakarta(size: 22, weight: .bold, relativeTo: .title2))
             Text("Updated through \(ShowDateText.display(recap.updatedThrough))")

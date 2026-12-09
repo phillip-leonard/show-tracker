@@ -74,6 +74,18 @@
       "use": "Orange at 12%"
     },
     {
+      "name": "amber",
+      "hex": "#FFB700",
+      "alpha": 1,
+      "use": "Amber, the web's highlight: band names, ratings, anniversaries, this year, the top spot"
+    },
+    {
+      "name": "amberSubtle",
+      "hex": "#FFB700",
+      "alpha": 0.12,
+      "use": "Amber at 12%"
+    },
+    {
       "name": "attention",
       "hex": "#FB923C",
       "alpha": 1,

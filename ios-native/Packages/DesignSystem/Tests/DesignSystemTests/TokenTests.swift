@@ -57,7 +57,7 @@ import UIKit
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
     }
 
-    static let textColors: [BrandColor] = [.textPrimary, .textSecondary, .textMuted, .brand, .bustout, .attention, .danger, .verified]
+    static let textColors: [BrandColor] = [.textPrimary, .textSecondary, .textMuted, .brand, .bustout, .amber, .attention, .danger, .verified]
     static let backgrounds: [BrandColor] = [.bgBase, .surface, .surfaceHover]
 
     @Test(arguments: textColors)
@@ -71,5 +71,7 @@ import UIKit
     @Test func textOnFilledTagsPasses() throws {
         #expect(try Self.contrast(.onAccent, .brand) >= 4.5)
         #expect(try Self.contrast(.onBustout, .bustout) >= 4.5)
+        // The chosen rating: background-colored digits on amber.
+        #expect(try Self.contrast(.bgBase, .amber) >= 4.5)
     }
 }
