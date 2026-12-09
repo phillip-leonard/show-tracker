@@ -507,3 +507,7 @@ Work decided for after cutover, not before:
 - **Xcode Cloud is dropped** (Phillip, 2026-12-06): the same archive and upload are free from Xcode on the Mac mini. Every native build, TestFlight and App Store alike, is archived and uploaded by hand with `ios-native/scripts/upload-testflight.sh` ([`BUILDS.md`](BUILDS.md)). `ios-native/ci_scripts/` is removed. A merge to `main` no longer reaches TestFlight by itself.
 - **Build numbers come from App Store Connect at upload** (Xcode's "Manage Version and Build Number"); the project keeps `CURRENT_PROJECT_VERSION = 1`. The first manual App Store build was 4.0.0 (460), so every later build is above 460.
 - **The App Store version was 4.0.0, not 4.1.0:** build 460 (`main` at #519, native 4.0.86, version set to 4.0.0 for the submission) was approved by App Review on 2026-12-07, with manual release. Later App Store versions use the native `MARKETING_VERSION` from `main` (4.0.93 and up), so the App Store version and the build always match.
+
+## Orientation (2026-12-08)
+
+- **iPhone is portrait only** (Phillip, 2026-12-08, native 4.0.97): `UISupportedInterfaceOrientations` in `ios-native/Config/Info.plist` lists only portrait. iPad keeps all four orientations (`~ipad`), since its layout follows the window's width (iPad and wide layouts, CLAUDE.md).
