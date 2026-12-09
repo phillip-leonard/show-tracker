@@ -59,7 +59,7 @@ public extension Color {
     /// Orange at 12%.
     static let bustoutSubtle = BrandColor.bustoutSubtle.color
     /// Amber `#FFB700`, the web's highlight: band names, ratings, "N years
-    /// ago tonight", this year, the top spot on a list (4.0.94).
+    /// ago tonight", this year, the top spot on a list (4.0.95).
     static let amber = BrandColor.amber.color
     /// Amber at 12%.
     static let amberSubtle = BrandColor.amberSubtle.color
