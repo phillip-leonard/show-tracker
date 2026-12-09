@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// The app's colors: the Setlist-First palette (docs/ios-native/RESTYLE-AUDIT.md),
-/// from this package's asset catalog (`Resources/Colors.xcassets`). Dark only
+/// The app's colors: the web's palette (`app/globals.css`) since native 4.0.96,
+/// with the Setlist-First layout, from this package's asset catalog (`Resources/Colors.xcassets`). Dark only
 /// for now; each color set has a dark appearance, so a light palette can be
 /// added in the catalog later without code changes.
 ///
 /// The table they come from is `fixtures/design/native-tokens.json`, checked
-/// against the catalog in DesignSystemTests. The web keeps its own colors
-/// (`fixtures/design/tokens.json`).
+/// against the catalog in DesignSystemTests. The web's own table is
+/// `fixtures/design/tokens.json`; the two share every value but `textMuted`
+/// and `danger`, lightened here to pass 4.5:1 on every surface.
 ///
 /// Feature screens use these names only: no `Color(red:…)`, no `.red`, no
 /// `.secondary`. Bustout and debut are never told apart by color alone; the
@@ -34,25 +35,25 @@ public enum BrandColor: String, CaseIterable, Sendable {
 }
 
 public extension Color {
-    /// The screen background `#0D1B26`.
+    /// The screen background, navy `#2A2A4E`.
     static let bgBase = BrandColor.bgBase.color
-    /// The raised surface `#132634`: cards, rows, sheets.
+    /// The raised surface `#1F1F3A`: cards, rows, sheets.
     static let surface = BrandColor.surface.color
-    /// Pressed and selected rows, the selected segment (`#1C3242`).
+    /// Pressed and selected rows, the selected segment (`#35355E`).
     static let surfaceHover = BrandColor.surfaceHover.color
-    /// Separators and hairline card borders (`#23394A`).
+    /// Separators and hairline card borders (green at 15%).
     static let borderSubtle = BrandColor.borderSubtle.color
-    /// Strong borders: outlined tags, focused fields (`#2E4A5E`).
+    /// Strong borders: outlined tags, focused fields (green at 40%).
     static let borderActive = BrandColor.borderActive.color
-    /// `#E8EEF2`.
+    /// `#F5F5F5`.
     static let textPrimary = BrandColor.textPrimary.color
-    /// `#9FB3C2`.
+    /// `#B0B0B0`.
     static let textSecondary = BrandColor.textSecondary.color
-    /// `#8A9FAF`: the third level, still 4.5:1 on every surface.
+    /// `#A1A1B5`: the third level, 4.5:1 on every surface (the web's `#82829C` is 3.1:1 on `surfaceHover`).
     static let textMuted = BrandColor.textMuted.color
-    /// Mint `#34D399`: the app's tint, primary actions, set labels and debuts.
+    /// Green `#10B981`: the app's tint, primary actions, set labels and debuts.
     static let brand = BrandColor.brand.color
-    /// Mint at 12%: selected chips, subtle highlights.
+    /// Green at 12%: selected chips, subtle highlights.
     static let brandSubtle = BrandColor.brandSubtle.color
     /// Orange `#FB923C`: bustouts and gaps.
     static let bustout = BrandColor.bustout.color
@@ -66,11 +67,11 @@ public extension Color {
     /// A notice that needs a look (a waiting proposal, an import warning).
     /// The same orange as `bustout` for now, under its own name.
     static let attention = BrandColor.attention.color
-    /// Text on a filled mint tag or button (`#062A1D`).
+    /// Text on a filled green tag or button (`#062A1D`).
     static let onAccent = BrandColor.onAccent.color
     /// Text on a filled orange tag (`#2A1300`).
     static let onBustout = BrandColor.onBustout.color
-    /// Errors and the destructive role (`#F87171`).
+    /// Errors and the destructive role (`#E98989`; the web's `#E05555`, lightened to pass 4.5:1).
     static let danger = BrandColor.danger.color
     /// The verified badge's blue (`#60A5FA`).
     static let verified = BrandColor.verified.color

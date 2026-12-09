@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A setlist, condensed: one line group per set with a mono label ("I", "II",
 /// "E"), songs separated by commas or `›` for a segue. A bustout is orange
-/// with "gap N"; a debut is mint with "debut"; a duration, when known, is
+/// with "gap N"; a debut is green with "debut"; a duration, when known, is
 /// mono. The label is always there, so color is never the only signal.
 ///
 /// On cards, pass `lineLimit: 2` (or 1) to truncate each set.

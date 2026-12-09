@@ -7,7 +7,7 @@ public struct StatTile: View {
     public struct Model: Hashable, Sendable, Identifiable {
         public var value: String
         public var label: String
-        /// Mint for the headline number; `textPrimary` otherwise.
+        /// Green for the headline number; `textPrimary` otherwise.
         public var accent: Bool
         /// What VoiceOver says, when the visible text isn't enough ("8.4 average rating").
         public var spoken: String?
