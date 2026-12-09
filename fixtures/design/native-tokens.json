@@ -1,65 +1,65 @@
 {
-  "_comment": "The native app's colors (Setlist-First, docs/ios-native/RESTYLE-AUDIT.md; DECISIONS.md, Design). The DesignSystem asset catalog is checked against this table (DesignSystemTests). The web keeps its own table, fixtures/design/tokens.json. Dark only for now: each color set's dark appearance is the value here; a light palette adds a second column later.",
+  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, plus native-only bustout, attention, onAccent, onBustout and verified. textMuted and danger are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). Dark only for now.",
   "colors": [
     {
       "name": "bgBase",
-      "hex": "#0D1B26",
+      "hex": "#2A2A4E",
       "alpha": 1,
-      "use": "Screen background"
+      "use": "Screen background (the web's --bg-base)"
     },
     {
       "name": "surface",
-      "hex": "#132634",
+      "hex": "#1F1F3A",
       "alpha": 1,
-      "use": "Raised surface: cards, rows, sheets"
+      "use": "Raised surface: cards, rows, sheets (--bg-surface)"
     },
     {
       "name": "surfaceHover",
-      "hex": "#1C3242",
+      "hex": "#35355E",
       "alpha": 1,
-      "use": "Pressed and selected rows, segmented controls"
+      "use": "Pressed and selected rows, segmented controls (--bg-hover)"
     },
     {
       "name": "borderSubtle",
-      "hex": "#23394A",
-      "alpha": 1,
-      "use": "Separators and hairline card borders"
+      "hex": "#10B981",
+      "alpha": 0.15,
+      "use": "Separators and hairline card borders: green at 15% (--border-subtle)"
     },
     {
       "name": "borderActive",
-      "hex": "#2E4A5E",
-      "alpha": 1,
-      "use": "Strong borders: outlined tags, focused fields"
+      "hex": "#10B981",
+      "alpha": 0.4,
+      "use": "Strong borders: outlined tags, focused fields; green at 40% (--border-active)"
     },
     {
       "name": "textPrimary",
-      "hex": "#E8EEF2",
+      "hex": "#F5F5F5",
       "alpha": 1,
-      "use": "Primary text"
+      "use": "Primary text (--text-primary)"
     },
     {
       "name": "textSecondary",
-      "hex": "#9FB3C2",
+      "hex": "#B0B0B0",
       "alpha": 1,
-      "use": "Secondary text"
+      "use": "Secondary text (--text-secondary)"
     },
     {
       "name": "textMuted",
-      "hex": "#8A9FAF",
+      "hex": "#A1A1B5",
       "alpha": 1,
-      "use": "Third text level; passes 4.5:1 on bgBase, surface and surfaceHover"
+      "use": "Third text level: the web's #82829C lightened to pass 4.5:1 on surfaceHover"
     },
     {
       "name": "brand",
-      "hex": "#34D399",
+      "hex": "#10B981",
       "alpha": 1,
-      "use": "Mint: the app's tint, primary actions, set labels, debuts, ratings"
+      "use": "Green, the app's tint: primary actions, set labels, debuts (--green-primary)"
     },
     {
       "name": "brandSubtle",
-      "hex": "#34D399",
+      "hex": "#10B981",
       "alpha": 0.12,
-      "use": "Mint at 12%: selected chips, subtle highlights"
+      "use": "Green at 12%: selected chips, subtle highlights (--green-subtle)"
     },
     {
       "name": "bustout",
@@ -77,13 +77,13 @@
       "name": "amber",
       "hex": "#FFB700",
       "alpha": 1,
-      "use": "Amber, the web's highlight: band names, ratings, anniversaries, this year, the top spot"
+      "use": "Amber, the highlight: band names, ratings, anniversaries, this year, the top spot (--amber)"
     },
     {
       "name": "amberSubtle",
       "hex": "#FFB700",
       "alpha": 0.12,
-      "use": "Amber at 12%"
+      "use": "Amber at 12% (--amber-subtle)"
     },
     {
       "name": "attention",
@@ -105,9 +105,9 @@
     },
     {
       "name": "danger",
-      "hex": "#F87171",
+      "hex": "#E98989",
       "alpha": 1,
-      "use": "Errors and the destructive role"
+      "use": "Errors and the destructive role: the web's #E05555 lightened to pass 4.5:1 on surfaceHover"
     },
     {
       "name": "verified",

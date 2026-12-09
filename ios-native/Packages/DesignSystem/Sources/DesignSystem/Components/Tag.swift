@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// A small label on a card: "8 new for you" (mint), "3 bustouts" (orange),
+/// A small label on a card: "8 new for you" (green), "3 bustouts" (orange),
 /// "+2 friends" (outlined). Not a control. Whoever builds a tag decides
 /// whether it has data; `Tag.counted` returns nothing for a missing or zero
 /// count, so a tag is never shown as 0.
 public struct Tag: View {
     public enum Style: Sendable {
-        /// Filled mint: "new for you", "debut".
+        /// Filled green: "new for you", "debut".
         case accent
         /// Filled orange: "bustouts", "gap N".
         case bustout

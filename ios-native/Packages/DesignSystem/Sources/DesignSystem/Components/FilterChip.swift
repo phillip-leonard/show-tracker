@@ -35,7 +35,7 @@ public struct FilterChip: View {
     }
 }
 
-/// A chip that turns something on or off (a year, a saved search): mint when
+/// A chip that turns something on or off (a year, a saved search): green when
 /// on, outlined when off.
 public struct ToggleChip: View {
     public let title: String
