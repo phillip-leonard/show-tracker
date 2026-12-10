@@ -82,8 +82,10 @@ public struct StatTile: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, Space.x3)
-        .padding(.vertical, Space.x3)
+        // 10pt across, so a four-across tile on a 6.3" iPhone fits
+        // "avg rating" on one line (2026-12-09).
+        .padding(.horizontal, Space.x2 + 2)
+        .padding(.vertical, Space.x2 + 2)
         .background(pressed ? Color.surfaceHover : Color.surface, in: shape)
         .overlay(shape.strokeBorder(pressed ? Color.borderActive : Color.borderSubtle))
         .contentShape(shape)

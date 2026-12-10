@@ -511,3 +511,8 @@ Work decided for after cutover, not before:
 ## Orientation (2026-12-08)
 
 - **iPhone is portrait only** (Phillip, 2026-12-08, native 4.0.97): `UISupportedInterfaceOrientations` in `ios-native/Config/Info.plist` lists only portrait. iPad keeps all four orientations (`~ipad`), since its layout follows the window's width (iPad and wide layouts, CLAUDE.md).
+
+## Home screen (2026-12-09)
+
+- **The first two shows are on screen without scrolling** (Phillip, 2026-12-09, native 4.0.98): on a 6.3" iPhone the Shows tab shows the first two show cards above the tab bar. The lists have no margin of their own (one 16pt inset, `homeListLayout` in `ShowsHome.swift`), sections are 12pt apart, the tiles are 10pt padded so "avg rating" stays on one line, and the Chase list sits under the first two shows instead of above them. Something new above the shows needs to keep this.
+

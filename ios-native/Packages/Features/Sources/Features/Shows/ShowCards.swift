@@ -185,7 +185,9 @@ struct YearHeader: View {
                 .foregroundStyle(Color.textMuted)
         }
         .textCase(nil)
-        .padding(.bottom, 2)
+        // Close to its first card: the style's header padding left a gap
+        // as tall as the card's own top line (2026-12-09).
+        .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
         .accessibilityElement(children: .combine)
     }
 }
@@ -196,19 +198,25 @@ struct YearHeader: View {
 /// haven't heard yet, most played first. Hidden when there's nothing to
 /// show (no public band, no snapshot, or you've heard them all).
 struct ChaseStrip: View {
+    @Environment(AppRouter.self) private var router
     let band: PublicBand
     let songs: [ShowCardFacts.ChaseSong]
     let songPages: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            NavigationLink(value: AppRoute.band(slug: band.slug)) {
+            // A button, not a NavigationLink: in a list row a link draws a
+            // second disclosure chevron after this one.
+            Button {
+                router.paths[router.tab, default: []].append(.band(slug: band.slug))
+            } label: {
                 HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                     SectionHeader("Still chasing", count: band.name)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.textMuted)
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens \(band.name)'s page")
