@@ -39,11 +39,10 @@ struct ReliveThisNightSection: View {
                     ShowRow(show: show, today: today)
                 }
             }
-            .padding(.vertical, Space.x1)
         }
-        .listRowBackground(
-            LinearGradient(colors: [Color.brand.opacity(0.16), Color.brand.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        )
+        .homeBackgroundRow(
+            LinearGradient(colors: [Color.brand.opacity(0.16), Color.brand.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            border: Color.brand.opacity(0.3), verticalGap: 0)
     }
 }
 
@@ -77,7 +76,7 @@ struct ArchiveBackfillSection: View {
                         .tint(.brand)
                 }
             }
-            .brandRow()
+            .homeBackgroundRow(Color.surface, verticalGap: 0)
         }
     }
 

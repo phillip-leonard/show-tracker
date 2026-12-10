@@ -183,7 +183,7 @@ struct ShowsHome: View {
             if segment == .past, !store.shows.isEmpty, !savedSearches.saved.isEmpty { savedToggles }
             if segment == .past, !filter.isEmpty { activeFilters }
         }
-        .padding(.vertical, Space.x2)
+        .padding(.vertical, Space.x1)
     }
 
     /// The filters in force, each a tap to remove (`ActiveFilterChips`).
@@ -239,7 +239,7 @@ struct ShowsHome: View {
             // "Keep your shows" for a guest with a show (6-11).
             if isGuest {
                 Section { GuestRescueBanner { upgrading = true } }
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(EdgeInsets(top: 0, leading: Space.x4, bottom: 0, trailing: Space.x4))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
@@ -282,23 +282,16 @@ struct ShowsHome: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             }
-            if unfiltered, viewMode == .timeline, let chase {
-                Section {
-                    ChaseStrip(band: chase.band, songs: chase.songs, songPages: chase.songPages)
-                }
-                .listRowInsets(EdgeInsets(top: 0, leading: Space.x4, bottom: 0, trailing: Space.x4))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
             if !store.waitingShows.isEmpty {
                 Section {
                     ForEach(store.waitingShows) { entry in
                         NavigationLink(value: AppRoute.show(id: entry.showId)) { WaitingShowRow(entry: entry) }
+                            .homeBackgroundRow(Color.surface)
                     }
                 } header: {
                     SectionHeader("Waiting to sync")
+                        .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
                 }
-                .brandRow()
             }
             if !filtered.isEmpty, saved != nil {
                 // The web draws a saved search as one date-sorted list,
@@ -306,11 +299,12 @@ struct ShowsHome: View {
                 savedTimeline(filtered, newForYou: newForYou)
             } else if !filtered.isEmpty {
                 switch viewMode {
-                case .timeline: timeline(filtered, newForYou: newForYou)
+                case .timeline: timeline(filtered, newForYou: newForYou, chase: unfiltered ? chase : nil)
                 case .byArtist: byArtist(filtered, newForYou: newForYou)
                 }
             }
         }
+        .homeListLayout()
         // Again when the shows without a setlist change.
         .task(id: store.shows.filter(\.setlist.isEmpty).map(\.id)) {
             guard let user = session.user, !user.isAnonymous, store.showsLoaded else { backfill = []; return }
@@ -332,13 +326,26 @@ struct ShowsHome: View {
     }
 
     /// Year sections for Newest and Oldest; one list for Artist and Rating.
+    /// The Chase list sits under the first two shows, so the shows come
+    /// first on the screen (2026-12-09).
     @ViewBuilder
-    private func timeline(_ shows: [Show], newForYou: [String: Int]) -> some View {
+    private func timeline(_ shows: [Show], newForYou: [String: Int], chase: Chase?) -> some View {
         if sort.isByDate {
-            ForEach(ShowList.byYear(shows, sort: sort)) { section in
+            let sections = ShowList.byYear(shows, sort: sort)
+            ForEach(sections) { section in
                 Section {
-                    ForEach(section.shows) { show in
-                        ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                    if let chase, section.id == sections.first?.id {
+                        ForEach(section.shows.prefix(Self.showsBeforeChase)) { show in
+                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                        }
+                        chaseRow(chase)
+                        ForEach(section.shows.dropFirst(Self.showsBeforeChase)) { show in
+                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                        }
+                    } else {
+                        ForEach(section.shows) { show in
+                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                        }
                     }
                 } header: {
                     YearHeader(year: section.year, count: section.shows.count)
@@ -352,8 +359,19 @@ struct ShowsHome: View {
             } header: {
                 SectionHeader(sort == .artist ? "By artist name" : "By rating",
                               count: shows.count == 1 ? "1 show" : "\(shows.count) shows")
+                    .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
             }
         }
+    }
+
+    /// How many show cards come before the Chase list.
+    static let showsBeforeChase = 2
+
+    private func chaseRow(_ chase: Chase) -> some View {
+        ChaseStrip(band: chase.band, songs: chase.songs, songPages: chase.songPages)
+            .listRowInsets(EdgeInsets(top: Space.x3, leading: Space.x4, bottom: Space.x3, trailing: Space.x4))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     /// A saved search's matches by year, in the order given (the web's,
@@ -384,8 +402,7 @@ struct ShowsHome: View {
                     ArtistGroupHeader(group: group, expanded: open)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(Color.surface)
-                .listRowSeparatorTint(Color.borderSubtle)
+                .homeBackgroundRow(Color.surface)
                 if open {
                     ForEach(group.shows) { show in
                         ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
@@ -394,6 +411,7 @@ struct ShowsHome: View {
             }
         } header: {
             SectionHeader("Artists", count: "\(groups.count)")
+                .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
         }
     }
 
@@ -540,6 +558,7 @@ struct ShowsHome: View {
                 }
             }
         }
+        .homeListLayout()
     }
 
     @ViewBuilder private var upcomingEmptyState: some View {
@@ -554,6 +573,34 @@ struct ShowsHome: View {
                 addShowButton
             }
         }
+    }
+}
+
+extension View {
+    /// The Shows lists (2026-12-09): no margin of the list's own, so a
+    /// card's 16pt inset is the only one (the inset-grouped style adds a
+    /// second around every section and rounds off the outer corners of the
+    /// tiles), and sections 12pt apart instead of the style's ~35pt. The
+    /// first two shows fit above the tab bar on a 6.3" iPhone. A row with
+    /// a background of its own uses `homeBackgroundRow`.
+    func homeListLayout() -> some View {
+        contentMargins(.horizontal, 0, for: .scrollContent)
+            .listSectionSpacing(Space.x3)
+    }
+
+    /// A row that draws a background (Relive this night, the Archive card,
+    /// Waiting to sync, By artist): the background inset 16pt like the
+    /// cards, since the home lists have no margin (`homeListLayout`).
+    func homeBackgroundRow<S: ShapeStyle>(_ fill: S, border: Color = .borderSubtle,
+                                          verticalGap: CGFloat = Space.x1) -> some View {
+        listRowInsets(EdgeInsets(top: verticalGap + Space.x2, leading: Space.x4 + Space.x3,
+                                 bottom: verticalGap + Space.x2, trailing: Space.x4 + Space.x3))
+            .listRowBackground(
+                RoundedRectangle.brand(Radius.card).fill(fill)
+                    .overlay(RoundedRectangle.brand(Radius.card).strokeBorder(border))
+                    .padding(.horizontal, Space.x4)
+                    .padding(.vertical, verticalGap))
+            .listRowSeparator(.hidden)
     }
 }
 
