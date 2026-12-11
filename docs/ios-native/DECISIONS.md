@@ -561,4 +561,8 @@ Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DE
   - **Library counts:** Wishlist and Bucket list show a count, hidden at 0. Setlist photos has none, because that screen shows everyone's photos.
   - **Profile:** icons on every row; "Profile", "Public page" and "Privacy" sections with one-line footers.
   - **Settings:** Notifications (push, Alert settings, Email notifications screen), Account, Help (5 rows plus About), then Sign out and Delete my account unchanged (M7 not taken). About holds Release notes, the Community Guidelines, Terms, Privacy and Version, with the five-tap rows.
+- **Follow-ups (native 4.0.106):**
+  - Tour browse's leading button says "Close" once nights were added.
+  - Advanced search has Filter & sort plus one "…" menu (save, saved and recent searches, clear filters) in a single toolbar group.
+  - The totals tiles in the Me header open what Stats' tiles open: shows, songs and venues.
 
