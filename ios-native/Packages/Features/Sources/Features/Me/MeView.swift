@@ -2,16 +2,19 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// Me (restyle Part 8, SF28–SF29): who is signed in, then three segments.
+/// Me (restyle Part 8, SF28–SF29; consistency audit M1–M6): who is signed
+/// in (`ProfileHeader`, as a friend's screen draws them), then three
+/// segments.
 /// - **Library**: the secondary screens, your notes and the bands you
 ///   follow, each with a one-line description and a count.
-/// - **Profile**: name, handle, photo, the public profile, activity and the
+/// - **Profile**: name, handle, photo, the public page, activity and the
 ///   leaderboard (`ProfileSection`, each through the web's own path:
 ///   `ProfileSettings`). A guest gets "Create your account" instead.
-/// - **Settings**: notifications, the account, help and legal pages, and the
-///   account actions that must always be reachable: sign out and delete the
-///   account (Guideline 5.1.1(v); DECISIONS.md, "Data export and the offline
-///   cache"), then the version with its hidden rows.
+/// - **Settings**: Notifications (this iPhone's pushes, band alerts and the
+///   email switches), Account, Help (with About: the legal pages and the
+///   version with its hidden rows), and the account actions that must
+///   always be reachable: sign out and delete the account (Guideline
+///   5.1.1(v); DECISIONS.md, "Data export and the offline cache").
 /// The segment is `AppRouter.meSegment`: kept for the app's run, and set by
 /// a link into Me (`MeSegment.home(for:)`).
 struct MeView: View {
@@ -22,19 +25,23 @@ struct MeView: View {
     @State private var confirmGuestSignOut = false
     @State private var confirmUnsynced = false
     @State private var signingOut = false
-    @State private var versionTaps = 0
-    @State private var showHidden = false
-    @State private var isAdmin = false
+    /// Library's counts that load on their own screens, kept here so
+    /// switching segments doesn't blank them.
+    @State private var libraryCounts = MeLibraryCounts()
 
     private var isGuest: Bool { session.user?.isAnonymous == true }
 
     var body: some View {
         @Bindable var router = router
         List {
+            // A full-width row on the screen's own background (M1): it
+            // scrolls away with the list instead of sitting as a card.
             Section {
-                MeHeader(user: session.user, profile: session.profile)
+                MeProfileHeader(user: session.user, profile: session.profile)
+                    .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x2, trailing: 0))
             }
-            .brandRow()
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
 
             Section {
                 Picker("Me", selection: $router.meSegment) {
@@ -48,7 +55,7 @@ struct MeView: View {
 
             switch router.meSegment {
             case .library:
-                MeLibrarySection(isGuest: isGuest)
+                MeLibrarySection(isGuest: isGuest, counts: $libraryCounts)
             case .profile:
                 if isGuest {
                     createAccountSection
@@ -60,7 +67,6 @@ struct MeView: View {
             }
         }
         .navigationTitle("Me")
-        .task(id: showHidden) { if showHidden { isAdmin = await session.hasAdminClaim() } }
         .safeAreaInset(edge: .top, spacing: 0) { UpdateBanner() }
         .sheet(isPresented: $showUpgrade) { GuestUpgradeView() }
         .sheet(isPresented: $showDelete) { DeleteAccountView() }
@@ -69,6 +75,8 @@ struct MeView: View {
     private var createAccountSection: some View {
         Section {
             Button("Create your account") { showUpgrade = true }
+        } header: {
+            SectionHeader("Profile")
         } footer: {
             Text("Your shows stay with you. Your name, a public profile, friends, ticket scanning and anything other people see need an account.")
         }
@@ -78,47 +86,36 @@ struct MeView: View {
     // MARK: Settings
 
     @ViewBuilder private var settingsSections: some View {
-        // Notifications: this iPhone's pushes, band alerts (guests too, D-2),
-        // and the two email switches (accounts with an address).
-        PushSettingsSection()
+        // Notifications (M4): this iPhone's pushes, band alerts (guests
+        // too, D-2), and the email switches (accounts with an address).
+        NotificationsSection(showsEmail: !isGuest && session.user?.email != nil)
 
+        // Account (M5).
         Section {
-            NavigationLink("Alert settings") { AlertSettingsView() }
-        } header: {
-            Text("Band alerts")
-        } footer: {
-            Text("Which alerts you get for the bands you follow, and how.")
-        }
-        .brandRow()
-
-        if !isGuest {
-            EmailPreferencesSection()
-        }
-
-        // Account.
-        ConnectedAccountsSection(user: session.user)
-
-        Section {
+            ConnectedAccountsRows(user: session.user)
             if !isGuest {
                 BlockedAccountsLink()
             }
-            Link("Request a copy of your data",
-                 destination: ProfileSettings.dataRequestEmail(email: session.user?.email, uid: session.user?.uid))
+            Link(destination: ProfileSettings.dataRequestEmail(email: session.user?.email, uid: session.user?.uid)) {
+                MeRowLabel("Request a copy of your data", systemImage: "arrow.down.doc")
+            }
         } header: {
-            Text("Account")
+            SectionHeader("Account")
         }
         .brandRow()
 
-        Section("Help") {
-            NavigationLink("How to use MySetlists", value: AppRoute.howToUse)
-            NavigationLink("What's new") { WhatsNewScreen().brandScreen() }
-            NavigationLink("Roadmap", value: AppRoute.roadmap)
-            NavigationLink("Send feedback", value: AppRoute.feedback)
-            Button("Release notes (website)") { router.show(MeLinks.releaseNotes) }
-            Button("Community Guidelines") { router.show(MeLinks.communityGuidelines) }
-            Button("Terms of Service") { router.show(Terms.url) }
-            Button("Privacy Policy") { router.show(Terms.privacyURL) }
-            Link("Contact support", destination: URL(string: "mailto:\(Terms.supportEmail)")!)
+        // Help (M6): five rows, then About.
+        Section {
+            NavigationLink(value: AppRoute.howToUse) { MeRowLabel("How to use MySetlists", systemImage: "questionmark.circle") }
+            NavigationLink { WhatsNewScreen().brandScreen() } label: { MeRowLabel("What's new", systemImage: "sparkles") }
+            NavigationLink(value: AppRoute.roadmap) { MeRowLabel("Roadmap", systemImage: "map") }
+            NavigationLink(value: AppRoute.feedback) { MeRowLabel("Send feedback", systemImage: "bubble.left") }
+            Link(destination: URL(string: "mailto:\(Terms.supportEmail)")!) {
+                MeRowLabel("Contact support", systemImage: "envelope")
+            }
+            NavigationLink { AboutScreen() } label: { MeRowLabel("About", systemImage: "info.circle") }
+        } header: {
+            SectionHeader("Help")
         }
         .brandRow()
 
@@ -152,31 +149,6 @@ struct MeView: View {
                 .disabled(signingOut)
         }
         .brandRow()
-
-        Section {
-            LabeledContent("Version") {
-                Text("\(AppInfo.current.version) (\(AppInfo.current.build))").font(.mono(.body))
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                // Hidden: five taps on the version.
-                versionTaps += 1
-                if versionTaps >= 5 { showHidden = true }
-            }
-            if showHidden {
-                // Q-01, in every build (TestFlight is Release): what this
-                // install found on its first launch. No personal data.
-                NavigationLink("First-launch sign-in") { FirstLaunchReportView() }
-                if isAdmin {
-                    // C-7: test pushes, for admins with the claim.
-                    NavigationLink("Push") { PushDiagnosticsView() }
-                }
-                #if DEBUG
-                NavigationLink("Developer") { DeveloperSettingsView() }
-                #endif
-            }
-        }
-        .brandRow()
     }
 
     /// A guest is always warned; an account only with changes that haven't
@@ -204,29 +176,116 @@ struct MeView: View {
     }
 }
 
-/// Me → Settings → Blocked accounts, with how many (accounts only).
+/// A settings row's label in Me: a green SF Symbol, then the title (M3).
+struct MeRowLabel: View {
+    let title: String
+    let systemImage: String
+
+    init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(Color.brand)
+        }
+    }
+}
+
+/// Me → Settings → About (M6): the website's release notes, the legal
+/// pages, and the version. Five taps on the version show the hidden rows:
+/// the first-launch report, test pushes for admins, and Developer in debug
+/// builds.
+struct AboutScreen: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(AppRouter.self) private var router
+    @State private var versionTaps = 0
+    @State private var showHidden = false
+    @State private var isAdmin = false
+
+    var body: some View {
+        List {
+            Section {
+                Button { router.show(MeLinks.releaseNotes) } label: { MeRowLabel("Release notes (website)", systemImage: "doc.text") }
+                Button { router.show(MeLinks.communityGuidelines) } label: { MeRowLabel("Community Guidelines", systemImage: "person.3") }
+                Button { router.show(Terms.url) } label: { MeRowLabel("Terms of Service", systemImage: "doc.plaintext") }
+                Button { router.show(Terms.privacyURL) } label: { MeRowLabel("Privacy Policy", systemImage: "hand.raised") }
+            }
+            .brandRow()
+
+            Section {
+                LabeledContent {
+                    Text("\(AppInfo.current.version) (\(AppInfo.current.build))").font(.mono(.body))
+                } label: {
+                    MeRowLabel("Version", systemImage: "number")
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    // Hidden: five taps on the version.
+                    versionTaps += 1
+                    if versionTaps >= 5 { showHidden = true }
+                }
+                if showHidden {
+                    // Q-01, in every build (TestFlight is Release): what this
+                    // install found on its first launch. No personal data.
+                    NavigationLink("First-launch sign-in") { FirstLaunchReportView() }
+                    if isAdmin {
+                        // C-7: test pushes, for admins with the claim.
+                        NavigationLink("Push") { PushDiagnosticsView() }
+                    }
+                    #if DEBUG
+                    NavigationLink("Developer") { DeveloperSettingsView() }
+                    #endif
+                }
+            }
+            .brandRow()
+        }
+        .brandScreen()
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: showHidden) { if showHidden { isAdmin = await session.hasAdminClaim() } }
+    }
+}
+
+/// Me → Settings → Account → Blocked accounts, with how many (accounts only).
 private struct BlockedAccountsLink: View {
     @Environment(FriendsStore.self) private var friends
 
     var body: some View {
         NavigationLink { BlockedAccountsView().brandScreen() } label: {
-            LabeledContent("Blocked accounts") {
+            LabeledContent {
                 Text(friends.blockedUids.isEmpty ? "None" : "\(friends.blockedUids.count)")
                     .font(friends.blockedUids.isEmpty ? .body : .mono(.body))
+            } label: {
+                MeRowLabel("Blocked accounts", systemImage: "hand.raised.slash")
             }
         }
     }
 }
 
+/// The Library counts that aren't in a store the app already keeps: your
+/// wishlist's songs and your bucket list's shows and venues (M2). Nil until
+/// loaded, or when the read failed, so the row shows no count.
+struct MeLibraryCounts: Equatable {
+    var wishlistSongs: Int?
+    var bucketListItems: Int?
+}
+
 /// Me → Library: the secondary screens (Stage 4, F-1; guests without
-/// Festivals and Setlist Photos), your notes and the bands you follow. A
-/// count shows only where the app already has it (shows, festivals, the
-/// profile); the wishlist, bucket list and photos load on their screens.
+/// Festivals and Setlist Photos), your notes and the bands you follow.
+/// Shows, festivals and the profile give their counts at once; the wishlist
+/// and bucket list are read here (one query each, accounts only). Setlist
+/// photos is everyone's photos, filtered on its screen by blocks and
+/// reports, so it has no count of yours to show.
 private struct MeLibrarySection: View {
     @Environment(SessionStore.self) private var session
     @Environment(ShowsStore.self) private var shows
     @Environment(FestivalsStore.self) private var festivals
     let isGuest: Bool
+    @Binding var counts: MeLibraryCounts
 
     var body: some View {
         Section {
@@ -237,6 +296,11 @@ private struct MeLibrarySection: View {
                 MeLibraryLabel(title: "Your notes", detail: "Every note on a show or a song",
                                systemImage: "text.bubble", count: MyNotes.list(shows.shows).count)
             }
+            // On one row, not the Section (a List hands a Section's
+            // modifiers to every row). Again on coming back, so a song
+            // starred or a show added there shows here; a failed read
+            // leaves the last count.
+            .task(id: session.user?.uid) { await loadCounts() }
             // Band alerts (Stage 3, Part 6): guests too (D-2).
             NavigationLink(value: AppRoute.followedBands) {
                 MeLibraryLabel(title: "Bands you follow", detail: "Alerts when they announce a show",
@@ -251,56 +315,72 @@ private struct MeLibrarySection: View {
         case .tours: shows.tours.count
         case .runs: shows.runs.count
         case .festivals: festivals.festivals?.count
-        case .wishlist, .bucketList, .setlistPhotos, .community: nil
+        case .wishlist: counts.wishlistSongs
+        case .bucketList: counts.bucketListItems
+        case .setlistPhotos, .community: nil
+        }
+    }
+
+    private func loadCounts() async {
+        guard !isGuest, let uid = session.user?.uid else { return }
+        if let summaries = try? await WishlistService.summaries(uid: uid) {
+            counts.wishlistSongs = summaries.reduce(0) { $0 + $1.songCount }
+        }
+        guard !Task.isCancelled else { return }
+        if let items = try? await BucketListService.items(uid: uid),
+           let venues = try? await BucketListService.venues(uid: uid) {
+            counts.bucketListItems = items.count + venues.count
         }
     }
 }
 
-/// Avatar, name, `@handle · Signed in with …`, and Share my page when there
-/// is a page to share (a handle and a public profile).
-private struct MeHeader: View {
+/// You, at the top of Me (M1): the same `ProfileHeader` a friend's screen
+/// uses. Name, @handle, how you signed in, and your shows, songs heard and
+/// venues from your server stats (`userStats`, the numbers Stats shows; a
+/// count that hasn't loaded, or is 0, has no tile). Share my page when
+/// there's a page to share (a handle and a public profile).
+private struct MeProfileHeader: View {
+    @Environment(ShowsStore.self) private var shows
     let user: SessionStore.User?
     let profile: UserProfile?
 
     private var isGuest: Bool { user?.isAnonymous == true }
 
     var body: some View {
-        HStack(spacing: Space.x4) {
+        ProfileHeader(name: name, handle: isGuest ? nil : profile?.handle, detail: detail, tiles: tiles) {
             if isGuest {
                 Image(systemName: "person.crop.circle.badge.questionmark")
-                    .font(.system(size: 48))
+                    .resizable()
+                    .scaledToFit()
                     .foregroundStyle(Color.brand)
-                    .accessibilityHidden(true)
             } else {
-                PersonAvatar(name: title, photoURL: profile?.photoURL, size: 56)
+                PersonAvatar(name: name, photoURL: profile?.photoURL, size: ProfileHeader<EmptyView, EmptyView>.avatarSize)
             }
-            VStack(alignment: .leading, spacing: Space.x1) {
-                Text(title)
-                    .font(.brand(.lg, weight: .semibold))
-                    .foregroundStyle(Color.textPrimary)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.brand(.sm))
-                        .foregroundStyle(Color.textSecondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: Space.x2)
+        } accessory: {
             if let shareURL {
                 ShareLink(item: shareURL) {
                     Image(systemName: "square.and.arrow.up")
                         .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
+                        .contentShape(Rectangle())
                 }
                 .tint(.brand)
                 .accessibilityLabel("Share my page")
             }
         }
-        .padding(.vertical, Space.x1)
     }
 
-    private var title: String {
+    private var name: String {
         if isGuest { return "Guest" }
         return profile?.displayName ?? user?.displayName ?? "Signed in"
+    }
+
+    private var tiles: [StatTile.Model?] {
+        let stats = shows.stats
+        return [
+            .count(stats?.showCount, one: "show", many: "shows"),
+            .count(stats?.songCount, one: "song heard", many: "songs heard"),
+            .count(stats?.venueCount, one: "venue", many: "venues"),
+        ]
     }
 
     static func provider(_ user: SessionStore.User?) -> String? {
@@ -311,12 +391,9 @@ private struct MeHeader: View {
         return nil
     }
 
-    private var subtitle: String? {
+    private var detail: String? {
         if isGuest { return "Your shows are kept on this guest account." }
-        let handle = profile?.handle.map { "@\($0)" }
-        let signedIn = Self.provider(user).map { "Signed in with \($0)" }
-        let line = [handle, signedIn].compactMap { $0 }.joined(separator: " · ")
-        return line.isEmpty ? nil : line
+        return Self.provider(user).map { "Signed in with \($0)" }
     }
 
     private var shareURL: URL? {
