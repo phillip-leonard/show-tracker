@@ -102,8 +102,8 @@ struct FollowBandButton: View {
         } label: {
             Label(following ? "Following" : "Follow", systemImage: following ? "bell.fill" : "bell")
         }
-        .buttonStyle(.bordered)
-        .tint(following ? .brand : Color.textSecondary)
+        // A tint while it's an action (Follow), green text once it's done (Following).
+        .buttonStyle(BrandButtonStyle(following ? .tertiary : .secondary))
         .disabled(flow.busy || session.user == nil)
         .accessibilityLabel(following ? "Following \(name)" : "Follow \(name)")
         .accessibilityHint(following ? "Unfollows" : "Get tour and on-sale alerts")
@@ -143,7 +143,9 @@ struct FollowedBandsView: View {
                     Text("You're not following any bands yet.").foregroundStyle(Color.textSecondary)
                 }
                 ForEach(follows, id: \.name) { band in
-                    NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: band.name))) { Text(band.name) }
+                    NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: band.name))) {
+                        BrandRow(band.name, titleColor: .amber)
+                    }
                         .swipeActions {
                             Button("Unfollow", role: .destructive) { Task { await flow.toggle(band.name, session: session) } }
                                 .tint(Color.danger)
@@ -155,7 +157,7 @@ struct FollowedBandsView: View {
                         }
                 }
             } header: {
-                Text(follows.isEmpty ? "Following" : "Following · \(follows.count)")
+                SectionHeader("Following", count: follows.isEmpty ? nil : "\(follows.count)")
             }
             .brandRow()
         }

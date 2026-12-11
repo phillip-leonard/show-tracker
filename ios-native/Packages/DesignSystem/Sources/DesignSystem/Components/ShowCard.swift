@@ -80,27 +80,10 @@ public struct ShowCard: View {
         public var shownDate: String { Self.cardDate(date, style: dateStyle) }
 
         /// "Sat · Nov 22, 2026" or "Sat · Nov 22" for an ISO day; anything
-        /// else as it is ("No date", a legacy date).
+        /// else as it is ("No date", a legacy date). `ShowDateFormat.card`.
         public static func cardDate(_ value: String, style: DateStyle) -> String {
-            let parts = value.split(separator: "-", omittingEmptySubsequences: false)
-            guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-                  let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
-                  let day = calendar.date(from: DateComponents(year: y, month: m, day: d)),
-                  calendar.component(.month, from: day) == m, calendar.component(.day, from: day) == d else { return value }
-            let weekday = calendar.shortWeekdaySymbols[calendar.component(.weekday, from: day) - 1]
-            let month = calendar.shortMonthSymbols[m - 1]
-            let short = "\(weekday) · \(month) \(d)"
-            return style == .withinYear ? short : "\(short), \(y)"
+            ShowDateFormat.card.string(value, withinYear: style == .withinYear)
         }
-
-        /// A fixed calendar, so a card reads the same on every device and the
-        /// day doesn't move with the time zone.
-        private static let calendar: Calendar = {
-            var c = Calendar(identifier: .gregorian)
-            c.locale = Locale(identifier: "en_US_POSIX")
-            c.timeZone = TimeZone(identifier: "UTC")!
-            return c
-        }()
 
         /// The card as one VoiceOver element.
         public var spoken: String {

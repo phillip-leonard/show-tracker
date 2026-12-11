@@ -40,9 +40,9 @@ struct ActivityTests {
         item.venue = nil
         #expect(item.summary == "added Phish")
         item.action = .ratedShow; item.rating = 9
-        #expect(item.summary == "rated Phish 9/10")
+        #expect(item.summary == "rated Phish ★ 9")
         item.rating = 8.5
-        #expect(item.summary == "rated Phish 8.5/10")
+        #expect(item.summary == "rated Phish ★ 8.5")
         item.action = .commented
         #expect(item.summary == "commented on Phish")
         item.action = .sharedMedia

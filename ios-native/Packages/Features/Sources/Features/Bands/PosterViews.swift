@@ -20,20 +20,17 @@ struct MakePosterButton: View {
         if session.user?.isAnonymous == false {
             if let band = HeardTool.band(forArtist: artist) {
                 Button { router.show(HeardTool.url(for: band, shows: store.shows)) } label: { label }
+                    .buttonStyle(.brandSecondary)
                     .accessibilityHint("Opens the Songs I've heard tool on mysetlists.net")
             } else if MyPoster.canMake(store.shows, artist: artist) {
                 NavigationLink(value: AppRoute.myPoster(artist: artist)) { label }
+                    .buttonStyle(.brandSecondary)
             }
         }
     }
 
     private var label: some View {
         Label("Make my poster", systemImage: "sparkles")
-            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-            .padding(.horizontal, Space.x3).padding(.vertical, Space.x2)
-            .overlay(Capsule().strokeBorder(Color.borderSubtle))
-            .foregroundStyle(Color.brand)
-            .frame(minHeight: TouchTarget.minimum)
     }
 }
 
@@ -57,17 +54,11 @@ struct HeardToolCard: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Space.x2) {
                         ForEach(bands) { entry in
+                            // A link in a row: an info chip.
                             Button {
                                 router.show(HeardTool.url(slug: entry.band.slug, shows: entry.shows))
                             } label: {
-                                HStack(spacing: 4) {
-                                    Text(entry.band.name).fontWeight(.semibold)
-                                    Text("· \(entry.shows.count)").foregroundStyle(Color.textSecondary)
-                                    Image(systemName: "arrow.up.right").font(.caption2).foregroundStyle(Color.textSecondary)
-                                }
-                                .font(.brand(.sm))
-                                .padding(.horizontal, Space.x3).padding(.vertical, Space.x2)
-                                .background(Color.surfaceHover, in: Capsule())
+                                ChipLabel("\(entry.band.name) · \(entry.shows.count)", systemImage: "arrow.up.right", state: .info)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(entry.band.name), \(entry.shows.count) shows, opens on mysetlists.net")
@@ -94,7 +85,7 @@ struct MyPosterScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x6) { content }
-                .padding(.horizontal, Space.x5)
+                .padding(.horizontal, Space.x4)
                 .padding(.vertical, Space.x3)
                 .frame(maxWidth: 760, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -111,17 +102,17 @@ struct MyPosterScreen: View {
         if session.user?.isAnonymous != false {
             card(title: "Your \(artist) poster",
                  text: "Create an account to make a poster of every \(artist) song you've heard live, from the shows you've logged.") {
-                Button("Create your account") { upgrading = true }.buttonStyle(.borderedProminent).tint(.brand)
+                Button("Create your account") { upgrading = true }.buttonStyle(.brandPrimary)
             }
         } else if let band = HeardTool.band(forArtist: artist) {
             card(title: "Your \(band.name) poster",
                  text: "\(band.name) has a full setlist archive, so its poster has your rarest catches, the bust-outs you were there for and the songs you're still chasing.") {
                 Button("Open my \(band.name) poster", systemImage: "sparkles") { router.show(HeardTool.url(for: band, shows: store.shows)) }
-                    .buttonStyle(.borderedProminent).tint(.brand)
+                    .buttonStyle(.brandPrimary)
             }
         } else if let problem, answer == nil {
             card(title: "Your \(artist) poster", text: problem) {
-                Button("Try again") { Task { await load() } }.buttonStyle(.bordered)
+                Button("Try again") { Task { await load() } }.buttonStyle(.brandSecondary)
             }
         } else if let answer {
             if let record = answer.record {
@@ -131,7 +122,8 @@ struct MyPosterScreen: View {
                      text: "You haven't logged a \(answer.name) show yet. Add one and your songs appear here.") { EmptyView() }
             }
         } else {
-            ProgressView("Making your record…").frame(maxWidth: .infinity).padding(.top, Space.x8)
+            LoadingState("Making your record…")
+                .padding(.top, Space.x2)
         }
     }
 
@@ -169,12 +161,12 @@ private struct PosterRecordView: View {
                 .foregroundStyle(Color.brand)
             Text("Songs you've heard live, from your \(record.shows == 1 ? "show" : "\(record.shows) shows") in MySetlists\(record.yearSpan.isEmpty ? "" : " · \(record.yearSpan)")")
                 .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
-            FigureGrid(figures: [
-                (record.shows.formatted(), record.shows == 1 ? "Show" : "Shows", nil),
-                (record.years.formatted(), record.years == 1 ? "Year" : "Years", nil),
-                (record.venues.formatted(), record.venues == 1 ? "Venue" : "Venues", nil),
-                (record.uniqueSongs.formatted(), "Songs", nil),
-                (record.totalSongs.formatted(), "Performances", nil),
+            StatGrid([
+                .count(record.shows, one: "show", many: "shows"),
+                .count(record.years, one: "year", many: "years"),
+                .count(record.venues, one: "venue", many: "venues"),
+                .count(record.uniqueSongs, one: "song", many: "songs"),
+                .count(record.totalSongs, one: "performance", many: "performances"),
             ])
             if let first = record.firstShow, let last = record.lastShow {
                 Text(first.date == last.date
@@ -184,8 +176,8 @@ private struct PosterRecordView: View {
             }
         }
 
-        VStack(alignment: .leading, spacing: Space.x3) {
-            PosterSectionTitle("Your poster")
+        VStack(alignment: .leading, spacing: Space.x2) {
+            SectionHeader("Your poster")
             if answer.eligible {
                 PosterImagesView(artist: artist, name: record.name, shows: record.shows, songs: record.uniqueSongs)
             } else {
@@ -197,18 +189,11 @@ private struct PosterRecordView: View {
 
         if !record.top.isEmpty {
             VStack(alignment: .leading, spacing: Space.x2) {
-                PosterSectionTitle("Your most heard")
+                SectionHeader("Your most heard")
                 VStack(spacing: 0) {
                     ForEach(Array(record.top.enumerated()), id: \.element.id) { i, song in
-                        HStack {
-                            Text("\(i + 1)").font(.caption).foregroundStyle(Color.textSecondary).frame(width: 22, alignment: .leading)
-                            Text(song.name).lineLimit(1)
-                            Spacer()
-                            Text("\(song.count)×").font(.brand(.sm, weight: .bold)).foregroundStyle(Color.brand)
-                        }
-                        .font(.brand(.base))
-                        .padding(.vertical, Space.x2)
-                        if i < record.top.count - 1 { Divider() }
+                        BrandRow(song.name, rank: i + 1, value: "×\(song.count)", spokenValue: Self.heard(song.count))
+                        if i < record.top.count - 1 { Divider().overlay(Color.borderSubtle) }
                     }
                 }
                 .brandCard(radius: Radius.xl2)
@@ -217,7 +202,7 @@ private struct PosterRecordView: View {
 
         if !record.songs.isEmpty {
             VStack(alignment: .leading, spacing: Space.x2) {
-                PosterSectionTitle("Every song you've heard (\(record.songs.count))")
+                SectionHeader("Every song you've heard", count: record.songs.count.formatted())
                 Picker("Sort", selection: $sort) {
                     ForEach(PosterSort.allCases) { Text($0.label).tag($0) }
                 }
@@ -225,19 +210,12 @@ private struct PosterRecordView: View {
                 LazyVStack(spacing: 0) {
                     let sorted = sort.sorted(record.songs)
                     ForEach(Array(sorted.enumerated()), id: \.element.id) { i, song in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(song.name).font(.brand(.base)).lineLimit(1)
-                                Text(song.firstHeard == song.lastHeard
+                        BrandRow(song.name,
+                                 subtitle: song.firstHeard == song.lastHeard
                                      ? ShowDateText.display(song.firstHeard)
-                                     : "First \(ShowDateText.display(song.firstHeard)) · last \(ShowDateText.display(song.lastHeard))")
-                                    .font(.caption2).foregroundStyle(Color.textSecondary)
-                            }
-                            Spacer()
-                            Text("\(song.count)×").font(.brand(.sm, weight: .bold)).foregroundStyle(Color.brand)
-                        }
-                        .padding(.vertical, Space.x2)
-                        if i < sorted.count - 1 { Divider() }
+                                     : "First \(ShowDateText.display(song.firstHeard)) · last \(ShowDateText.display(song.lastHeard))",
+                                 value: "×\(song.count)", spokenValue: Self.heard(song.count))
+                        if i < sorted.count - 1 { Divider().overlay(Color.borderSubtle) }
                     }
                 }
                 .brandCard(radius: Radius.xl2)
@@ -246,7 +224,7 @@ private struct PosterRecordView: View {
 
         if !answer.noSetlist.isEmpty {
             VStack(alignment: .leading, spacing: Space.x2) {
-                PosterSectionTitle("Shows with no setlist (\(answer.noSetlist.count))")
+                SectionHeader("Shows with no setlist", count: answer.noSetlist.count.formatted())
                 Text("Counted in your shows and venues, but no songs yet. Add a setlist and its songs join your record.")
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 VStack(spacing: 0) {
@@ -272,15 +250,9 @@ private struct PosterRecordView: View {
     }
 }
 
-private struct PosterSectionTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text)
-            .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-            .foregroundStyle(Color.textPrimary)
-            .accessibilityAddTraits(.isHeader)
-    }
+extension PosterRecordView {
+    /// "heard 3 times", for VoiceOver.
+    static func heard(_ count: Int) -> String { "heard \(count) time\(count == 1 ? "" : "s")" }
 }
 
 /// The two posters (feed and story), drawn by `my-poster`, to save or
@@ -358,7 +330,7 @@ struct ServerPosterImages: View {
                 } else if let problem {
                     Text(problem).font(.brand(.sm)).foregroundStyle(Color.danger)
                 } else {
-                    ProgressView(drawingLabel).frame(maxWidth: .infinity, minHeight: 220)
+                    LoadingState(drawingLabel).frame(minHeight: 220)
                 }
             }
             .frame(maxWidth: 420)
@@ -367,20 +339,20 @@ struct ServerPosterImages: View {
                     ShareLink(item: file, subject: Text(imageSubject)) {
                         Label("Share image", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(.borderedProminent).tint(.brand)
+                    .buttonStyle(.brandPrimary)
                 }
                 if let link {
                     ShareLink(item: link, subject: Text(linkSubject)) {
                         Label("Share link", systemImage: "link")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.brandSecondary)
                 } else {
                     Button {
                         Task { await getLink() }
                     } label: {
                         if linking { ProgressView() } else { Label("Get share link", systemImage: "link") }
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.brandSecondary)
                     .disabled(linking)
                 }
             }
@@ -444,7 +416,8 @@ struct HeardSaveScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x4) { content }
-                .padding(Space.x5)
+                .padding(.horizontal, Space.x4)
+                .padding(.vertical, Space.x5)
                 .frame(maxWidth: 640, alignment: .leading)
                 .frame(maxWidth: .infinity)
         }
@@ -462,7 +435,7 @@ struct HeardSaveScreen: View {
                 .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
             Text("Create a free account and the shows you picked are added with their setlists.")
                 .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
-            Button("Create your account") { upgrading = true }.buttonStyle(.borderedProminent).tint(.brand)
+            Button("Create your account") { upgrading = true }.buttonStyle(.brandPrimary)
         } else if let result, let selection {
             Label("Saved", systemImage: "checkmark.circle.fill")
                 .font(.jakarta(size: 20, weight: .bold, relativeTo: .title3)).foregroundStyle(Color.brand)
@@ -470,7 +443,7 @@ struct HeardSaveScreen: View {
             if !result.failed.isEmpty {
                 Text("\(result.failed.count == 1 ? "1 show" : "\(result.failed.count) shows") couldn't be added. Check your connection and try again.")
                     .font(.brand(.sm)).foregroundStyle(Color.danger)
-                Button("Try again") { Task { await save(selection) } }.buttonStyle(.bordered).disabled(saving)
+                Button("Try again") { Task { await save(selection) } }.buttonStyle(.brandSecondary).disabled(saving)
             }
             HStack {
                 Text("Follow \(selection.artist.name) for tour news").font(.brand(.sm))
@@ -478,7 +451,7 @@ struct HeardSaveScreen: View {
                 FollowBandButton(name: selection.artist.name, flow: follow)
             }
             .brandCard(radius: Radius.xl)
-            Button("See your shows") { router.paths[.shows] = [] }.buttonStyle(.borderedProminent).tint(.brand)
+            Button("See your shows") { router.paths[.shows] = [] }.buttonStyle(.brandPrimary)
         } else if let selection {
             let n = selection.shows.count
             Label("Save these shows to MySetlists", systemImage: "music.note.list")
@@ -490,14 +463,15 @@ struct HeardSaveScreen: View {
             } label: {
                 if saving { ProgressView() } else { Text("Add \(n == 1 ? "1 show" : "\(n) shows")") }
             }
-            .buttonStyle(.borderedProminent).tint(.brand)
+            .buttonStyle(.brandPrimary)
             .disabled(saving || n == 0)
-            Button("Not now") { router.paths[.shows] = [] }.buttonStyle(.bordered).disabled(saving)
+            Button("Not now") { router.paths[.shows] = [] }.buttonStyle(.brandSecondary).disabled(saving)
         } else if let problem {
             Text(problem).font(.brand(.base)).foregroundStyle(Color.textSecondary)
-            Button("Try again") { Task { await load() } }.buttonStyle(.bordered)
+            Button("Try again") { Task { await load() } }.buttonStyle(.brandSecondary)
         } else {
-            ProgressView("Getting the shows you picked…").frame(maxWidth: .infinity).padding(.top, Space.x8)
+            LoadingState("Getting the shows you picked…")
+                .padding(.top, Space.x2)
         }
     }
 

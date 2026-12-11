@@ -129,13 +129,13 @@ struct TourBrowseSheet: View {
             Button("Search") { Task { await runArtistSearch() } }
                 .disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || busy)
         } header: {
-            Text("Band, or band and tour")
+            SectionHeader("Band, or band and tour")
         } footer: {
             Text("Pick a band, then one of its tours, then the nights you were there.")
         }
         .brandRow()
         if !artists.isEmpty {
-            Section("Bands") {
+            Section {
                 ForEach(artists) { a in
                     Button { Task { await choose(a) } } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -146,6 +146,8 @@ struct TourBrowseSheet: View {
                         }
                     }
                 }
+            } header: {
+                SectionHeader("Bands")
             }
             .brandRow()
         }
@@ -181,19 +183,18 @@ struct TourBrowseSheet: View {
                     }
                 }
             } header: {
-                Text("Tours")
+                SectionHeader("Tours")
             } footer: {
                 if tours.truncated { Text("Recent tours, from setlist.fm's latest setlists.") }
             }
             .brandRow()
         } else if problem == nil {
-            Section { ProgressView("Finding tours").frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
+            Section { LoadingState("Finding tours") }.listRowBackground(Color.clear)
         }
     }
 
     private func tourLine(_ tour: ArtistTours.Tour) -> String {
-        var range = tour.startDate.map(ShowDateText.display) ?? ""
-        if let end = tour.endDate, end != tour.startDate { range += " – " + ShowDateText.display(end) }
+        let range = tour.startDate.map { RunText.range($0, tour.endDate ?? $0) } ?? ""
         let count = "\(tour.showCount) show\(tour.showCount == 1 ? "" : "s")"
         return range.isEmpty ? count : "\(range) · \(count)"
     }
@@ -232,11 +233,7 @@ struct TourBrowseSheet: View {
             .brandRow()
             if let progress {
                 Section {
-                    HStack(spacing: Space.x2) {
-                        ProgressView()
-                        Text(progress).foregroundStyle(Color.textSecondary)
-                    }
-                    .accessibilityElement(children: .combine)
+                    LoadingState(progress)
                 }
                 .brandRow()
             } else if let resumePage {
@@ -255,7 +252,7 @@ struct TourBrowseSheet: View {
                         nightRow(night, status: statuses[night.id] ?? .new)
                     }
                 } header: {
-                    if let label = group.label { Text(label) } else { Text("Tap the nights you were at") }
+                    SectionHeader(group.label ?? "Tap the nights you were at")
                 } footer: {
                     if group.id == TourBrowse.grouped(visible).last?.id, nights.truncated, progress == nil {
                         Text("The first 200 nights of the tour.")
@@ -268,7 +265,7 @@ struct TourBrowseSheet: View {
             }
             .listRowBackground(Color.clear)
         } else if problem == nil {
-            Section { ProgressView("Loading the tour's nights").frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
+            Section { LoadingState("Loading the tour's nights") }.listRowBackground(Color.clear)
         }
     }
 

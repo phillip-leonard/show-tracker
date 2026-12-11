@@ -121,8 +121,7 @@ struct FestivalFormSheet: View {
                         Button { Task { await join(match.festival) } } label: {
                             if joiningId == match.festival.id { ProgressView() } else { Text("Join") }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.brand)
+                        .buttonStyle(.brandSecondary)
                     }
                 }
             } header: {
@@ -134,7 +133,7 @@ struct FestivalFormSheet: View {
             }
             .brandRow()
         } else if matching {
-            Section { HStack { Text("Checking for this festival"); Spacer(); ProgressView() }.foregroundStyle(Color.textSecondary) }
+            Section { LoadingState("Checking for this festival") }
                 .brandRow()
         }
     }
@@ -257,15 +256,18 @@ struct FestivalPicksSection: View {
     var body: some View {
         let picks = answer?.picks
         if lineup.isEmpty {
-            Section("Your picks") {
+            Section {
                 if loading {
-                    HStack { Text("Looking for the lineup"); Spacer(); ProgressView() }.foregroundStyle(Color.textSecondary)
+                    LoadingState("Looking for the lineup")
                 } else {
                     Text("We couldn't find this festival's lineup on Ticketmaster yet. Lineups usually appear there once tickets are on sale, so check back closer to the dates, or enter the lineup yourself.")
                         .font(.jakarta(size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Color.textSecondary)
                     Button { enterLineup() } label: { Label("Enter the lineup", systemImage: "music.note.list") }
+                        .buttonStyle(.brandSecondary)
                 }
+            } header: {
+                SectionHeader("Your picks")
             }
             .brandRow()
         } else if let picks, !picks.isEmpty {
@@ -302,10 +304,10 @@ struct FestivalPicksSection: View {
             Section {
                 ForEach(lineup, id: \.self) { name in bandRow(name, detail: nil, badge: nil) }
                 if loading {
-                    HStack { Text("Ranking it for you"); Spacer(); ProgressView() }.foregroundStyle(Color.textSecondary)
+                    LoadingState("Ranking it for you")
                 }
             } header: {
-                Text("Lineup")
+                SectionHeader("Lineup")
             } footer: {
                 credit
             }
@@ -326,7 +328,7 @@ struct FestivalPicksSection: View {
                     .textCase(nil)
                     .padding(.bottom, Space.x2)
             }
-            Label(group, systemImage: symbol)
+            SectionHeader(group, systemImage: symbol)
         }
     }
 
@@ -335,11 +337,11 @@ struct FestivalPicksSection: View {
             HStack {
                 Text("The lineup you entered. Only you can see it.")
                 Spacer()
-                Button("Edit lineup") { enterLineup() }.font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
+                Button("Edit lineup") { enterLineup() }.buttonStyle(.brandTertiary)
             }
         } else if let url = festival.lineupUrl.flatMap(URL.init(string:)) {
             Button(festival.lineupSource == "seed" ? "The announced lineup" : "Lineup from Ticketmaster") { router.show(url) }
-                .font(.jakarta(size: 12, relativeTo: .caption))
+                .buttonStyle(.brandTertiary)
         } else {
             Text(festival.lineupSource == "seed" ? "The announced lineup" : "Lineup from Ticketmaster")
         }
@@ -358,11 +360,7 @@ struct FestivalPicksSection: View {
                 }
                 Spacer()
                 if let badge {
-                    Text(badge)
-                        .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                        .foregroundStyle(Color.textMuted)
-                        .padding(.horizontal, 6)
-                        .overlay(Capsule().stroke(Color.borderSubtle))
+                    Tag(badge, style: .outline)
                 }
             }
         }
@@ -518,9 +516,7 @@ struct LineupSearchSheet: View {
                 }
                 Spacer()
                 if set.isLogged(in: showsStore.shows) {
-                    Text("Already logged")
-                        .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                        .foregroundStyle(Color.brand)
+                    Tag("Already logged", style: .tint)
                 }
             }
         }

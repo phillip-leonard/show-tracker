@@ -78,7 +78,7 @@ public struct ActivityItem: Identifiable, Hashable, Sendable, Decodable {
     }
 
     /// What happened, after the friend's name (ActivityFeedView.jsx):
-    /// "added Phish at MSG", "rated Phish 9/10", "commented on Phish",
+    /// "added Phish at MSG", "rated Phish ★ 9", "commented on Phish",
     /// "shared a poster from Phish".
     public var summary: String {
         let band = artist.isEmpty ? "a show" : artist
@@ -88,7 +88,7 @@ public struct ActivityItem: Identifiable, Hashable, Sendable, Decodable {
         case .ratedShow:
             guard let rating else { return "rated \(band)" }
             let figure = rating.rounded() == rating ? String(Int(rating)) : String(rating)
-            return "rated \(band) \(figure)/10"
+            return "rated \(band) ★ \(figure)"
         case .commented:
             return "commented on \(band)"
         case .sharedMedia:

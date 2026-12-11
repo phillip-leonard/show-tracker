@@ -59,7 +59,7 @@ private struct ImportStartView: View {
                 }
                 .disabled(model.working)
             } header: {
-                Text("A file of your shows")
+                SectionHeader("A file of your shows")
             } footer: {
                 Text("A .csv or .xlsx file, one show per row, with an artist and a date. Venue, city, state, country, rating, notes and tour come along if they're there. Column names don't matter: you'll match them up next. Up to 2 MB and 2,000 rows.\n\nFrom Google Sheets: File → Download → CSV or Excel. From Concert Archives: export or copy your concerts into a spreadsheet.")
             }
@@ -82,7 +82,7 @@ private struct ImportStartView: View {
                 }
                 .disabled(model.working)
             } header: {
-                Text("A screenshot")
+                SectionHeader("A screenshot")
             } footer: {
                 Text("Of a ticket site's past events or order history, like Ticketmaster, AXS or SeatGeek. It's read once and not kept.")
             }
@@ -90,10 +90,7 @@ private struct ImportStartView: View {
 
             if model.working {
                 Section {
-                    HStack(spacing: Space.x2) {
-                        ProgressView()
-                        Text("Reading it…").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
-                    }
+                    LoadingState("Reading it")
                 }
                 .brandRow()
             }
@@ -141,7 +138,7 @@ private struct ImportColumnsView: View {
             }
             .brandRow()
 
-            Section("Columns") {
+            Section {
                 ForEach(SheetColumn.all) { column in
                     Picker(selection: Binding(get: { model.mapping[column.key] }, set: { model.setColumn(column.key, to: $0) })) {
                         Text("Not in this file").tag(Int?.none)
@@ -152,11 +149,13 @@ private struct ImportColumnsView: View {
                         Text(column.required ? "\(column.label) *" : column.label)
                     }
                 }
+            } header: {
+                SectionHeader("Columns")
             }
             .brandRow()
 
             if let table, !table.rows.isEmpty {
-                Section("First rows") {
+                Section {
                     ForEach(Array(table.rows.prefix(3).enumerated()), id: \.offset) { _, row in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(value(row, "artist").isEmpty ? "No artist" : value(row, "artist")).font(.brand(.sm, weight: .semibold))
@@ -164,6 +163,8 @@ private struct ImportColumnsView: View {
                                 .font(.caption).foregroundStyle(Color.textSecondary)
                         }
                     }
+                } header: {
+                    SectionHeader("First rows")
                 }
                 .brandRow()
             }
@@ -240,7 +241,7 @@ private struct ImportReviewView: View {
                     ImportShowRow(model: model, show: show)
                 }
             } header: {
-                Text("\(model.pickedCount) of \(model.shows.count) to import")
+                SectionHeader("\(model.pickedCount) of \(model.shows.count) to import")
             } footer: {
                 Text("Setlists come from the band's own archive where it has one, then the Internet Archive, then setlist.fm.")
             }
@@ -278,14 +279,14 @@ private struct ImportReviewView: View {
                 ProgressView()
                 Text("Finding setlists: \(model.checkedCount) of \(total)").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 Spacer()
-                Button("Stop") { model.stopChecking() }.buttonStyle(.borderless)
+                Button("Stop") { model.stopChecking() }.buttonStyle(.brandTertiary)
             }
         } else if model.checkedCount < total {
             HStack {
                 Text("\(total - model.checkedCount) not checked yet; they'll be checked as they're saved.")
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 Spacer()
-                Button("Check now") { Task { await model.checkSetlists() } }.buttonStyle(.borderless)
+                Button("Check now") { Task { await model.checkSetlists() } }.buttonStyle(.brandTertiary)
             }
         } else if total > 0 {
             Text("All \(total) checked.").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -309,7 +310,7 @@ private struct ImportShowRow: View {
                     .foregroundStyle(show.importable ? (picked ? Color.brand : Color.textMuted) : Color.textMuted.opacity(0.4))
                     .frame(width: 28, height: 28)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.brandTertiary)
             .disabled(!show.importable)
             .accessibilityLabel(picked ? "Import, ticked" : "Import, not ticked")
 
@@ -326,8 +327,7 @@ private struct ImportShowRow: View {
                     Button(model.split.contains(show.rowIndex) ? "Keep as one show" : "Split into separate shows", systemImage: "scissors") {
                         Task { await model.toggleSplit(show.rowIndex) }
                     }
-                    .font(.caption.weight(.semibold))
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.brandTertiary)
                 }
             }
         }
@@ -378,7 +378,7 @@ private struct ImportProgressView: View {
             Text("Importing… \(model.progress.done) of \(model.progress.total)")
                 .font(.brand(.base, weight: .semibold))
             Button("Stop (keeps what's saved)") { model.stopImporting() }
-                .buttonStyle(.bordered)
+                .buttonStyle(.brandSecondary)
         }
         .padding(Space.x6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -424,7 +424,7 @@ private struct ImportDoneView: View {
                         }
                     }
                 } header: {
-                    Text("Not imported")
+                    SectionHeader("Not imported")
                 } footer: {
                     Text("Fix them in the spreadsheet and import that file again; the shows already saved are skipped as duplicates.")
                 }

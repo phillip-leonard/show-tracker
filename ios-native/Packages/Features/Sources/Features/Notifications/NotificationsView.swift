@@ -46,12 +46,8 @@ struct NotificationsView: View {
                             // Back to the Friends tab's root, where requests are answered.
                             router.paths[.friends] = []
                         } label: {
-                            HStack {
-                                Label(friends.incoming.count == 1 ? "1 friend request" : "\(friends.incoming.count) friend requests",
-                                      systemImage: "person.badge.plus")
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.textMuted)
-                            }
+                            BrandRow(friends.incoming.count == 1 ? "1 friend request" : "\(friends.incoming.count) friend requests",
+                                     systemImage: "person.badge.plus", chevron: true)
                         }
                     }
                     .brandRow()
@@ -60,7 +56,7 @@ struct NotificationsView: View {
 
             Section {
                 if !inbox.loaded {
-                    HStack { Spacer(); ProgressView("Loading notifications…"); Spacer() }
+                    LoadingState("Loading notifications…")
                 } else if let problem = inbox.loadProblem, inbox.notifications.isEmpty {
                     Text(problem).foregroundStyle(Color.textSecondary)
                 } else if visible.isEmpty {
@@ -108,14 +104,15 @@ struct NotificationsView: View {
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Space.x2) {
-            Text(emptyTitle)
-                .font(.brand(.base, weight: .semibold))
-            Text(emptyDetail)
-                .font(.brand(.sm))
-                .foregroundStyle(Color.textSecondary)
+        EmptyState(emptyTitle, systemImage: emptySymbol, message: emptyDetail)
+    }
+
+    private var emptySymbol: String {
+        switch filter {
+        case .all: "bell"
+        case .bands: "guitars"
+        case .friends: "person.2"
         }
-        .padding(.vertical, Space.x2)
     }
 
     private var emptyTitle: String {

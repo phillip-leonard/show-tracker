@@ -66,7 +66,7 @@ struct ShowsFilterSheet: View {
                             .foregroundStyle(Color.textSecondary)
                         Spacer(minLength: Space.x2)
                         Button("Turn off") { clearSavedSearch() }
-                            .foregroundStyle(Color.brand)
+                            .buttonStyle(.brandTertiary)
                     }
                 }
             } header: {

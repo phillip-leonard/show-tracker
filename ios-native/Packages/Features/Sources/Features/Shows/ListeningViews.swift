@@ -19,18 +19,10 @@ struct ListenSection: View {
         let recordings = listening.shownRecordings
         if let selected = listening.selected(pick: show.archivalAudioPick) {
             VStack(alignment: .leading, spacing: Space.x3) {
-                HStack(spacing: Space.x2) {
-                    Label("Listen to this night", systemImage: "headphones")
-                        .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                        .foregroundStyle(Color.textPrimary)
-                        .labelStyle(TintedIconLabel())
-                    Spacer()
-                    Text(recordings.count == 1 ? "1 recording" : "\(recordings.count) recordings")
-                        .font(.monoCaption)
-                        .foregroundStyle(Color.textMuted)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
+                SectionHeader("Listen to this night", systemImage: "headphones",
+                              count: recordings.count == 1 ? "1 recording" : "\(recordings.count) recordings")
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
 
                 if recordings.count > 1 {
                     let listed = listening.listed(pick: show.archivalAudioPick, showAll: showAll)
@@ -48,8 +40,7 @@ struct ListenSection: View {
                         Button(showAll ? "Show fewer" : "Show all \(recordings.count) recordings") {
                             withAnimation { showAll.toggle() }
                         }
-                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                        .tint(.brand)
+                        .buttonStyle(.brandTertiary)
                         .frame(maxWidth: .infinity)
                     }
                 } else {
@@ -63,9 +54,8 @@ struct ListenSection: View {
                 } label: {
                     Label(selected.linkLabel, systemImage: "play.fill").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.brandPrimary)
                 .controlSize(.large)
-                .tint(.brand)
                 .disabled(selected.url == nil)
 
                 Text("Hosted by the Internet Archive via Relisten, not by MySetlists.")
@@ -102,11 +92,11 @@ private struct RecordingRow: View {
                         .foregroundStyle(Color.textPrimary)
                         .lineLimit(1)
                     if let rating = recording.avgRating {
-                        Text("★ \(rating.formatted(.number.precision(.fractionLength(0...1))))\(recording.numReviews > 0 ? " (\(recording.numReviews))" : "")")
+                        Text("\(RatingFormat.text(rating))\(recording.numReviews > 0 ? " (\(recording.numReviews))" : "")")
                             .font(.mono(.caption, weight: .semibold))
-                            .foregroundStyle(Color.brand)
+                            .foregroundStyle(Color.textPrimary)
                             .fixedSize()
-                            .accessibilityLabel("rated \(rating.formatted(.number.precision(.fractionLength(0...1))))\(recording.numReviews > 0 ? ", \(recording.numReviews) review\(recording.numReviews == 1 ? "" : "s")" : "")")
+                            .accessibilityLabel("rated \(RatingFormat.number(rating))\(recording.numReviews > 0 ? ", \(recording.numReviews) review\(recording.numReviews == 1 ? "" : "s")" : "")")
                     }
                 }
                 if let credit = recording.credit {
@@ -154,11 +144,7 @@ struct StreamingSection: View {
                     withAnimation { expanded.toggle() }
                 } label: {
                     HStack(spacing: Space.x2) {
-                        Label("Where to stream this show", systemImage: "dot.radiowaves.left.and.right")
-                            .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                            .foregroundStyle(Color.textPrimary)
-                            .labelStyle(TintedIconLabel())
-                        Spacer()
+                        SectionHeader("Where to stream this show", systemImage: "dot.radiowaves.left.and.right")
                         Image(systemName: "chevron.down")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.textMuted)

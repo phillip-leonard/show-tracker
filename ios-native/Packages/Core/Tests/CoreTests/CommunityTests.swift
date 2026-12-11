@@ -64,8 +64,8 @@ struct CommunityTests {
     }
 
     @Test func ratingsAndCountsReadAsOnTheWeb() {
-        #expect(Community.rating(9.5) == "9.5/10")
-        #expect(Community.rating(9) == "9.0/10")
+        #expect(Community.rating(9.5) == "★ 9.5")
+        #expect(Community.rating(9) == "★ 9.0")
         #expect(Community.count(1, "show", "shows") == "1 show")
         #expect(Community.count(12, "show", "shows") == "12 shows")
     }

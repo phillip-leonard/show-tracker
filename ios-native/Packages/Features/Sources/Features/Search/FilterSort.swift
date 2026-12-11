@@ -55,12 +55,12 @@ struct ActiveFilterChips: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.x2) {
-                ForEach(filters) { filter in FilterChip(filter.title, remove: filter.remove) }
+                ForEach(filters) { filter in
+                    Chip(filter.title, state: .info, removable: true, action: filter.remove)
+                }
                 if filters.count > 1, let clearAll {
                     Button("Clear all", action: clearAll)
-                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                        .foregroundStyle(Color.brand)
-                        .frame(minHeight: TouchTarget.minimum)
+                        .buttonStyle(.brandTertiary)
                 }
             }
             .padding(.horizontal, Space.x4)
@@ -97,13 +97,10 @@ struct FilterSortSheet<Content: View>: View {
                 .safeAreaInset(edge: .bottom) {
                     Button { dismiss() } label: {
                         Text(showLabel)
-                            .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
                             .contentTransition(.numericText())
-                            .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brand)
-                    .foregroundStyle(Color.onAccent)
+                    .buttonStyle(.brandPrimary)
+                    .controlSize(.large)
                     .padding(.horizontal, Space.x4)
                     .padding(.bottom, Space.x2)
                 }

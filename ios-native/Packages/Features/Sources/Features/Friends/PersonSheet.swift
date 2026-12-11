@@ -40,11 +40,7 @@ struct PersonSheet: View {
             List {
                 Section {
                     header
-                    if tiles.contains(where: { $0 != nil }) {
-                        StatGrid(tiles, columns: 4)
-                            .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x2, trailing: 0))
-                            .listRowBackground(Color.clear)
-                    }
+                        .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x2, trailing: 0))
                     if !isBlocked, profile?.publicProfile == true, let handle,
                        let url = ProfileSettings.publicProfileURL(handle: handle) {
                         Link(destination: url) { Label("View public profile", systemImage: "globe") }
@@ -123,25 +119,13 @@ struct PersonSheet: View {
         }
     }
 
+    /// Their avatar, name, @handle, Friend or Blocked, then their tiles
+    /// (`ProfileHeader`, as Me draws you).
     private var header: some View {
-        VStack(spacing: Space.x2) {
-            PersonAvatar(name: name, photoURL: profile?.photoURL, size: 72)
-            Text(name)
-                .font(.brand(.lg, weight: .bold))
-                .foregroundStyle(Color.textPrimary)
-                .multilineTextAlignment(.center)
-            if let handle {
-                Text("@\(handle)").font(.mono(.footnote)).foregroundStyle(Color.textSecondary)
-            }
-            if isBlocked {
-                Text("Blocked").font(.brand(.xs, weight: .bold)).foregroundStyle(Color.danger)
-            } else if isFriend {
-                Tag("Friend", style: .accent)
-            }
+        ProfileHeader(name: name, handle: handle, detail: isBlocked ? "Blocked" : nil,
+                      tag: !isBlocked && isFriend ? "Friend" : nil, tiles: tiles) {
+            PersonAvatar(name: name, photoURL: profile?.photoURL, size: ProfileHeader<EmptyView, EmptyView>.avatarSize)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.x2)
-        .accessibilityElement(children: .combine)
     }
 
     private func run(_ action: @escaping () async -> String) {
@@ -195,16 +179,13 @@ struct PersonTogetherSection: View {
                 VStack(alignment: .leading, spacing: Space.x2) {
                     Text(problem).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     Button("Try again") { Task { await load() } }
+                        .buttonStyle(.brandSecondary)
                 }
             } else {
-                HStack(spacing: Space.x2) {
-                    ProgressView()
-                    Text("Finding your shows together…").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
-                }
+                LoadingState("Finding your shows together…")
             }
         } header: {
             SectionHeader("Together", count: together.map { $0.isEmpty ? nil : "\($0.count)" } ?? nil)
-                .textCase(nil)
         }
         .listRowBackground(Color.surface)
         .task { if together == nil { await load() } }
@@ -230,8 +211,8 @@ struct PersonTogetherSection: View {
                               venue: t.venue, city: t.city?.isEmpty == false ? t.city : nil)
         model.rating = nil
         model.friends = nil
-        let ratings = [(mine?.rating ?? t.rating).map { "You \($0)/10" },
-                       t.friendRating.map { "\(friend) \($0)/10" }].compactMap { $0 }
+        let ratings = [(mine?.rating ?? t.rating).map { "You \(RatingFormat.text(Double($0)))" },
+                       t.friendRating.map { "\(friend) \(RatingFormat.text(Double($0)))" }].compactMap { $0 }
         if !ratings.isEmpty {
             model.caption = ([model.caption].compactMap { $0 } + ratings).joined(separator: " · ")
         }

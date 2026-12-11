@@ -126,7 +126,7 @@ struct VenueScreen: View {
         VStack(alignment: .leading, spacing: Space.x3) {
             HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                 Text(name)
-                    .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
+                    .font(.pageTitle)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                     .scrollingTitleAnchor()
@@ -152,20 +152,16 @@ struct VenueScreen: View {
             if uid != nil, VenueKeys.isDocumentId(key), let onList = onBucketList {
                 Button { Task { await toggleBucketList(!onList) } } label: {
                     Label(onList ? "On Bucket List" : "Add to Bucket List", systemImage: onList ? "bookmark.fill" : "bookmark")
-                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
                 }
-                .buttonStyle(.bordered)
-                .tint(onList ? Color.brand : Color.textSecondary)
+                .buttonStyle(.brandSecondary)
                 .disabled(bucketBusy)
                 .accessibilityHint(onList ? "Takes \(name) off your venue bucket list" : "You'll hear when a band you follow plays here")
             }
             if isAccount, let venue, venue.isOwned(by: uid) {
                 Button { router.show(VenueLinks.dashboard(key)) } label: {
                     Label("Manage Venue", systemImage: "arrow.up.forward.square")
-                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
                 }
-                .buttonStyle(.bordered)
-                .tint(.brand)
+                .buttonStyle(.brandSecondary)
                 .accessibilityHint("Opens on mysetlists.net")
             }
         }
@@ -210,7 +206,7 @@ struct VenueScreen: View {
             let average = VenueRatings.average(ratings)
             // Hidden until there's a number (FigureGrid leaves out an empty value).
             if loaded, !ratings.isEmpty { items.append((ratings.count.formatted(), "Community ratings", nil)) }
-            items.append((average.map { "\($0)/5" } ?? "", "Avg. rating", nil))
+            items.append((average.flatMap { Double($0) }.map { RatingFormat.text($0, outOf: 5) } ?? "", "avg rating", nil))
         }
         items.append((VenueText.capacity(venue?.capacity) ?? "", "Capacity", nil))
         return FigureGrid(figures: items)
@@ -224,7 +220,7 @@ struct VenueScreen: View {
             Text("Check your connection, then try again. Your shows here are below.")
                 .font(.jakarta(size: 13, relativeTo: .footnote))
                 .foregroundStyle(Color.textSecondary)
-            Button("Try again") { attempt += 1 }.buttonStyle(.bordered).tint(.brand)
+            Button("Try again") { attempt += 1 }.buttonStyle(.brandSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .brandCard(radius: Radius.card)
@@ -241,7 +237,7 @@ struct VenueScreen: View {
                         Text("Your rating")
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                             .foregroundStyle(Color.textPrimary)
-                        StarsText(value: myRating.overallRating)
+                        RatingLabel(myRating.overallRating, outOf: 5)
                     } else {
                         Text("Rate This Venue")
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
@@ -279,7 +275,7 @@ struct VenueScreen: View {
         }
         if let venue, venue.officialWebsite != nil || venue.yearOpened != nil || venue.address != nil {
             VStack(alignment: .leading, spacing: Space.x2) {
-                SectionTitle("Venue info")
+                SectionHeader("Venue info")
                 VStack(alignment: .leading, spacing: Space.x2) {
                     if let address = venue.address {
                         Label(address, systemImage: "mappin.and.ellipse")
@@ -291,7 +287,7 @@ struct VenueScreen: View {
                         Button { router.show(site) } label: {
                             Label("Official Website", systemImage: "arrow.up.forward.square")
                         }
-                        .tint(.brand)
+                        .buttonStyle(.brandTertiary)
                         .accessibilityHint("Opens \(site.host ?? "the venue's website")")
                     }
                 }
@@ -328,14 +324,13 @@ private struct VenueShowsSection: View {
 
     var body: some View {
         let today = ShowDate.today()
-        VStack(alignment: .leading, spacing: Space.x3) {
-            SectionTitle("Your shows here")
+        VStack(alignment: .leading, spacing: Space.x2) {
+            SectionHeader("Your shows here")
             if shows.isEmpty {
                 Text("No shows here yet. Add a show at this venue and it appears here.")
                     .font(.jakarta(size: 14, relativeTo: .subheadline))
                     .foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .brandCard(radius: Radius.card)
             } else {
                 // Show cards, the setlist first (Part 7a).
                 LazyVStack(spacing: Space.x3) {
@@ -350,9 +345,8 @@ private struct VenueShowsSection: View {
                 if shows.count > 10 {
                     NavigationLink(value: AppRoute.myShows(ShowsFilter(kind: .venue, title: filterTitle))) {
                         Label("All \(shows.count) shows here", systemImage: "music.note.list")
-                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
                     }
-                    .tint(.brand)
+                    .buttonStyle(.brandTertiary)
                 }
             }
         }
@@ -365,8 +359,8 @@ private struct VenueAnnouncementsSection: View {
 
     var body: some View {
         if !announcements.isEmpty {
-            VStack(alignment: .leading, spacing: Space.x3) {
-                SectionTitle("Announcements")
+            VStack(alignment: .leading, spacing: Space.x2) {
+                SectionHeader("Announcements")
                 VStack(alignment: .leading, spacing: Space.x3) {
                     ForEach(announcements) { a in
                         HStack(alignment: .top, spacing: Space.x3) {
@@ -377,7 +371,7 @@ private struct VenueAnnouncementsSection: View {
                                     .foregroundStyle(Color.textPrimary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if let at = a.createdAt {
-                                    Text(at.formatted(date: .abbreviated, time: .omitted))
+                                    Text(ShowDateFormat.short.string(Self.isoDay(at)))
                                         .font(.jakarta(size: 12, relativeTo: .caption))
                                         .foregroundStyle(Color.textMuted)
                                 }
@@ -393,6 +387,15 @@ private struct VenueAnnouncementsSection: View {
     }
 }
 
+extension VenueAnnouncementsSection {
+    /// The day an announcement was made, on this device's calendar, as an
+    /// ISO day for `ShowDateFormat`.
+    static func isoDay(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+}
+
 /// Official photos in a grid; a tap opens one. Hidden when there are none.
 private struct VenuePhotosSection: View {
     let photos: [VenuePhoto]
@@ -401,9 +404,9 @@ private struct VenuePhotosSection: View {
 
     var body: some View {
         if !photos.isEmpty {
-            VStack(alignment: .leading, spacing: Space.x3) {
+            VStack(alignment: .leading, spacing: Space.x2) {
                 HStack(spacing: Space.x2) {
-                    SectionTitle("Official photos")
+                    SectionHeader("Official photos")
                     VerifiedBadge(size: 13)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: Space.x2)], spacing: Space.x2) {
@@ -605,22 +608,6 @@ private struct StarPicker: View {
             @unknown default: break
             }
         }
-    }
-}
-
-/// "★★★★☆", read as "4 of 5 stars".
-private struct StarsText: View {
-    let value: Int
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(1...5, id: \.self) { n in
-                Image(systemName: n <= value ? "star.fill" : "star")
-                    .font(.system(size: 12))
-                    .foregroundStyle(n <= value ? Color.brand : Color.textMuted)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("\(value) of 5 stars")
     }
 }
 

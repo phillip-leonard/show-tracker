@@ -121,13 +121,10 @@ struct UpcomingDetail: View {
             if let show = store.upcomingShow(id: id) {
                 content(show)
             } else if !store.upcomingLoaded {
-                ProgressView("Loading the show")
+                LoadingState("Loading the show")
             } else {
-                ContentUnavailableView {
-                    Label("That upcoming show isn't here any more", systemImage: "calendar")
-                } description: {
-                    Text("It may have been moved to your shows, or deleted.")
-                }
+                EmptyState("That upcoming show isn't here any more", systemImage: "calendar",
+                           message: "It may have been moved to your shows, or deleted.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -135,7 +132,7 @@ struct UpcomingDetail: View {
 
     private func content(_ show: UpcomingShow) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.x5) {
+            VStack(alignment: .leading, spacing: Space.x6) {
                 ShowHeader(date: show.date, time: show.time, artist: show.artist, venue: show.venue, city: show.city, state: nil, festival: nil,
                            bandSlug: show.artist.isEmpty ? nil : BandDirectory.slug(forArtist: show.artist))
                 if let notes = show.notes, !notes.isEmpty {
@@ -156,7 +153,7 @@ struct UpcomingDetail: View {
                 if UpcomingShowRules.canMarkAttended(show) {
                     Notice(title: "Did you go?", text: "Move it to your shows. The setlist comes from setlist.fm or the band's archive when there is one.",
                            symbol: "checkmark.seal", tint: .brand,
-                           action: ("I went", { flow.run { await store.markAttended(show) } }))
+                           action: ("I went", { flow.run { await store.markAttended(show) } }), prominent: true)
                 }
             }
             .padding(.horizontal, Space.x4)

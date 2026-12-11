@@ -90,6 +90,8 @@ These closed real holes. `tests/rules/security.rules.test.js` and `tests/securit
 
 The approved decisions for the native app (`ios-native/`, 4.0.0) are in `docs/ios-native/DECISIONS.md`: architecture, tabs, guests on anonymous auth, what the server owns, design tokens, how builds are made. Read it before any native work, and don't reopen a decision there without asking.
 
+Every native screen builds from the shared pieces in `docs/ios-native/DESIGN-RULES.md` (tiles, section headers, rows, chips, the three button styles, dates, ratings, menus and sheets). Use them; don't draw a screen's own version of one.
+
 ## Versioning: every PR bumps the App Store version
 
 **Every PR opened for MySetlists bumps the App Store version**, in addition to the web version in `package.json` (and its `CHANGELOG.md` entry). The one exception is a native-only PR (below), which bumps only the native version.

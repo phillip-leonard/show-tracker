@@ -18,6 +18,7 @@ struct SetlistPhotosScreen: View {
             }
         }
         .navigationTitle("Setlist Photos")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -25,15 +26,9 @@ private struct SetlistPhotosNeedAnAccount: View {
     @State private var upgrading = false
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Create an account to see setlist photos", systemImage: "photo.on.rectangle")
-        } description: {
-            Text("Photos of the paper and board setlists people shared from their shows. Your shows come with you.")
-        } actions: {
-            Button("Create your account") { upgrading = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.brand)
-        }
+        EmptyState("Create an account to see setlist photos", systemImage: "photo.on.rectangle",
+                   message: "Photos of the paper and board setlists people shared from their shows. Your shows come with you.",
+                   actionTitle: "Create your account") { upgrading = true }
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
     }
 }
@@ -63,7 +58,7 @@ private struct SetlistPhotosDirectory: View {
                 }
                 content(items)
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.vertical, Space.x3)
         }
         .brandScreen()
@@ -103,7 +98,7 @@ private struct SetlistPhotosDirectory: View {
     @ViewBuilder private func content(_ items: [ShowMedia]) -> some View {
         switch store.state {
         case .loading where store.items.isEmpty:
-            ProgressView("Loading setlist photos…").frame(maxWidth: .infinity).padding(.top, Space.x8)
+            LoadingState("Loading setlist photos…").padding(.top, Space.x2)
         case .failed(let message) where store.items.isEmpty:
             ContentUnavailableView {
                 Label("Couldn't load setlist photos", systemImage: "wifi.slash")
@@ -111,12 +106,13 @@ private struct SetlistPhotosDirectory: View {
                 Text(message)
             } actions: {
                 Button("Try again") { Task { await store.load() } }
+                    .buttonStyle(.brandSecondary)
             }
         default:
             if items.isEmpty {
                 if store.items.isEmpty {
-                    ContentUnavailableView("No setlist photos yet", systemImage: "photo.on.rectangle",
-                                           description: Text("Setlist photos shared from any show will be here, searchable by band or venue."))
+                    EmptyState("No setlist photos yet", systemImage: "photo.on.rectangle",
+                               message: "Setlist photos shared from any show will be here, searchable by band or venue.")
                 } else {
                     ContentUnavailableView.search(text: query)
                 }
@@ -143,8 +139,8 @@ private struct SetlistPhotosDirectory: View {
                 Text(venue).font(.brand(.xs)).foregroundStyle(Color.textSecondary).lineLimit(1)
             }
             // The date in mono, as on every card (Part 7b).
-            if let date = item.date, !ShowDate.isoDay(date).isEmpty {
-                Text(ShowDate.isoDay(date))
+            if let date = item.date, !ShowDateText.short(date).isEmpty {
+                Text(ShowDateText.short(date))
                     .font(.monoDate)
                     .foregroundStyle(Color.textMuted)
                     .accessibilityLabel(ShowDateText.spoken(date))

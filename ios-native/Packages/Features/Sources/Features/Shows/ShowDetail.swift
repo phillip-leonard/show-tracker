@@ -18,17 +18,14 @@ struct ShowDetailScreen: View {
             } else if let queued = store.queuedShow(id: id) {
                 QueuedShowDetail(entry: queued)
             } else if store.isAwaitingNewShow(id: id) {
-                ProgressView("Saving the show")
+                LoadingState("Saving the show")
             } else if deleted {
                 Color.clear
             } else if !store.showsLoaded {
-                ProgressView("Loading the show")
+                LoadingState("Loading the show")
             } else {
-                ContentUnavailableView {
-                    Label("Show not found", systemImage: "music.mic")
-                } description: {
-                    Text("It may have been deleted, or it belongs to another account.")
-                }
+                EmptyState("Show not found", systemImage: "music.mic",
+                           message: "It may have been deleted, or it belongs to another account.")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -105,7 +102,7 @@ struct ShowDetailView: View {
 
     private var page: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.x5) {
+            VStack(alignment: .leading, spacing: Space.x6) {
                 VStack(alignment: .leading, spacing: Space.x3) {
                     ShowHeader(date: show.date, artist: show.artist, venue: show.venue,
                                city: show.city, state: show.state, festival: festival,
@@ -387,28 +384,16 @@ struct ShowHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The festival as an info chip (`ChipLabel`), a link when it has a page.
     private func festivalBadge(_ name: String) -> some View {
-        HStack(spacing: Space.x1) {
-            Label(name, systemImage: "tent")
-            if festivalId != nil {
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
-            }
-        }
-        .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-        .foregroundStyle(Color.brand)
-        .padding(.horizontal, Space.x3)
-        .padding(.vertical, Space.x1)
-        .background(Color.brandSubtle, in: Capsule())
-        .padding(.top, Space.x1)
+        ChipLabel(name, systemImage: "tent", state: .info)
     }
 
-    /// "SAT 2026-11-08" in mono: the day name, then the date as stored
-    /// days are written everywhere else in the app.
+    /// "Sun · Nov 8, 2026" in mono (`ShowDateFormat.card`, as on the show's
+    /// card), then the time when there is one.
     private var dateLine: String {
         let when = time.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : " · \($0)" } ?? ""
-        guard let day = ShowDateText.date(date) else { return (date.isEmpty ? "NO DATE" : date) + when }
-        let weekday = day.formatted(.dateTime.weekday(.abbreviated)).uppercased()
-        return "\(weekday) \(ShowDate.isoDay(date))\(when)"
+        return ShowDateText.card(date) + when
     }
 
     /// "Red Rocks Amphitheatre · Morrison, CO".
@@ -438,24 +423,24 @@ struct ShowHeaderChips: View {
         FlowLayout(spacing: Space.x2) {
             if let tourName {
                 if let tour {
-                    NavigationLink(value: AppRoute.tour(key: tour.key)) { HeaderChip(tourName, symbol: "map", link: true) }
+                    NavigationLink(value: AppRoute.tour(key: tour.key)) { ChipLabel(tourName, systemImage: "map", state: .info) }
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens the tour")
                 } else {
-                    HeaderChip(tourName, symbol: "map", link: false)
+                    ChipLabel(tourName, systemImage: "map", state: .info)
                 }
             }
             if let (run, number) = night {
                 NavigationLink(value: AppRoute.run(key: run.key)) {
-                    HeaderChip("Night \(number) of \(run.nightCount)", symbol: "calendar.day.timeline.left", link: true, mono: true)
+                    ChipLabel("Night \(number) of \(run.nightCount)", systemImage: "calendar.day.timeline.left", state: .info)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the run")
             }
             if !show.artist.isEmpty {
                 Button(action: toggleFollow) {
-                    HeaderChip(following ? "Following" : "Follow \(show.artist)",
-                               symbol: following ? "bell.fill" : "bell", link: false, filled: following)
+                    ChipLabel(following ? "Following" : "Follow \(show.artist)",
+                              systemImage: following ? "bell.fill" : "bell", state: following ? .selected : .unselected)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(following ? "Following \(show.artist)" : "Follow \(show.artist)")
@@ -463,43 +448,6 @@ struct ShowHeaderChips: View {
                 .accessibilityAddTraits(following ? .isSelected : [])
             }
         }
-    }
-}
-
-/// One header chip: outlined, or mint-tinted when it's on.
-private struct HeaderChip: View {
-    let title: String
-    let symbol: String
-    let link: Bool
-    var mono = false
-    var filled = false
-
-    init(_ title: String, symbol: String, link: Bool, mono: Bool = false, filled: Bool = false) {
-        self.title = title
-        self.symbol = symbol
-        self.link = link
-        self.mono = mono
-        self.filled = filled
-    }
-
-    var body: some View {
-        let shape = RoundedRectangle.brand(Radius.lg)
-        HStack(spacing: Space.x1) {
-            Image(systemName: symbol).imageScale(.small).accessibilityHidden(true)
-            Text(title)
-                .font(mono ? .mono(.footnote, weight: .semibold) : .jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                .lineLimit(1)
-            if link {
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
-            }
-        }
-        .foregroundStyle(filled ? Color.brand : Color.textPrimary)
-        .padding(.horizontal, Space.x3)
-        .frame(minHeight: TouchTarget.minimum - 8)
-        .background(filled ? Color.brandSubtle : Color.surface, in: shape)
-        .overlay(shape.strokeBorder(filled ? Color.clear : Color.borderActive))
-        .frame(minHeight: TouchTarget.minimum)
-        .contentShape(Rectangle())
     }
 }
 
@@ -513,18 +461,18 @@ struct ShowTiles: View {
 
     var body: some View {
         let tiles = Self.models(show, newForYou: newForYou)
-        if !tiles.isEmpty { StatGrid(tiles, columns: 3) }
+        if !tiles.isEmpty { StatGrid(tiles) }
     }
 
     static func models(_ show: Show, newForYou: Int?) -> [StatTile.Model] {
         let debuts = show.setlist.filter { $0.debut == true }.count
         return [
-            show.rating.map { StatTile.Model(value: "\($0)/10", label: "your rating", accent: true, spoken: "Your rating, \($0) out of 10") },
+            show.rating.map { StatTile.Model(value: RatingFormat.text(Double($0)), label: "your rating", accent: true, spoken: "Your rating, \($0) out of 10") },
             .count(show.setlist.isEmpty ? nil : show.setlist.count, one: "song", many: "songs"),
-            newForYou.flatMap { $0 > 0 ? StatTile.Model(value: "\($0)", label: "new for you", accent: true) : nil },
+            .count(newForYou, one: "new for you", many: "new for you", accent: true),
             .count(ShowCardFacts.bustoutCount(show), one: "bustout", many: "bustouts"),
             .count(debuts, one: "debut", many: "debuts"),
-            show.venueRating.map { StatTile.Model(value: "\($0)/10", label: "venue rating", spoken: "Venue rating, \($0) out of 10") },
+            show.venueRating.map { StatTile.Model(value: RatingFormat.text(Double($0)), label: "venue rating", spoken: "Venue rating, \($0) out of 10") },
         ].compactMap { $0 }
     }
 }
@@ -542,9 +490,7 @@ struct CommunityRatingLink: View {
             HStack(spacing: Space.x2) {
                 Text("\(rating.label) fans")
                     .foregroundStyle(Color.textSecondary)
-                Text("★ \(rating.averageText)/\(rating.scale)")
-                    .font(.mono(.subheadline, weight: .bold))
-                    .foregroundStyle(Color.amber)
+                RatingLabel(rating.average, outOf: rating.scale, font: .mono(.subheadline, weight: .bold))
                 Text("· \(rating.countText)")
                     .foregroundStyle(Color.textMuted)
                 Image(systemName: "arrow.up.right")
@@ -609,14 +555,9 @@ struct RatingMenu: View {
             .pickerStyle(.inline)
         } label: {
             Label(prompt ?? (rating == nil ? "Rate" : "Change"), systemImage: rating == nil ? "star" : "star.fill")
-                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                .padding(.horizontal, Space.x3)
-                .frame(minHeight: 36)
-                .overlay(Capsule().strokeBorder(Color.borderActive))
-                .contentShape(Capsule())
         }
-        .frame(minHeight: TouchTarget.minimum)
-        .tint(.textPrimary)
+        .menuStyle(.button)
+        .buttonStyle(.brandSecondary)
         .accessibilityLabel(title)
         .accessibilityValue(rating.map { "\($0) out of 10" } ?? "Not rated")
     }
@@ -649,10 +590,8 @@ struct ShowNoteCard: View {
             } else {
                 Button(action: edit) {
                     Label("Add a note", systemImage: "square.and.pencil")
-                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                        .frame(minHeight: TouchTarget.minimum)
                 }
-                .tint(.brand)
+                .buttonStyle(.brandTertiary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -687,34 +626,21 @@ struct OtherShowsAtVenue: View {
                     .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
                     NavigationLink(value: AppRoute.venue(key: key)) {
                         Text(others.count + 1 > 4 ? "All \(others.count + 1) shows at this venue" : "Venue page")
-                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.brand)
-                            .frame(minHeight: TouchTarget.minimum)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.brandTertiary)
                 }
             }
         }
     }
 
+    /// The band, the date under it, your rating and a chevron (`BrandRow`).
     private func row(_ other: Show) -> some View {
-        HStack(spacing: Space.x3) {
-            Text(other.isoDate.isEmpty ? other.date : other.isoDate)
-                .font(.monoDate)
-                .foregroundStyle(Color.textSecondary)
-            Text(other.artist.isEmpty ? "Unknown band" : other.artist)
-                .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                .foregroundStyle(Color.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: Space.x2)
-            if let rating = other.rating {
-                Text("\(rating)/10").font(.mono(.footnote, weight: .semibold)).foregroundStyle(Color.amber)
-            }
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.textMuted).accessibilityHidden(true)
-        }
-        .frame(minHeight: TouchTarget.minimum + 4)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        BrandRow(other.artist.isEmpty ? "Unknown band" : other.artist,
+                 subtitle: ShowDateText.display(other.date),
+                 value: other.rating.map { RatingFormat.text(Double($0)) },
+                 chevron: true,
+                 titleColor: .amber,
+                 spokenValue: other.rating.map { RatingFormat.spoken(Double($0)) })
     }
 }
 
@@ -814,26 +740,13 @@ struct SetlistSection: View {
             }
 
             if groups.isEmpty {
-                VStack(alignment: .leading, spacing: Space.x2) {
-                    Text("No setlist yet")
-                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                        .foregroundStyle(Color.textPrimary)
-                    if let hint = source?.resync.offered == true ? source?.resync.hint : nil {
-                        Text(hint).font(.jakarta(size: 13, relativeTo: .footnote)).foregroundStyle(Color.textSecondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .brandCard(radius: Radius.xl2)
+                EmptyState("No setlist yet", systemImage: "music.note.list",
+                           message: source?.resync.offered == true ? source?.resync.hint : nil)
             } else {
                 let numbers = Self.numbers(groups)
                 ForEach(groups) { group in
                     VStack(alignment: .leading, spacing: Space.x2) {
-                        Text(group.label.uppercased())
-                            .font(.mono(.footnote, weight: .bold))
-                            .tracking(0.8)
-                            .foregroundStyle(Color.brand)
-                            .accessibilityLabel(group.label)
-                            .accessibilityAddTraits(.isHeader)
+                        SetLabel(group.label)
                         VStack(spacing: 0) {
                             ForEach(Array(group.songs.enumerated()), id: \.element.id) { index, song in
                                 SongRow(number: numbers[song.id] ?? index + 1, song: song,
@@ -852,18 +765,17 @@ struct SetlistSection: View {
                 if store.isSavingSetlist(showId: show.id) {
                     // Until the queued edits land: online it keeps retrying;
                     // offline they wait on this phone for the connection.
-                    HStack(spacing: Space.x2) {
-                        if Connectivity.shared.isOnline {
-                            ProgressView().controlSize(.small)
-                            Text("Saving…")
-                        } else {
+                    if Connectivity.shared.isOnline {
+                        LoadingState("Saving")
+                    } else {
+                        HStack(spacing: Space.x2) {
                             Image(systemName: "icloud.and.arrow.up").foregroundStyle(Color.attention)
                             Text("Saved on this iPhone. It syncs when you're back online.")
                         }
+                        .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
+                        .foregroundStyle(Color.textSecondary)
+                        .accessibilityElement(children: .combine)
                     }
-                    .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
-                    .foregroundStyle(Color.textSecondary)
-                    .accessibilityElement(children: .combine)
                 } else {
                     Text("Tap a song for your history with it · Tap its rating to rate · Touch and hold for more")
                         .font(.jakarta(size: 12, relativeTo: .caption))
@@ -875,9 +787,7 @@ struct SetlistSection: View {
                 HStack(spacing: Space.x3) { setlistButtons }
                 VStack(alignment: .leading, spacing: Space.x2) { setlistButtons }
             }
-            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-            .buttonStyle(.bordered)
-            .tint(.brand)
+            .buttonStyle(.brandSecondary)
 
             if let notes = show.setlistNotes {
                 Text(notes)
@@ -899,11 +809,8 @@ struct SetlistSection: View {
                             Label(resync.label, systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
-                    .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                    .frame(minHeight: TouchTarget.minimum - 8)
                 }
-                .buttonStyle(.bordered)
-                .tint(.brand)
+                .buttonStyle(.brandSecondary)
                 .disabled(resync.busy)
             }
         }
@@ -1088,9 +995,7 @@ struct SongRow: View {
     private var ratingLabel: some View {
         Group {
             if let rating = song.rating {
-                Text("★ \(rating)")
-                    .font(.mono(.footnote, weight: .bold))
-                    .foregroundStyle(Color.amber)
+                RatingLabel(rating, font: .mono(.footnote, weight: .bold))
             } else {
                 Text("Rate")
                     .font(.jakarta(size: 13, relativeTo: .footnote))
@@ -1208,6 +1113,9 @@ struct Notice: View {
     let symbol: String
     let tint: Color
     var action: (label: String, run: () -> Void)?
+    /// The action is the screen's one main action (`.brandPrimary`);
+    /// otherwise `.brandSecondary`.
+    var prominent = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.x3) {
@@ -1223,10 +1131,11 @@ struct Notice: View {
                 }
                 .accessibilityElement(children: .combine)
                 if let action {
-                    Button(action.label, action: action.run)
-                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                        .buttonStyle(.borderedProminent)
-                        .tint(.brand)
+                    if prominent {
+                        Button(action.label, action: action.run).buttonStyle(.brandPrimary)
+                    } else {
+                        Button(action.label, action: action.run).buttonStyle(.brandSecondary)
+                    }
                 }
             }
             Spacer(minLength: 0)
@@ -1248,7 +1157,7 @@ struct QueuedShowDetail: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.x5) {
+            VStack(alignment: .leading, spacing: Space.x6) {
                 ShowHeader(date: entry.display.date, artist: entry.display.artist, venue: entry.display.venue,
                            city: entry.display.city, state: nil, festival: nil)
                 switch entry.state {
@@ -1264,6 +1173,7 @@ struct QueuedShowDetail: View {
                                flow.run { await store.answerPossibleDuplicate(showId: entry.showId, addAnyway: true) ?? .refused("That show isn't waiting any more.") }
                            }))
                     Button("Don't add", role: .destructive) { store.discardQueuedShow(showId: entry.showId); dismiss() }
+                        .buttonStyle(.brandTertiary)
                 case .failed:
                     Notice(title: "Couldn't be added", text: entry.problem ?? "The server didn't accept this show.",
                            symbol: "exclamationmark.triangle", tint: .danger,

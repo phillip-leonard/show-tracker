@@ -524,9 +524,25 @@ Phillip's polish pass on the Setlist-First look: tweaks for usability, not a red
 - **Neutral hairline:** `borderSubtle` is white at 7% (was green at 15%); `borderActive` stays green at 40% for focused fields, outlined chips and the selected state.
 - **`brandText` `#34D399`** for green text on a green tint (`brandSubtle`): plain `brand` is 4.49:1 there on a card. DesignSystemTests checks it over every surface.
 - **The show card has fewer accents:** amber for the band name only; the rating is `★ 9` in primary text (spoken "rated 9 out of 10"); no "N bustouts" tag (the setlist's orange "gap N" shows them, and VoiceOver still says "3 bustouts"); "new for you" is a green tint, "+N friends" plain secondary text. `Tag.Style.accent` and `.bustout` keep their filled look elsewhere ("debut", "gap N", "Friend").
-- **Card dates:** "Sat · Nov 22" under a year header (the Shows timeline, saved-search results), "Sat · Nov 22, 2026" everywhere else (`ShowCard.Model.DateStyle`; `ShowCardRow` defaults to the full date). Show detail keeps "SAT 2026-11-22"; the spoken date doesn't change.
+- **Card dates:** "Sat · Nov 22" under a year header (the Shows timeline, saved-search results), "Sat · Nov 22, 2026" everywhere else (`ShowCard.Model.DateStyle`; `ShowCardRow` defaults to the full date). Show detail kept "SAT 2026-11-22" until 4.0.102 (below); the spoken date doesn't change.
 - **Role fixes:** the email sign-in and password reset sheets use the app's colors (they were iOS gray); text on a filled chip is `onAccent`, never `bgBase`.
 - **Shows header (native 4.0.101):** one tappable line under Past | Upcoming, "212 shows · 48 artists · 73 venues ›", opens Stats; the four tiles are gone. Their places: Timeline and By artist are in Filter & sort, venues and top-rated shows are Stats' tiles. Order: update banner, switch, summary line, saved and filter chips, guest banner, Relive this night, the Internet Archive card (now with ×, hidden until another show without a setlist turns up), shows.
 - **Show detail order:** header and chips, setlist, tiles, your rating and the community rating, listen and streaming, tagged with, notes, media, comments, other shows at the venue. Upcoming keeps its order.
 - **Detail titles:** a detail page's bar is empty at the top (the header carries the name) and shows the name once the header has scrolled under it (`scrollingTitle` / `scrollingTitleAnchor` in DesignSystem). Detail pages use 16pt sides, with the 720pt column on iPad.
 - **Shows search prompts:** "Filter your shows" and "Filter upcoming shows"; Songs and Advanced search keep "Bands, songs, venues, cities".
+
+## One consistent look (2026-12-10)
+
+Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DESIGN-RULES.md). The Part 1 audit is in [`consistency-audit/`](consistency-audit/README.md). Phillip's answers to its nine questions:
+
+- **Tiles (native 4.0.102):** 2 or 3 equal columns, never mixed. Four tiles are 2 + 2; any other count is three across, and a short last row keeps column width (Stats' seven totals are 3 + 3 + 1). Labels are lowercase, set by the tile. A tile with no data isn't shown.
+- **Dates:** two shapes. `.card` ("Sun · Nov 22, 2026") on show cards and a show's header; `.short` ("Nov 22, 2026") everywhere else. Ranges read "Jul 4 – 5, 2025". No ISO date on screen.
+- **Ratings:** "★ 8", "★ 8.7", "★ 4.5/5" for venues. The star is in primary text, as on the card. Never "8/10".
+- **Components:** `StatGrid`, `SectionHeader` and `SetLabel`, `BrandRow`, `Chip`, the three button styles (`.brandPrimary`, `.brandSecondary`, `.brandTertiary`), `EmptyState` and `LoadingState`, `ProfileHeader`, `ShowDateFormat`, `RatingFormat` and `RatingLabel`.
+- **Titles:** large on the five tab roots only; every pushed screen is inline.
+- **Sheets:** a viewer sheet has only "Done", on the trailing side. Filter & sort keeps its bottom "Show N shows" button and drops "Done".
+- **One song screen:** the personal and band-wide song pages merge into one. A band with no public data shows only your own stats.
+- **Me header:** `ProfileHeader` with tiles, like the friend screen.
+- **Band, run and tour pages** get a "…" menu.
+- **Me:** M1 to M6 approved (one header above the segments; counts on Wishlist, Bucket list and Setlist photos, hidden at 0; icons and one-line footers on Profile; a Notifications section with an Email notifications screen; one Account section; Help in 5 rows plus an About screen). M7, Sign out and Delete my account in their own section, wasn't taken.
+- **Stats:** no tap-targets PR exists. The "this year vs last year" card is restyled, not replaced, and no new chart is added.

@@ -27,6 +27,7 @@ struct CommunityScreen: View {
     var body: some View {
         content
             .navigationTitle("Community")
+            .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
             .refreshable { await load() }
             .sheet(item: $person) { PersonSheet(person: $0) }
@@ -38,14 +39,11 @@ struct CommunityScreen: View {
         if let stats {
             boards(stats)
         } else if !loaded {
-            ProgressView("Loading community stats")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            LoadingState("Loading community stats")
+                .frame(maxHeight: .infinity)
         } else if missing {
-            ContentUnavailableView {
-                Label("No boards yet", systemImage: "person.3")
-            } description: {
-                Text("The community boards are rebuilt every six hours. Check back soon.")
-            }
+            EmptyState("No boards yet", systemImage: "person.3",
+                       message: "The community boards are rebuilt every six hours. Check back soon.")
         } else {
             ContentUnavailableView {
                 Label(Connectivity.shared.isOnline ? "Couldn't load the community" : "You're offline",
@@ -54,8 +52,7 @@ struct CommunityScreen: View {
                 Text(problem ?? "Try again in a moment.")
             } actions: {
                 Button("Try again") { Task { await load() } }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brand)
+                    .buttonStyle(.brandSecondary)
             }
         }
     }
@@ -79,14 +76,14 @@ struct CommunityScreen: View {
         let friendUids = Set(friends.friends.map(\.friendUid))
         return List {
             Section {
-                people(Community.showGoers(stats, blocked: blocked), friends: friendUids, one: "show", many: "shows", tint: .brand)
+                people(Community.showGoers(stats, blocked: blocked), friends: friendUids, one: "show", many: "shows")
             } header: {
                 header("Top show-goers")
             }
             .brandRow()
 
             Section {
-                people(Community.raters(stats, blocked: blocked), friends: friendUids, one: "rating", many: "ratings", tint: .brand)
+                people(Community.raters(stats, blocked: blocked), friends: friendUids, one: "rating", many: "ratings")
             } header: {
                 header("Top raters")
             }
@@ -95,33 +92,17 @@ struct CommunityScreen: View {
             Section {
                 let songs = Community.songs(stats)
                 if songs.isEmpty {
-                    empty("Not enough ratings yet. Songs need at least 2 ratings to appear.")
+                    empty("Not enough ratings yet", systemImage: "star",
+                          message: "Songs need at least 2 ratings to appear.")
                 }
                 ForEach(songs.indices, id: \.self) { i in
                     let song = songs[i]
-                    HStack(spacing: Space.x3) {
-                        BoardRank(rank: i + 1)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(song.songName)
-                                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                                .foregroundStyle(Color.textPrimary)
-                                .lineLimit(1)
-                            if !song.artists.isEmpty {
-                                Text(song.artists.joined(separator: ", "))
-                                    .font(.jakarta(size: 12, relativeTo: .caption))
-                                    .foregroundStyle(Color.textSecondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: Space.x2)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            CountChip(text: Community.rating(song.avgRating), tint: .brand)
-                            Text(Community.count(song.ratingCount, "rating", "ratings"))
-                                .font(.mono(.caption))
-                                .foregroundStyle(Color.textSecondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
+                    let ratings = Community.count(song.ratingCount, "rating", "ratings")
+                    BrandRow(song.songName,
+                             subtitle: (song.artists.isEmpty ? [ratings] : [song.artists.joined(separator: ", "), ratings])
+                                 .joined(separator: " · "),
+                             rank: i + 1, value: RatingFormat.text(song.avgRating),
+                             spokenValue: "\(RatingFormat.spoken(song.avgRating)), \(ratings)")
                 }
             } header: {
                 header("Top-rated songs")
@@ -130,24 +111,11 @@ struct CommunityScreen: View {
 
             Section {
                 let venues = Community.venues(stats)
-                if venues.isEmpty { empty("No venues on the board yet.") }
+                if venues.isEmpty { empty("No venues on the board yet", systemImage: "building.2") }
                 ForEach(venues.indices, id: \.self) { i in
                     let venue = venues[i]
-                    HStack(spacing: Space.x3) {
-                        BoardRank(rank: i + 1)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(venue.venueName)
-                                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                                .foregroundStyle(Color.textPrimary)
-                                .lineLimit(1)
-                            Text(Community.count(venue.artistCount, "artist", "artists"))
-                                .font(.jakarta(size: 12, relativeTo: .caption))
-                                .foregroundStyle(Color.textSecondary)
-                        }
-                        Spacer(minLength: Space.x2)
-                        CountChip(text: Community.count(venue.showCount, "show", "shows"), tint: .brand)
-                    }
-                    .accessibilityElement(children: .combine)
+                    BrandRow(venue.venueName, subtitle: Community.count(venue.artistCount, "artist", "artists"),
+                             rank: i + 1, value: Community.count(venue.showCount, "show", "shows"))
                 }
             } header: {
                 header("Top venues")
@@ -157,7 +125,7 @@ struct CommunityScreen: View {
             Section {
                 // The user total is in this list only from 1,000 users
                 // (`UserCount.shouldShow`, Community.totals).
-                StatGrid(Community.totals(stats).map { StatTile.Model(value: $0.value.formatted(), label: $0.label) }, columns: 3)
+                StatGrid(Community.totals(stats).map { StatTile.Model(value: $0.value.formatted(), label: $0.label) })
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             } header: {
@@ -174,9 +142,9 @@ struct CommunityScreen: View {
 
     @ViewBuilder
     private func people(_ entries: [CommunityStats.LeaderboardEntry], friends friendUids: Set<String>,
-                        one: String, many: String, tint: Color) -> some View {
+                        one: String, many: String) -> some View {
         if entries.isEmpty {
-            empty("No one on the board yet. Log your shows to be the first.")
+            empty("No one on the board yet", systemImage: "person.3", message: "Log your shows to be the first.")
         }
         ForEach(entries.indices, id: \.self) { i in
             let entry = entries[i]
@@ -208,7 +176,7 @@ struct CommunityScreen: View {
                 if Community.offersAdd(entry.userId, me: me, friends: friendUids) {
                     addButton(entry, name: name)
                 }
-                CountChip(text: Community.count(entry.count, one, many), tint: tint)
+                Tag(Community.count(entry.count, one, many), style: .tint)
             }
         }
     }
@@ -230,51 +198,31 @@ struct CommunityScreen: View {
                 Label("Add", systemImage: "person.badge.plus")
                     .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
             }
-            .buttonStyle(.bordered)
-            .tint(.brand)
-            .controlSize(.small)
+            .buttonStyle(.brandSecondary)
             .disabled(friends.busy.contains(entry.userId))
             .accessibilityLabel("Add \(name) as a friend")
         }
     }
 
     private func header(_ title: String) -> some View {
-        SectionHeader(title).textCase(nil)
+        SectionHeader(title)
     }
 
-    private func empty(_ text: String) -> some View {
-        Text(text)
-            .font(.jakarta(size: 14, relativeTo: .subheadline))
-            .foregroundStyle(Color.textSecondary)
+    /// A board with no one on it yet.
+    private func empty(_ title: String, systemImage: String, message: String? = nil) -> some View {
+        EmptyState(title, systemImage: systemImage, message: message)
     }
 }
 
-/// 1, 2, 3 stand out; the rest are muted.
+/// The place on a board, as `BrandRow` draws a rank: amber for #1.
 private struct BoardRank: View {
     let rank: Int
 
     var body: some View {
         Text("\(rank)")
-            .font(.mono(.body, weight: .bold))
-            .foregroundStyle(rank == 1 ? Color.brand : rank <= 3 ? Color.textPrimary : Color.textSecondary)
+            .font(.mono(.subheadline, weight: .bold))
+            .foregroundStyle(rank == 1 ? Color.amber : Color.textMuted)
             .frame(minWidth: 22, alignment: .leading)
             .accessibilityLabel("Number \(rank)")
-    }
-}
-
-/// The count on the right of a row.
-private struct CountChip: View {
-    let text: String
-    let tint: Color
-
-    var body: some View {
-        Text(text)
-            .font(.mono(.footnote, weight: .semibold))
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, Space.x2)
-            .padding(.vertical, 3)
-            .background(tint.opacity(0.15), in: RoundedRectangle.brand(Radius.tag))
-            .foregroundStyle(tint)
     }
 }

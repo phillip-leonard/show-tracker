@@ -51,7 +51,7 @@ struct YearInReviewScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x6) { content }
-                .padding(.horizontal, Space.x5)
+                .padding(.horizontal, Space.x4)
                 .padding(.vertical, Space.x3)
                 .frame(maxWidth: 760, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -87,7 +87,7 @@ struct YearInReviewScreen: View {
         if !isAccount {
             card(title: "Your year in live music",
                  text: "Create an account to get your Year in Review: your top bands and songs, rare ones, your show buddy and a card to share.") {
-                Button("Create your account") { upgrading = true }.buttonStyle(.borderedProminent).tint(.brand)
+                Button("Create your account") { upgrading = true }.buttonStyle(.brandPrimary)
             }
         } else if let answer, answer.year == year {
             if let recap = answer.recap {
@@ -95,15 +95,15 @@ struct YearInReviewScreen: View {
             } else {
                 card(title: "Your \(String(year)) in live music",
                      text: "No shows logged for \(String(year)) yet. Add the ones you went to and your recap builds itself.") {
-                    Button("Add a show", systemImage: "plus") { adding = true }.buttonStyle(.borderedProminent).tint(.brand)
+                    Button("Add a show", systemImage: "plus") { adding = true }.buttonStyle(.brandPrimary)
                 }
             }
         } else if let problem {
             card(title: "Your \(String(year)) in live music", text: problem) {
-                Button("Try again") { Task { await load() } }.buttonStyle(.bordered)
+                Button("Try again") { Task { await load() } }.buttonStyle(.brandSecondary)
             }
         } else {
-            ProgressView("Putting your year together…").frame(maxWidth: .infinity).padding(.top, Space.x8)
+            LoadingState("Putting your year together…").padding(.top, Space.x2)
         }
     }
 
@@ -192,13 +192,13 @@ private struct YearRecapBody: View {
         VStack(spacing: Space.x2) {
             // Tiles with nothing to count are left out, never shown as 0.
             StatGrid([
-                .count(recap.totalShows, one: "Show", many: "Shows", accent: true),
-                .count(recap.totalBands, one: "Band", many: "Bands"),
-                .count(recap.totalVenues, one: "Venue", many: "Venues"),
-                .count(recap.songsHeard, one: "Song heard", many: "Songs heard"),
-                .count(recap.newBands, one: "New band", many: "New bands"),
-                .count(recap.newVenues, one: "New venue", many: "New venues"),
-            ], columns: 3)
+                .count(recap.totalShows, one: "show", many: "shows", accent: true),
+                .count(recap.totalBands, one: "band", many: "bands"),
+                .count(recap.totalVenues, one: "venue", many: "venues"),
+                .count(recap.songsHeard, one: "song heard", many: "songs heard"),
+                .count(recap.newBands, one: "new band", many: "new bands"),
+                .count(recap.newVenues, one: "new venue", many: "new venues"),
+            ])
             if recap.totalCities > 1 {
                 Text("Across \(plural(recap.totalCities, "city", "cities"))")
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -213,7 +213,7 @@ private struct YearRecapBody: View {
         RecapSection("Top bands") {
             RecapRows(recap.topBands.enumerated().map { $0 }, id: \.element.name) { i, band in
                 NavigationLink(value: AppRoute.myShows(ShowsFilter(kind: .band, title: band.name, year: year))) {
-                    RankRow(rank: i + 1, title: band.name, subtitle: nil, trailing: plural(band.shows, "show"), accent: false)
+                    BrandRow(band.name, rank: i + 1, value: plural(band.shows, "show"), chevron: true, titleColor: .amber)
                 }
                 .buttonStyle(.plain)
             }
@@ -226,8 +226,9 @@ private struct YearRecapBody: View {
                 RecapRows(recap.topSongs.enumerated().map { $0 }, id: \.offset) { i, song in
                     NavigationLink(value: AppRoute.song(artist: song.artist.isEmpty ? nil : SongIndex.artistSlug(song.artist),
                                                          song: SongIndex.songSlug(song.name))) {
-                        RankRow(rank: i + 1, title: song.name, subtitle: song.artist.isEmpty ? nil : song.artist,
-                                trailing: "×\(song.count)", accent: true)
+                        BrandRow(song.name, subtitle: song.artist.isEmpty ? nil : song.artist, rank: i + 1,
+                                 value: "×\(song.count.formatted())", chevron: true,
+                                 spokenValue: plural(song.count, "show"))
                     }
                     .buttonStyle(.plain)
                 }
@@ -240,9 +241,7 @@ private struct YearRecapBody: View {
             VStack(alignment: .leading, spacing: Space.x3) {
                 if let rarest = rarity.rarest {
                     VStack(alignment: .leading, spacing: Space.x1) {
-                        Label("RAREST CATCH", systemImage: "diamond")
-                            .font(.monoLabel)
-                            .foregroundStyle(Color.brand)
+                        SectionHeader("Rarest catch", systemImage: "diamond")
                         Text(rarest.name).font(.jakarta(size: 20, weight: .heavy, relativeTo: .title3))
                         Text(rarestLine(rarest)).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
@@ -251,14 +250,12 @@ private struct YearRecapBody: View {
                     .accessibilityElement(children: .combine)
                 }
                 if !rarity.bustOuts.isEmpty {
-                    Label("BUST-OUTS WITNESSED", systemImage: "flame")
-                        .font(.monoLabel)
-                        .foregroundStyle(Color.bustout)
+                    SectionHeader("Bust-outs witnessed", systemImage: "flame")
                     RecapRows(rarity.bustOuts, id: \.id) { bust in
                         HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(bust.name).font(.brand(.base)).foregroundStyle(Color.textPrimary)
-                                Text([bust.band, ShowDate.isoDay(bust.date), bust.venue ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text([bust.band, ShowDateText.short(bust.date), bust.venue ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.mono(.caption)).foregroundStyle(Color.textMuted)
                             }
                             Spacer(minLength: Space.x2)
@@ -324,7 +321,7 @@ private struct YearRecapBody: View {
                         } else {
                             Text(title).font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
                         }
-                        Text("\(run.venue) · \(ShowDateText.display(run.start)) – \(ShowDateText.display(run.end))")
+                        Text("\(run.venue) · \(ShowDateFormat.range(ShowDate.isoDay(run.start), ShowDate.isoDay(run.end)))")
                             .font(.caption).foregroundStyle(Color.textMuted)
                     }
                 }
@@ -334,9 +331,7 @@ private struct YearRecapBody: View {
 
     private func highlight<Content: View>(_ title: String, symbol: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            Label(title.uppercased(), systemImage: symbol)
-                .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                .foregroundStyle(Color.textMuted)
+            SectionHeader(title, systemImage: symbol)
             VStack(alignment: .leading, spacing: 2) { content() }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -394,7 +389,7 @@ private struct YearRecapBody: View {
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
             Spacer(minLength: Space.x2)
-            Button("Add it", systemImage: "plus", action: addShow).buttonStyle(.bordered)
+            Button("Add it", systemImage: "plus", action: addShow).buttonStyle(.brandSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .brandCard(radius: Radius.xl2)
@@ -501,33 +496,6 @@ private struct RecapRows<Item, ID: Hashable, Row: View>: View {
             }
         }
         .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
-    }
-}
-
-private struct RankRow: View {
-    let rank: Int
-    let title: String
-    let subtitle: String?
-    let trailing: String
-    let accent: Bool
-
-    var body: some View {
-        HStack(spacing: Space.x3) {
-            Text("\(rank)").font(.mono(.footnote, weight: .semibold)).foregroundStyle(Color.textMuted).frame(width: 20, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.brand(.base, weight: .medium)).foregroundStyle(Color.textPrimary).lineLimit(1)
-                if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Color.textMuted).lineLimit(1) }
-            }
-            Spacer(minLength: Space.x2)
-            Text(trailing)
-                .font(.mono(.footnote, weight: accent ? .bold : .medium))
-                .foregroundStyle(accent ? Color.brand : Color.textSecondary)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 }
 

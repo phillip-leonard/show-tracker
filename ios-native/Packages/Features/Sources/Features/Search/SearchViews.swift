@@ -80,13 +80,14 @@ struct SearchHome: View {
     @ViewBuilder private var home: some View {
         Section {
             OpenRow(action: { open(AppRoute.advancedSearch) }) {
-                row("Advanced search", detail: "Filter by band, place, dates, tour, rating, notes or song", symbol: "line.3.horizontal.decrease.circle")
+                BrandRow("Advanced search", subtitle: "Filter by band, place, dates, tour, rating, notes or song",
+                         systemImage: "line.3.horizontal.decrease.circle")
             }
             OpenRow(action: { open(AppRoute.artistGroups) }) {
-                row("By artist", detail: "Every band you've seen, with your shows of each", symbol: "music.mic")
+                BrandRow("By artist", subtitle: "Every band you've seen, with your shows of each", systemImage: "music.mic")
             }
             Button { browsingTours = true } label: {
-                row("Add shows from a tour", detail: "Pick a tour and tick the nights you were at", symbol: "map")
+                BrandRow("Add shows from a tour", subtitle: "Pick a tour and tick the nights you were at", systemImage: "map")
             }
             .buttonStyle(.plain)
         }
@@ -96,15 +97,14 @@ struct SearchHome: View {
             Section {
                 ForEach(saved) { search in
                     OpenRow(action: { open(AppRoute.advancedSearchWith(search.filters)) }) {
-                        Label(search.name, systemImage: "bookmark")
-                            .foregroundStyle(Color.textPrimary)
+                        BrandRow(search.name, systemImage: "bookmark")
                     }
                 }
                 .onDelete { offsets in
                     for name in offsets.map({ saved[$0].name }) { savedSearches.delete(name: name) }
                 }
             } header: {
-                SectionHeader("Saved searches", count: "\(saved.count)").textCase(nil)
+                SectionHeader("Saved searches", count: "\(saved.count)")
             }
             .brandRow()
         }
@@ -125,7 +125,6 @@ struct SearchHome: View {
                     if let uid { SavedSearches(uid: uid).clearRecent() }
                     recent = []
                 }
-                .textCase(nil)
             }
             .brandRow()
         }
@@ -139,25 +138,6 @@ struct SearchHome: View {
         }
     }
 
-    private func row(_ title: String, detail: String, symbol: String) -> some View {
-        HStack(spacing: Space.x3) {
-            Image(systemName: symbol)
-                .foregroundStyle(Color.brand)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                Text(detail)
-                    .font(.jakarta(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color.textSecondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, Space.x1)
-        .contentShape(Rectangle())
-    }
-
     // MARK: Quick search
 
     /// Bands, songs, venues and your shows that match, grouped by kind
@@ -166,7 +146,7 @@ struct SearchHome: View {
     @ViewBuilder private var quickResults: some View {
         let r = QuickSearch.run(query, shows: store.shows, songIndex: store.songIndex)
         if !store.showsLoaded {
-            Section { ProgressView("Loading your shows").frame(maxWidth: .infinity) }
+            Section { LoadingState("Loading your shows") }
                 .listRowBackground(Color.clear)
         } else if nothing(in: r) {
             Section { ContentUnavailableView.search(text: query) }
@@ -174,24 +154,27 @@ struct SearchHome: View {
         } else {
             group(.bands, r.bands) { row in
                 OpenRow(action: { open(AppRoute.band(slug: BandDirectory.slug(forArtist: row.name))) }) {
-                    SearchResultRow(symbol: "guitars", title: row.name, detail: row.detail, trailing: Self.shows(row.count))
+                    BrandRow(row.name, subtitle: row.detail, systemImage: "guitars", value: Self.shows(row.count), titleColor: .amber)
                 }
             }
             group(.songs, r.songs) { row in
                 OpenRow(action: { open(AppRoute.song(artist: row.artistSlug, song: row.songSlug)) }) {
-                    SearchResultRow(symbol: "music.note", title: row.title, detail: row.artistName, trailing: "×\(row.timesSeen)")
+                    BrandRow(row.title, subtitle: row.artistName, systemImage: "music.note", value: "×\(row.timesSeen)",
+                             spokenValue: row.timesSeen == 1 ? "seen once" : "seen \(row.timesSeen) times")
                 }
             }
             group(.venues, r.venues) { row in
                 OpenRow(action: { open(AppRoute.myShows(row.filter)) }) {
-                    SearchResultRow(symbol: "mappin.and.ellipse", title: row.name, detail: row.detail, trailing: Self.shows(row.count))
+                    BrandRow(row.name, subtitle: row.detail, systemImage: "mappin.and.ellipse", value: Self.shows(row.count))
                 }
             }
             group(.shows, r.shows) { show in
                 OpenRow(action: { open(AppRoute.show(id: show.id)) }) {
-                    SearchResultRow(symbol: "ticket", title: show.artist.isEmpty ? "Unknown band" : show.artist,
-                                    detail: show.venue.isEmpty ? nil : show.venue,
-                                    trailing: show.isoDate.isEmpty ? show.date : show.isoDate)
+                    let day = show.isoDate.isEmpty ? show.date : show.isoDate
+                    BrandRow(show.artist.isEmpty ? "Unknown band" : show.artist,
+                             subtitle: show.venue.isEmpty ? nil : show.venue,
+                             systemImage: "ticket", value: ShowDateText.short(day),
+                             titleColor: .amber, spokenValue: ShowDateText.spoken(day))
                 }
             }
         }
@@ -230,7 +213,7 @@ struct SearchHome: View {
                         .foregroundStyle(Color.brand)
                 }
             } header: {
-                SectionHeader(kind.label, count: items.count.formatted()).textCase(nil)
+                SectionHeader(kind.label, count: items.count.formatted())
             }
             .brandRow()
         }
@@ -239,7 +222,6 @@ struct SearchHome: View {
     static func shows(_ n: Int) -> String { n == 1 ? "1 show" : "\(n.formatted()) shows" }
 }
 
-/// One search result: a type icon, the name, a detail and a mono count or date.
 /// A Search row that opens a screen, drawn like a `NavigationLink` row.
 /// A button, so the search can close before the screen opens.
 private struct OpenRow<Content: View>: View {
@@ -259,42 +241,6 @@ private struct OpenRow<Content: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-struct SearchResultRow: View {
-    let symbol: String
-    let title: String
-    let detail: String?
-    let trailing: String
-
-    var body: some View {
-        HStack(spacing: Space.x3) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color.brand)
-                .frame(width: 32, height: 32)
-                .background(Color.brandSubtle, in: RoundedRectangle.brand(Radius.tag))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
-                if let detail, !detail.isEmpty {
-                    Text(detail)
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.textSecondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: Space.x2)
-            Text(trailing)
-                .font(.mono(.footnote, weight: .medium))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .frame(minHeight: TouchTarget.minimum)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -345,7 +291,7 @@ struct AdvancedSearchScreen: View {
 
             if !store.showsLoaded {
                 Section {
-                    ProgressView("Loading your shows").frame(maxWidth: .infinity, minHeight: 200)
+                    LoadingState("Loading your shows").frame(minHeight: 200)
                 }
                 .listRowBackground(Color.clear)
             } else if !searching {
@@ -354,13 +300,8 @@ struct AdvancedSearchScreen: View {
                 let newForYou = store.newForYou
                 Section {
                     if results.isEmpty {
-                        ContentUnavailableView {
-                            Label("No shows match", systemImage: "magnifyingglass")
-                        } description: {
-                            Text("Remove a filter or two.")
-                        } actions: {
-                            Button("Edit filters") { editing = true }
-                        }
+                        EmptyState("No shows match", systemImage: "magnifyingglass", message: "Remove a filter or two.",
+                                   actionTitle: "Edit filters") { editing = true }
                         .listRowBackground(Color.clear)
                     }
                     ForEach(results) { match in
@@ -421,21 +362,11 @@ struct AdvancedSearchScreen: View {
     /// No filter yet: what can be searched, then saved and recent searches.
     @ViewBuilder private var startHere: some View {
         Section {
-            ContentUnavailableView {
-                Label("Search your shows", systemImage: "line.3.horizontal.decrease.circle")
-            } description: {
-                Text(store.shows.isEmpty
-                     ? "Shows you add are searchable here."
-                     : "By band, venue, city, dates, tour, festival, rating, your notes, a friend or a song.")
-            } actions: {
-                if !store.shows.isEmpty {
-                    Button("Choose filters") { editing = true }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.brand)
-                        .foregroundStyle(Color.onAccent)
-                        .fixedSize()
-                }
-            }
+            EmptyState("Search your shows", systemImage: "line.3.horizontal.decrease.circle",
+                       message: store.shows.isEmpty
+                           ? "Shows you add are searchable here."
+                           : "By band, venue, city, dates, tour, festival, rating, your notes, a friend or a song.",
+                       actionTitle: store.shows.isEmpty ? nil : "Choose filters") { editing = true }
         }
         .listRowBackground(Color.clear)
         if !saved.isEmpty {
@@ -487,10 +418,7 @@ struct AdvancedSearchScreen: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Space.x2) {
                     ForEach(ShowSearch.Preset.allCases) { preset in
-                        Button(preset.title) { filters = ShowSearch.apply(preset, to: filters, today: today) }
-                            .buttonStyle(.bordered)
-                            .tint(.brand)
-                            .controlSize(.small)
+                        Chip(preset.title) { filters = ShowSearch.apply(preset, to: filters, today: today) }
                     }
                 }
                 .padding(.horizontal, Space.x4)
@@ -597,10 +525,7 @@ private struct SearchFiltersSheet: View {
                 Section {
                     HStack(spacing: Space.x2) {
                         ForEach(ShowSearch.Preset.allCases) { preset in
-                            Button(preset.title) { filters = ShowSearch.apply(preset, to: filters, today: today) }
-                                .buttonStyle(.bordered)
-                                .tint(.brand)
-                                .controlSize(.small)
+                            Chip(preset.title) { filters = ShowSearch.apply(preset, to: filters, today: today) }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -767,8 +692,8 @@ struct ArtistGroupsScreen: View {
         }
         List {
             if store.showsLoaded, store.shows.isEmpty {
-                ContentUnavailableView("No shows yet", systemImage: "music.mic",
-                                       description: Text("The bands you've seen are listed here once you add shows."))
+                EmptyState("No shows yet", systemImage: "music.mic",
+                           message: "The bands you've seen are listed here once you add shows.")
             }
             Section {
                 ForEach(groups) { group in
@@ -787,23 +712,23 @@ struct ArtistGroupsScreen: View {
                         HStack(spacing: Space.x3) {
                             Text(group.artist)
                                 .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                                .foregroundStyle(Color.textPrimary)
+                                .foregroundStyle(Color.amber)
                                 .lineLimit(1)
                             Spacer(minLength: Space.x2)
-                            Text("\(group.shows.count)")
-                                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                                .monospacedDigit()
-                                .padding(.horizontal, Space.x2)
-                                .padding(.vertical, 2)
-                                .background(Color.brandSubtle, in: Capsule())
-                                .foregroundStyle(Color.brand)
+                            Tag("\(group.shows.count)", style: .tint)
                                 .accessibilityLabel("\(group.shows.count) show\(group.shows.count == 1 ? "" : "s")")
-                            Text(ShowSearch.average(group.averageRating) ?? "--")
-                                .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-                                .monospacedDigit()
-                                .foregroundStyle(group.averageRating == nil ? Color.textMuted : Color.brand)
-                                .frame(minWidth: 52, alignment: .trailing)
-                                .accessibilityLabel(group.averageRating.map { String(format: "average rating %.1f", $0) } ?? "not rated")
+                            Group {
+                                if let average = group.averageRating {
+                                    RatingLabel(average)
+                                } else {
+                                    Text("Not rated")
+                                        .font(.jakarta(size: 12, relativeTo: .caption))
+                                        .foregroundStyle(Color.textMuted)
+                                }
+                            }
+                            .frame(minWidth: 52, alignment: .trailing)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(group.averageRating.map { String(format: "average rating %.1f", $0) } ?? "not rated")
                         }
                     }
                 }

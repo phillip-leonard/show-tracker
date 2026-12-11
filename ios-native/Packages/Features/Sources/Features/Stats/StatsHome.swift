@@ -31,7 +31,7 @@ struct StatsHome: View {
         if let stats = store.stats, stats.showCount > 0 || hasShows {
             list(stats)
         } else if !store.showsLoaded || !store.statsLoaded {
-            ProgressView("Loading your stats")
+            LoadingState("Loading your stats")
         } else if !hasShows {
             ContentUnavailableView {
                 Label("No stats yet", systemImage: "chart.bar")
@@ -39,22 +39,18 @@ struct StatsHome: View {
                 Text("Add the shows you've been to, and your bands, songs and venues add up here.")
             } actions: {
                 Button { adding = true } label: { Label("Add a show", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brand)
+                    .buttonStyle(.brandPrimary)
                 NavigationLink("See the community", value: AppRoute.community)
-                    .tint(.brand)
+                    .buttonStyle(.brandTertiary)
             }
         } else {
             // Shows, but no numbers yet: the server hasn't counted them (a
             // new account), or this phone has never been online with them.
-            ContentUnavailableView {
-                Label(Connectivity.shared.isOnline ? "Counting your shows" : "You're offline",
-                      systemImage: Connectivity.shared.isOnline ? "hourglass" : "wifi.slash")
-            } description: {
-                Text(Connectivity.shared.isOnline
-                     ? "Your stats appear here in a moment."
-                     : "Your stats load the next time you're online, and stay on this iPhone after that.")
-            }
+            EmptyState(Connectivity.shared.isOnline ? "Counting your shows" : "You're offline",
+                       systemImage: Connectivity.shared.isOnline ? "hourglass" : "wifi.slash",
+                       message: Connectivity.shared.isOnline
+                           ? "Your stats appear here in a moment."
+                           : "Your stats load the next time you're online, and stay on this iPhone after that.")
         }
     }
 
@@ -103,7 +99,7 @@ struct StatsHome: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             } header: {
-                SectionHeader(year.map { "Your \($0)" } ?? "All time").textCase(nil)
+                SectionHeader(year.map { "Your \($0)" } ?? "All time")
             } footer: {
                 statusNote(stats, numbers: numbers, period: period)
             }
@@ -118,7 +114,7 @@ struct StatsHome: View {
                 Section {
                     YearComparisonCard(comparison: comparison)
                 } header: {
-                    SectionHeader(comparison.title).textCase(nil)
+                    SectionHeader(comparison.title)
                 } footer: {
                     Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
                 }
@@ -197,39 +193,25 @@ struct StatsHome: View {
         Section {
             if topRated > 0 {
                 NavigationLink(value: AppRoute.statsList(.topShows, year: year)) {
-                    linkLabel("Top-rated shows", systemImage: "star", count: topRated)
+                    BrandRow("Top-rated shows", systemImage: "star", count: topRated)
                 }
             }
             if year == nil, !store.runs.isEmpty {
                 NavigationLink(value: AppRoute.runs) {
-                    linkLabel("Your runs", systemImage: "calendar.day.timeline.left", count: store.runs.count)
+                    BrandRow("Your runs", systemImage: "calendar.day.timeline.left", count: store.runs.count)
                 }
             }
             if year == nil {
                 LibraryRow(item: .community)
             }
         } header: {
-            SectionHeader("More").textCase(nil)
+            SectionHeader("More")
         } footer: {
             if year == nil, !store.runs.isEmpty {
                 Text("A run is two or more nights of one band at one venue.")
             }
         }
         .brandRow()
-    }
-
-    private func linkLabel(_ title: String, systemImage: String, count: Int) -> some View {
-        HStack(spacing: Space.x3) {
-            Image(systemName: systemImage).foregroundStyle(Color.brand).frame(width: 24)
-            Text(title)
-                .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                .foregroundStyle(Color.textPrimary)
-            Spacer(minLength: Space.x2)
-            Text(count.formatted())
-                .font(.mono(.footnote, weight: .medium))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func rankSection(_ stats: UserStats) -> some View {
@@ -286,7 +268,7 @@ struct StatsHome: View {
                     }
                 }
             } header: {
-                SectionHeader(title).textCase(nil)
+                SectionHeader(title)
             }
             .brandRow()
         }
@@ -335,26 +317,26 @@ struct TotalsGrid: View {
     var tiles: [StatTile.Model?] {
         var average: StatTile.Model?
         if let rating = NumberText.rating(numbers.avgShowRating), numbers.ratedShowCount > 0 {
-            average = StatTile.Model(value: rating, label: "Avg rating", accent: true,
+            average = StatTile.Model(value: "★ \(rating)", label: "avg rating", accent: true,
                                      spoken: "Average show rating \(rating) out of 10, from \(numbers.ratedShowCount) rated show\(numbers.ratedShowCount == 1 ? "" : "s")",
                                      key: Key.rating.rawValue, hint: hint("top-rated shows"))
         }
         return [
-            .count(numbers.showCount, one: "Show", many: "Shows", key: Key.shows.rawValue, hint: hint("shows")),
-            .count(numbers.bandCount, one: "Band", many: "Bands", key: Key.bands.rawValue, hint: hint("bands")),
-            .count(numbers.venueCount, one: "Venue", many: "Venues", key: Key.venues.rawValue, hint: hint("venues")),
-            .count(numbers.songCount, one: "Song heard", many: "Songs heard", key: Key.songsHeard.rawValue, hint: hint("songs")),
+            .count(numbers.showCount, one: "show", many: "shows", key: Key.shows.rawValue, hint: hint("shows")),
+            .count(numbers.bandCount, one: "band", many: "bands", key: Key.bands.rawValue, hint: hint("bands")),
+            .count(numbers.venueCount, one: "venue", many: "venues", key: Key.venues.rawValue, hint: hint("venues")),
+            .count(numbers.songCount, one: "song heard", many: "songs heard", key: Key.songsHeard.rawValue, hint: hint("songs")),
             // Song titles, whatever the band (lib/stats): "Arcadia" by two
             // bands is one. The song list has a row per band, so it shows
             // no total of its own (Stage 4, 4-4).
-            .count(numbers.uniqueSongCount, one: "Song title", many: "Song titles", key: Key.songTitles.rawValue, hint: hint("songs")),
-            yearsActive.flatMap { .count($0, one: "Year", many: "Years", key: Key.years.rawValue, hint: "Opens your shows by year") },
+            .count(numbers.uniqueSongCount, one: "song title", many: "song titles", key: Key.songTitles.rawValue, hint: hint("songs")),
+            yearsActive.flatMap { .count($0, one: "year", many: "years", key: Key.years.rawValue, hint: "Opens your shows by year") },
             average,
         ]
     }
 
     var body: some View {
-        StatGrid(tiles, columns: 3, action: open)
+        StatGrid(tiles, action: open)
             .padding(.vertical, Space.x1)
     }
 }
@@ -384,85 +366,32 @@ struct PeriodPicker: View {
     }
 
     private func chip(_ value: StatsPeriod) -> some View {
-        let picked = value == period
-        return Button { period = value } label: {
-            Text(value.label)
-                .font(.jakarta(size: 14, weight: picked ? .bold : .medium, relativeTo: .subheadline))
-                .monospacedDigit()
-                .foregroundStyle(picked ? Color.onAccent : Color.textPrimary)
-                .padding(.horizontal, Space.x3)
-                .frame(minHeight: TouchTarget.minimum)
-                .background(picked ? Color.brand : Color.surface, in: Capsule())
-                .overlay(Capsule().stroke(picked ? Color.clear : Color.borderSubtle))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .id(value.label)
-        .accessibilityAddTraits(picked ? .isSelected : [])
+        Chip(value.label, state: value == period ? .selected : .unselected) { period = value }
+            .id(value.label)
     }
 }
 
 /// A top band, song or venue: its place, name, a bar against the top
-/// entry and the count in mono.
+/// entry and the count in mono (`BrandRow`).
 struct TopRow: View {
     let place: Int
     let entry: TopEntry
     /// The list's highest count, for the bar's length.
     let most: Int
-    /// A band you follow: a bell after its name.
+    /// A band you follow: a bell on the row.
     var following = false
 
     var body: some View {
-        HStack(spacing: Space.x3) {
-            Text("\(place)")
-                .font(.mono(.footnote, weight: .semibold))
-                .foregroundStyle(place == 1 ? Color.amber : Color.textMuted)
-                .frame(minWidth: 20, alignment: .trailing)
-            VStack(alignment: .leading, spacing: Space.x1) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
-                            Text(entry.filter.title)
-                                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                                .foregroundStyle(Color.textPrimary)
-                                .lineLimit(2)
-                            if following { FollowingMark() }
-                        }
-                        if let detail = entry.detail {
-                            Text(detail)
-                                .font(.jakarta(size: 13, relativeTo: .footnote))
-                                .foregroundStyle(Color.textSecondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: Space.x2)
-                    Text("×\(entry.count.formatted())")
-                        .font(.mono(.footnote, weight: .semibold))
-                        .foregroundStyle(Color.textSecondary)
-                }
-                Bar(fraction: Double(entry.count) / Double(max(most, 1)))
-            }
+        HStack(spacing: Space.x2) {
+            BrandRow(entry.filter.title, subtitle: entry.detail, rank: place,
+                     value: "×\(entry.count.formatted())",
+                     bar: Double(entry.count) / Double(max(most, 1)),
+                     titleColor: entry.filter.kind == .band ? .amber : .textPrimary)
+            if following { FollowingMark() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([entry.filter.title, following ? "following" : nil, entry.detail, entry.count == 1 ? "1 show" : "\(entry.count) shows"]
             .compactMap { $0 }.joined(separator: ", "))
-    }
-
-    /// The share of the top entry, in mint on a quiet track.
-    struct Bar: View {
-        let fraction: Double
-
-        var body: some View {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.surfaceHover)
-                    Capsule().fill(Color.brand)
-                        .frame(width: max(4, geo.size.width * min(max(fraction, 0), 1)))
-                }
-            }
-            .frame(height: 4)
-            .accessibilityHidden(true)
-        }
     }
 }
 
@@ -506,9 +435,7 @@ struct MyShowsList: View {
                 // The band's page (Stage 4, 4-5): the web's "Band stats" link.
                 Section {
                     NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: filter.title))) {
-                        Label("\(filter.title)'s page", systemImage: "guitars")
-                            .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                            .foregroundStyle(Color.textPrimary)
+                        BrandRow("\(filter.title)'s page", systemImage: "guitars")
                     }
                 }
                 .brandRow()
@@ -521,8 +448,8 @@ struct MyShowsList: View {
         }
         .overlay {
             if shows.isEmpty {
-                ContentUnavailableView("No shows here yet", systemImage: "music.note.list",
-                                       description: Text("This list fills in once your shows have loaded."))
+                EmptyState("No shows here yet", systemImage: "music.note.list",
+                           message: "This list fills in once your shows have loaded.")
             }
         }
         .navigationTitle(filter.year.map { "\(filter.title) · \(String($0))" } ?? filter.title)

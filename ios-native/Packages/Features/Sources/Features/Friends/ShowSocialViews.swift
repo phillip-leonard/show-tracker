@@ -47,7 +47,6 @@ struct ShowsToConfirmSection: View {
             } header: {
                 SectionHeader("Shows to confirm",
                               count: "\(friends.pendingTags.count + friends.pendingEmailTags.count + friends.pendingSuggestions.count)")
-                    .textCase(nil)
             }
             .brandRow()
         }
@@ -105,8 +104,8 @@ private struct ConfirmRow: View {
                 if busy {
                     ProgressView()
                 } else {
-                    Button(no, action: onNo).buttonStyle(.bordered)
-                    Button(yes, action: onYes).buttonStyle(.borderedProminent).tint(.brand)
+                    Button(no, action: onNo).buttonStyle(.brandSecondary)
+                    Button(yes, action: onYes).buttonStyle(.brandSecondary)
                 }
             }
         }
@@ -137,8 +136,7 @@ struct TaggedWithCard: View {
                     .foregroundStyle(Color.textSecondary)
                 Spacer()
                 Button(action: onTag) { Label("Tag friends", systemImage: "person.badge.plus") }
-                    .font(.brand(.sm, weight: .semibold))
-                    .frame(minHeight: TouchTarget.minimum)
+                    .buttonStyle(.brandTertiary)
             }
             if let taggedBy, !taggedBy.isEmpty {
                 Label("\(taggedBy) tagged you", systemImage: "tag").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -200,8 +198,8 @@ struct ShowsTogetherList: View {
         Group {
             if let shows {
                 if shows.isEmpty {
-                    ContentUnavailableView("No shows together yet", systemImage: "music.mic",
-                                           description: Text("Shows you and \(name) have both logged appear here."))
+                    EmptyState("No shows together yet", systemImage: "music.mic",
+                               message: "Shows you and \(name) have both logged appear here.")
                 } else {
                     let today = ShowDate.today()
                     List(shows) { show in
@@ -220,9 +218,10 @@ struct ShowsTogetherList: View {
                     Label("Couldn't load shows together", systemImage: "wifi.exclamationmark")
                 } description: { Text(problem) } actions: {
                     Button("Try again") { Task { await load() } }
+                        .buttonStyle(.brandSecondary)
                 }
             } else {
-                ProgressView("Finding your shows together…")
+                LoadingState("Finding your shows together…")
             }
         }
         .brandScreen()

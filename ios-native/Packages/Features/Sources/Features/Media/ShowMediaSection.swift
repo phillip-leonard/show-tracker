@@ -26,8 +26,7 @@ struct ShowMediaSection: View {
                     .font(.brand(.sm))
                     .foregroundStyle(Color.textSecondary)
                 Button("Create an account to see photos") { upgrading = true }
-                    .buttonStyle(.bordered)
-                    .tint(.brand)
+                    .buttonStyle(.brandSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .brandCard(radius: Radius.xl2)
@@ -197,15 +196,13 @@ private struct MediaGalleryCard: View {
                     Label("Add", systemImage: "plus")
                         .font(.caption.weight(.semibold))
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(.brand)
+                .buttonStyle(.brandSecondary)
                 .accessibilityLabel(category.addLabel)
             }
 
             switch state {
             case .loading where items.isEmpty:
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, Space.x3)
+                LoadingState("Loading \(category.title.lowercased())…")
             case .offline where items.isEmpty:
                 Text("Photos will show when you're back online.")
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)

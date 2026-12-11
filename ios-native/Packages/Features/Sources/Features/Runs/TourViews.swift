@@ -35,29 +35,20 @@ struct ToursListView: View {
         }
         .overlay {
             if !store.showsLoaded {
-                ProgressView("Loading your tours")
+                LoadingState("Loading your tours")
             } else if all.isEmpty {
-                ContentUnavailableView {
-                    Label("No tours yet", systemImage: "map")
-                } description: {
-                    Text("Tours come from the setlist.fm tour names on your shows. Add shows from a tour to see every stop you caught.")
-                } actions: {
-                    Button { browsing = true } label: { Label("Add shows from a tour", systemImage: "plus") }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.brand)
-                }
+                EmptyState("No tours yet", systemImage: "map",
+                           message: "Tours come from the setlist.fm tour names on your shows. Add shows from a tour to see every stop you caught.",
+                           actionTitle: "Add shows from a tour") { browsing = true }
             } else if visible.isEmpty {
-                ContentUnavailableView {
-                    Label("No tours match", systemImage: "map")
-                } description: {
-                    Text(favoritesOnly ? "You haven't starred any tours yet. Tap the star on a tour to add it here." : "Try clearing a filter to see more of your tours.")
-                } actions: {
-                    Button("Clear filters") { query = ""; artist = nil; favoritesOnly = false }
-                }
+                EmptyState("No tours match", systemImage: "map",
+                           message: favoritesOnly ? "You haven't starred any tours yet. Tap the star on a tour to add it here." : "Try clearing a filter to see more of your tours.",
+                           actionTitle: "Clear filters") { query = ""; artist = nil; favoritesOnly = false }
             }
         }
         .searchable(text: $query, prompt: "Tours or bands")
         .navigationTitle("Tours")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -130,17 +121,16 @@ private struct TourRow: View {
                     .font(.jakarta(size: 13, relativeTo: .footnote))
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(1)
-                Text("\(RunText.isoRange(tour.start, tour.end)) · \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
+                Text("\(RunText.range(tour.start, tour.end)) · \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
                     .font(.monoDate)
                     .foregroundStyle(Color.textMuted)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("\(RunText.range(tour.start, tour.end)), \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
             }
             Spacer(minLength: Space.x2)
             if let avg = tour.avgRating {
-                Text("★ \(avg.formatted(.number.precision(.fractionLength(1))))")
-                    .font(.mono(.footnote, weight: .semibold))
-                    .foregroundStyle(Color.brand)
+                RatingLabel(avg)
             }
             FavoriteTourButton(tour: tour, compact: true)
         }
@@ -191,15 +181,11 @@ struct TourScreen: View {
             if let tour = store.tours[key] {
                 TourPage(tour: tour)
             } else if !store.showsLoaded {
-                ProgressView("Loading the tour")
+                LoadingState("Loading the tour")
             } else {
-                ContentUnavailableView {
-                    Label("Tour not found", systemImage: "map")
-                } description: {
-                    Text("None of your shows are on this tour.")
-                } actions: {
-                    Button("Open on mysetlists.net") { router.show(AppRoute.tour(key: key).webURL) }
-                }
+                EmptyState("Tour not found", systemImage: "map",
+                           message: "None of your shows are on this tour.",
+                           actionTitle: "Open on mysetlists.net") { router.show(AppRoute.tour(key: key).webURL) }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -224,7 +210,7 @@ struct TourPage: View {
                 VStack(alignment: .leading, spacing: Space.x2) {
                     HStack(alignment: .top) {
                         Text(tour.tourName)
-                            .font(.jakarta(size: 24, weight: .bold, relativeTo: .title2))
+                            .font(.pageTitle)
                             .foregroundStyle(Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                             .scrollingTitleAnchor()
@@ -239,22 +225,19 @@ struct TourPage: View {
                     .buttonStyle(.plain)
                     HStack(spacing: Space.x2) {
                         Button { adding = true } label: { Label("Add more shows", systemImage: "plus") }
-                            .buttonStyle(.bordered)
-                            .tint(.brand)
+                            .buttonStyle(.brandSecondary)
                         Button { info = true } label: { Label("Tour info", systemImage: "info.circle") }
-                            .buttonStyle(.bordered)
-                            .tint(.brand)
+                            .buttonStyle(.brandSecondary)
                     }
-                    .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
                     .padding(.top, Space.x1)
                 }
                 StatCards(cards: [
-                    ("\(tour.stopCount)", "Stops you caught", nil),
-                    (ShowDateText.display(tour.start), "First stop", nil),
-                    ("\(tour.venuesCount)", "Venues", nil),
-                    ("\(tour.countriesVisited)", "Countries", nil),
-                    ("\(tour.uniqueSongs)", "Unique songs", nil),
-                    (tour.avgRating.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–", "Avg rating", nil),
+                    ("\(tour.stopCount)", tour.stopCount == 1 ? "stop you caught" : "stops you caught", nil),
+                    (ShowDateText.short(tour.start), "first stop", nil),
+                    ("\(tour.venuesCount)", tour.venuesCount == 1 ? "venue" : "venues", nil),
+                    ("\(tour.countriesVisited)", tour.countriesVisited == 1 ? "country" : "countries", nil),
+                    ("\(tour.uniqueSongs)", "unique songs", nil),
+                    (tour.avgRating.map { RatingFormat.text($0) } ?? "", "avg rating", nil),
                 ])
                 stops
                 newSongsSection(newSongs)
@@ -274,7 +257,7 @@ struct TourPage: View {
 
     private var stops: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            SectionTitle("Stops")
+            SectionHeader("Stops")
             VStack(spacing: 0) {
                 ForEach(Array(tour.stops.enumerated()), id: \.element.id) { i, stop in
                     HStack(spacing: Space.x2) {
@@ -285,7 +268,7 @@ struct TourPage: View {
                                         Text("\(i + 1)")
                                             .font(.mono(.footnote, weight: .semibold))
                                             .foregroundStyle(Color.textMuted)
-                                        Text(ShowDate.isoDay(stop.date).isEmpty ? stop.date : ShowDate.isoDay(stop.date))
+                                        Text(ShowDateText.display(stop.date))
                                             .font(.monoDate)
                                             .foregroundStyle(Color.textPrimary)
                                     }
@@ -297,9 +280,7 @@ struct TourPage: View {
                                 }
                                 Spacer(minLength: Space.x1)
                                 if let rating = stop.rating, rating > 0 {
-                                    Text("★ \(rating)/10")
-                                        .font(.mono(.footnote, weight: .bold))
-                                        .foregroundStyle(Color.brand)
+                                    RatingLabel(rating)
                                 }
                             }
                             .frame(minHeight: TouchTarget.minimum)
@@ -316,7 +297,7 @@ struct TourPage: View {
                                     .multilineTextAlignment(.trailing)
                                     .frame(maxWidth: 140, alignment: .trailing)
                             }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.brandTertiary)
                             .accessibilityHint("Opens the venue's page")
                         }
                     }
@@ -331,32 +312,19 @@ struct TourPage: View {
     @ViewBuilder
     private func newSongsSection(_ songs: [SongIndex.Entry]) -> some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            Label { SectionTitle("New songs on this tour") } icon: { Image(systemName: "sparkles").foregroundStyle(Color.brand) }
+            SectionHeader("New songs on this tour", systemImage: "sparkles")
             if songs.isEmpty {
                 Text("No first-timers here: you'd already caught every song \(tour.artistName) played on this tour before it started.")
                     .font(.jakarta(size: 14, relativeTo: .subheadline))
                     .foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .brandCard(radius: Radius.card)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(songs.enumerated()), id: \.element.key) { i, song in
                         NavigationLink(value: AppRoute.song(artist: song.artistSlug, song: SongIndex.songSlug(song.title))) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(song.title)
-                                        .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                                        .foregroundStyle(Color.textPrimary)
-                                    Text("First heard \(ShowDateText.display(song.firstSeen.date))\(song.firstSeen.venue.isEmpty ? "" : " · \(venueLine(song.firstSeen.venue, song.firstSeen.city))")")
-                                        .font(.jakarta(size: 12, relativeTo: .caption))
-                                        .foregroundStyle(Color.textSecondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: Space.x2)
-                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
-                            }
-                            .frame(minHeight: TouchTarget.minimum)
-                            .contentShape(Rectangle())
+                            BrandRow(song.title,
+                                     subtitle: "First heard \(ShowDateText.display(song.firstSeen.date))\(song.firstSeen.venue.isEmpty ? "" : " · \(venueLine(song.firstSeen.venue, song.firstSeen.city))")",
+                                     chevron: true)
                         }
                         .buttonStyle(.plain)
                         if i < songs.count - 1 { Divider().overlay(Color.borderSubtle) }
@@ -460,17 +428,19 @@ struct TourInfoSheet: View {
                     if tours.truncated { Text("From setlist.fm's most recent setlists.") }
                 }
                 .brandRow()
-                Section("All tours") {
+                Section {
                     ForEach(tours.tours) { tour in
                         LabeledContent(tour.name) {
                             Text("\(tour.showCount) show\(tour.showCount == 1 ? "" : "s")\(tour.startDate.map { " · \(ShowDateText.display($0))" } ?? "")")
                         }
                     }
+                } header: {
+                    SectionHeader("All tours")
                 }
                 .brandRow()
             }
         } else {
-            Section { ProgressView("Loading tours").frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
+            Section { LoadingState("Loading tours") }.listRowBackground(Color.clear)
         }
     }
 
@@ -514,7 +484,7 @@ struct TourInfoSheet: View {
             }
             .brandRow()
         } else {
-            Section { ProgressView("Loading songs").frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
+            Section { LoadingState("Loading songs") }.listRowBackground(Color.clear)
         }
     }
 
@@ -541,7 +511,7 @@ private struct TourInfoRow: View {
                 Text(tour.name)
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.textPrimary)
-                if active { Pill(text: "Active", tint: .brand) }
+                if active { Tag("Active", style: .tint) }
             }
             Text("\(RunText.range(tour.startDate ?? "", tour.endDate ?? tour.startDate ?? "")) · \(tour.showCount) show\(tour.showCount == 1 ? "" : "s") · ~\(tour.avgSongCount) songs a show")
                 .font(.jakarta(size: 12, relativeTo: .caption))
