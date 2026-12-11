@@ -227,6 +227,7 @@ struct TourPage: View {
                             .font(.jakarta(size: 24, weight: .bold, relativeTo: .title2))
                             .foregroundStyle(Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
+                            .scrollingTitleAnchor()
                         Spacer(minLength: Space.x2)
                         FavoriteTourButton(tour: tour)
                     }
@@ -258,14 +259,14 @@ struct TourPage: View {
                 stops
                 newSongsSection(newSongs)
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(tour.tourName)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .scrollingTitle(tour.tourName)
         .sheet(isPresented: $adding) { TourBrowseSheet(start: .tour(artist: tour.artistName, tourName: tour.tourName, mbid: mbid)) }
         .sheet(isPresented: $info) { TourInfoSheet(artistName: tour.artistName, mbid: mbid) }
         .favoriteTourNotice(favorites)

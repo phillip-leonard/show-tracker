@@ -5,6 +5,14 @@ import Testing
 /// One search on every list (4.0.78): the same prompt and the same match on
 /// Shows, Songs, a band's songs and Advanced search.
 @Suite struct ListSearchTests {
+    /// The Shows tab says what it filters; Songs and Advanced search keep
+    /// the field list (4.0.101).
+    @Test func showsPromptsSayWhatTheyFilter() {
+        #expect(ListSearch.pastPrompt == "Filter your shows")
+        #expect(ListSearch.upcomingPrompt == "Filter upcoming shows")
+        #expect(ListSearch.prompt == "Bands, songs, venues, cities")
+    }
+
     @Test func termIsTrimmedAndSpacesAreNothing() {
         #expect(ListSearch.term("  red rocks ") == "red rocks")
         #expect(ListSearch.term("   ") == nil)

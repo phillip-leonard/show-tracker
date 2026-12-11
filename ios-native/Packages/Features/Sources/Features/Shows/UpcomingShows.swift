@@ -159,14 +159,14 @@ struct UpcomingDetail: View {
                            action: ("I went", { flow.run { await store.markAttended(show) } }))
                 }
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .frame(maxWidth: 720, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(show.artist)
+        .scrollingTitle(show.artist)
         .toolbar {
-            ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
