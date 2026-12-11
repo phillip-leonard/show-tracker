@@ -39,11 +39,14 @@ public struct GuestUpgradeView: View {
                 Spacer()
             }
             .padding(24)
+            .brandScreen()
             .navigationTitle("Create your account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
             .sheet(isPresented: $showEmail, onDismiss: dismissIfUpgraded) { EmailSignInView(mode: .create) }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func dismissIfUpgraded() {
@@ -88,6 +91,7 @@ public struct AdoptionView: View {
                         Text("Moved \(result.moved) show\(result.moved == 1 ? "" : "s") into your account.")
                         if result.duplicates > 0 { Text("\(result.duplicates) were already there.") }
                     }
+                    .brandRow()
                 } else if let preview = session.adoption?.preview {
                     Section {
                         Text("\(preview.move) guest show\(preview.move == 1 ? "" : "s") will move into this account.")
@@ -96,6 +100,7 @@ public struct AdoptionView: View {
                         }
                         if preview.upcoming > 0 { Text("\(preview.upcoming) upcoming show\(preview.upcoming == 1 ? "" : "s") too.") }
                     }
+                    .brandRow()
                     if !preview.possible.isEmpty {
                         Section("Same band, same night, a different venue name. Move these too?") {
                             ForEach(preview.possible, id: \.guestShowId) { match in
@@ -108,24 +113,35 @@ public struct AdoptionView: View {
                                 }
                             }
                         }
+                        .brandRow()
                     }
                     Section {
                         Button("Move my shows") { commit() }.disabled(busy)
                     }
+                    .brandRow()
                 } else {
                     Section {
                         Text("That sign-in already has a MySetlists account. Sign in to it, and we'll bring the shows you logged as a guest.")
                         Button("Sign in and bring my shows") { start() }.disabled(busy)
                     }
+                    .brandRow()
                 }
-                if busy { Section { ProgressView() } }
-                if let error { Section { Text(error).foregroundStyle(Color.danger) } }
+                if busy { Section { ProgressView() }.brandRow() }
+                if let error { Section { Text(error).foregroundStyle(Color.danger) }.brandRow() }
             }
+            .brandScreen()
             .navigationTitle("You already have an account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(result == nil ? "Cancel" : "Done") { session.cancelAdoption(); result = nil }
+                // Cancel before the move; once it's done, only "Done".
+                if result == nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { session.cancelAdoption(); result = nil }
+                    }
+                } else {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { session.cancelAdoption(); result = nil }
+                    }
                 }
             }
         }
@@ -175,7 +191,8 @@ public struct DeleteAccountView: View {
                             .font(.footnote).foregroundStyle(Color.textSecondary)
                     }
                 }
-                if let error { Section { Text(error).foregroundStyle(Color.danger) } }
+                .brandRow()
+                if let error { Section { Text(error).foregroundStyle(Color.danger) }.brandRow() }
                 Section {
                     Button(role: .destructive) {
                         busy = true
@@ -195,7 +212,9 @@ public struct DeleteAccountView: View {
                     }
                     .disabled(busy)
                 }
+                .brandRow()
             }
+            .brandScreen()
             .navigationTitle("Delete account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) } }

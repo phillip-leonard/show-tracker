@@ -132,7 +132,7 @@ public struct MediaGallery: Equatable, Sendable {
     public enum Sort: String, CaseIterable, Identifiable, Sendable {
         case newest, mostLiked
         public var id: String { rawValue }
-        public var label: String { self == .newest ? "Newest" : "Most Liked" }
+        public var label: String { self == .newest ? "Newest" : "Most liked" }
     }
 
     /// Every item, newest first, hidden ones left out.

@@ -134,8 +134,9 @@ struct MeView: View {
             .disabled(signingOut)
             // On the button, so on iPad and iOS 26 the popover points at it.
             .confirmationDialog("Sign out of your guest account?", isPresented: $confirmGuestSignOut, titleVisibility: .visible) {
-                Button("Sign out and lose my shows", role: .destructive) { signOut() }
+                // The safe action first (DESIGN-RULES "Dialogs").
                 Button("Create an account first") { showUpgrade = true }
+                Button("Sign out and lose my shows", role: .destructive) { signOut() }
             } message: {
                 Text("A guest account can't be signed back into. Create an account to keep your shows.")
             }
@@ -144,6 +145,8 @@ struct MeView: View {
                 Button("Stay signed in", role: .cancel) {}
                     .keyboardShortcut(.defaultAction)
                 Button("Sign out anyway", role: .destructive) { signOut() }
+            } message: {
+                Text(SignOutPrompt.unsyncedMessage)
             }
             Button("Delete my account", role: .destructive) { showDelete = true }
                 .disabled(signingOut)

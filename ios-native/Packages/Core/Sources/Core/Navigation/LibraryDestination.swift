@@ -40,8 +40,8 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
         case .runs: "Runs"
         case .festivals: "Festivals"
         case .wishlist: "Wishlist"
-        case .bucketList: "Bucket List"
-        case .setlistPhotos: "Setlist Photos"
+        case .bucketList: "Bucket list"
+        case .setlistPhotos: "Setlist photos"
         case .community: "Community"
         }
     }

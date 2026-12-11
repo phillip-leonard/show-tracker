@@ -131,6 +131,7 @@ struct WhatsNewPresenter: ViewModifier {
                     .brandScreen()
                 }
                 .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
             .alert(announcement?.title ?? "", isPresented: Binding(get: { announcement != nil }, set: { if !$0 { dismissAnnouncement() } })) {
                 if let link = announcement?.link {
@@ -273,7 +274,7 @@ struct RoadmapScreen: View {
         List {
             if !isAccount {
                 Section {
-                    Button("Create an account to vote") { upgrading = true }
+                    Button("Create your account") { upgrading = true }
                 } footer: {
                     Text("Anyone can read the roadmap. Voting needs an account.")
                 }

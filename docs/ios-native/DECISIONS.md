@@ -546,3 +546,10 @@ Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DE
 - **Band, run and tour pages** get a "…" menu.
 - **Me:** M1 to M6 approved (one header above the segments; counts on Wishlist, Bucket list and Setlist photos, hidden at 0; icons and one-line footers on Profile; a Notifications section with an Email notifications screen; one Account section; Help in 5 rows plus an About screen). M7, Sign out and Delete my account in their own section, wasn't taken.
 - **Stats:** no tap-targets PR exists. The "this year vs last year" card is restyled, not replaced, and no new chart is added.
+- **Menus, dialogs and sheets (native 4.0.103):**
+  - **"…" menu:** every one is `Label("More", systemImage: "ellipsis")` in `.primaryAction`, with the destructive item last after a divider.
+  - **Song screen:** a setlist song's menu has one "Open song".
+  - **Dialogs:** the titles name the thing ("Delete this photo?"), and the buttons repeat the verb ("Delete photo", "Delete show", "Remove friend").
+  - **Sign-out:** the unsynced sign-out alert asks "Sign out with unsynced changes?". The guest sign-out puts the safe choice first.
+  - **Sheets:** Done is always trailing, and short sheets have detents and a drag indicator. Password reset is Cancel and "Send link". Account sheets use the app's background.
+  - **Run and tour menus:** Follow and "Open band page". They have no Share, because those web pages are built from the viewer's own shows.

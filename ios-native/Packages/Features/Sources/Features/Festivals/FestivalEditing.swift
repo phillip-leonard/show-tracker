@@ -487,13 +487,11 @@ struct LineupSearchSheet: View {
                 }
             }
             .onChange(of: mode) { _, _ in results = []; selected = []; problem = nil; searched = false }
-            .alert(conflicts.count == 1 ? "1 of these is already in another festival" : "\(conflicts.count) of these are already in another festival",
-                   isPresented: $confirmMove) {
-                Button(conflicts.count == 1 ? "Move it here" : "Move them here", role: .destructive) { Task { await add(move: true) } }
+            .alert(FestivalMoveCopy.title(conflicts.count), isPresented: $confirmMove) {
+                Button(FestivalMoveCopy.button(conflicts.count), role: .destructive) { Task { await add(move: true) } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(conflicts.map { "\($0.artist), \(ShowDateText.display($0.date)) (in \(festivals.name(forAttendanceId: $0.festivalId) ?? "another festival"))" }
-                    .joined(separator: "\n"))
+                Text(FestivalMoveCopy.message(conflicts, festivals: festivals))
             }
         }
     }

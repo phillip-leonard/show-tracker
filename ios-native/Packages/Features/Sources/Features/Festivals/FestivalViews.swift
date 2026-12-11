@@ -215,7 +215,7 @@ private struct FestivalPage: View {
             ToolbarItem(placement: .primaryAction) {
                 Button { attaching = true } label: { Label("Add shows", systemImage: "plus") }
             }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { attaching = true } label: { Label("Pick from my shows", systemImage: "music.note.list") }
                     Button { searchingLineup = true } label: { Label("Search the lineup", systemImage: "magnifyingglass") }
@@ -231,7 +231,7 @@ private struct FestivalPage: View {
                     Divider()
                     Button(role: .destructive) { confirmLeave = true } label: { Label("Leave festival", systemImage: "rectangle.portrait.and.arrow.right") }
                 } label: {
-                    Label("More", systemImage: "ellipsis.circle")
+                    Label("More", systemImage: "ellipsis")
                 }
                 .disabled(leaving)
             }
@@ -446,7 +446,8 @@ private struct FestivalNotesSheet: View {
                 .brandRow()
             }
             .brandScreen()
-            .navigationTitle(festival.name)
+            // Titled like the show's note editor (4.0.103).
+            .navigationTitle(festival.notes.isEmpty ? "Add a note" : "Your note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -468,10 +469,32 @@ private struct FestivalNotesSheet: View {
             }
         }
         .onAppear { text = festival.notes }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 
 // MARK: - Pick from my shows
+
+/// The question when shows being added are already in another festival, the
+/// same wherever it's asked (Pick from my shows, Search the lineup).
+enum FestivalMoveCopy {
+    /// "Move 1 show to this festival?", "Move 3 shows to this festival?"
+    static func title(_ count: Int) -> String {
+        count == 1 ? "Move 1 show to this festival?" : "Move \(count) shows to this festival?"
+    }
+
+    static func button(_ count: Int) -> String {
+        count == 1 ? "Move it here" : "Move them here"
+    }
+
+    /// What happens, then each show and the festival it's in now.
+    @MainActor static func message(_ shows: [Show], festivals: FestivalsStore) -> String {
+        let lead = shows.count == 1 ? "It's part of another festival now." : "They're part of another festival now."
+        let list = shows.map { "\($0.artist), \(ShowDateText.display($0.date)) (in \(festivals.name(forAttendanceId: $0.festivalId) ?? "another festival"))" }
+        return ([lead] + list).joined(separator: "\n")
+    }
+}
 
 /// `AttachShowsModal`: search by band, venue or date; inside the festival's
 /// dates (or its year) unless asked; several at once. A show already in
@@ -539,13 +562,11 @@ struct AttachShowsSheet: View {
                     .disabled(selected.isEmpty || saving)
                 }
             }
-            .alert(conflicts.count == 1 ? "1 show is already in another festival" : "\(conflicts.count) shows are already in another festival",
-                   isPresented: $confirmMove) {
-                Button(conflicts.count == 1 ? "Move it here" : "Move them here", role: .destructive) { Task { await submit(force: true) } }
+            .alert(FestivalMoveCopy.title(conflicts.count), isPresented: $confirmMove) {
+                Button(FestivalMoveCopy.button(conflicts.count), role: .destructive) { Task { await submit(force: true) } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(conflicts.map { "\($0.artist), \(ShowDateText.display($0.date)) (in \(festivals.name(forAttendanceId: $0.festivalId) ?? "another festival"))" }
-                    .joined(separator: "\n"))
+                Text(FestivalMoveCopy.message(conflicts, festivals: festivals))
             }
         }
     }

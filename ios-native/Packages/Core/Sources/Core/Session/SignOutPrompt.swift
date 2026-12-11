@@ -16,7 +16,9 @@ public enum SignOutPrompt: Equatable, Sendable {
         return hasUnsyncedWrites ? .unsyncedChanges : .signOut
     }
 
-    public static let unsyncedTitle = "You have changes that haven't synced yet. Signing out now will lose them."
+    /// The unsynced alert asks the question; the message says what happens.
+    public static let unsyncedTitle = "Sign out with unsynced changes?"
+    public static let unsyncedMessage = "You have changes that haven't synced yet. Signing out now will lose them."
 }
 
 /// Whether Firestore still holds writes the server hasn't acknowledged.

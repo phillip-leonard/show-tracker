@@ -72,7 +72,7 @@ struct BucketListScreen: View {
             case .venues: venueSections
             }
         }
-        .navigationTitle("Bucket List")
+        .navigationTitle("Bucket list")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: part == .shows ? "Filter by band or venue" : "Filter venues")
         .toolbar { toolbar(upcoming) }
@@ -89,7 +89,7 @@ struct BucketListScreen: View {
     private func toolbar(_ upcoming: [BucketListItem]) -> some ToolbarContent {
         if part == .shows, !upcoming.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: BucketList.shareText(upcoming), subject: Text("My Bucket List")) {
+                ShareLink(item: BucketList.shareText(upcoming), subject: Text("My bucket list")) {
                     Label("Share with friends", systemImage: "square.and.arrow.up")
                 }
             }
@@ -182,7 +182,7 @@ struct BucketListScreen: View {
                         if preparingCalendar == item.key {
                             ProgressView().controlSize(.small)
                         } else {
-                            Label("Add to Calendar", systemImage: "calendar.badge.plus")
+                            Label("Add to calendar", systemImage: "calendar.badge.plus")
                         }
                     }
                     .disabled(preparingCalendar != nil)
@@ -398,7 +398,7 @@ private struct AddBucketShowSheet: View {
             }
             .brandScreen()
             .disabled(saving)
-            .navigationTitle("Add a Show")
+            .navigationTitle("Add a show")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -442,7 +442,7 @@ private struct AddBucketVenueSheet: View {
             }
             .brandScreen()
             .disabled(saving)
-            .navigationTitle("Add a Venue")
+            .navigationTitle("Add a venue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -458,6 +458,9 @@ private struct AddBucketVenueSheet: View {
                 }
             }
         }
+        // Three fields: a short sheet.
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 

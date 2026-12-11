@@ -69,8 +69,8 @@ struct ActiveFilterChips: View {
 }
 
 /// The Filter & sort sheet every list uses: the screen's own sections, Clear
-/// all and Done at the top, and a button with how many results there are.
-/// Changes apply as they're made.
+/// all at the top, and one button at the bottom with how many results there
+/// are, which closes it. Changes apply as they're made, so there's no Done.
 struct FilterSortSheet<Content: View>: View {
     /// "Show 12 shows", "Show 40 songs".
     let showLabel: String
@@ -90,9 +90,6 @@ struct FilterSortSheet<Content: View>: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Clear all", action: clear).disabled(!canClear)
                     }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
                 }
                 .safeAreaInset(edge: .bottom) {
                     Button { dismiss() } label: {
@@ -106,6 +103,7 @@ struct FilterSortSheet<Content: View>: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 

@@ -73,7 +73,7 @@ struct VenueScreen: View {
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .scrollingTitle(name)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
+        .toolbar { ToolbarItem(placement: .primaryAction) { moreMenu } }
         .refreshable { attempt += 1 }
         .task(id: "\(key)|\(uid ?? "")|\(attempt)") { await load() }
         .sheet(isPresented: $rating) {
@@ -151,7 +151,7 @@ struct VenueScreen: View {
         HStack(spacing: Space.x2) {
             if uid != nil, VenueKeys.isDocumentId(key), let onList = onBucketList {
                 Button { Task { await toggleBucketList(!onList) } } label: {
-                    Label(onList ? "On Bucket List" : "Add to Bucket List", systemImage: onList ? "bookmark.fill" : "bookmark")
+                    Label(onList ? "On bucket list" : "Add to bucket list", systemImage: onList ? "bookmark.fill" : "bookmark")
                 }
                 .buttonStyle(.brandSecondary)
                 .disabled(bucketBusy)
@@ -159,7 +159,7 @@ struct VenueScreen: View {
             }
             if isAccount, let venue, venue.isOwned(by: uid) {
                 Button { router.show(VenueLinks.dashboard(key)) } label: {
-                    Label("Manage Venue", systemImage: "arrow.up.forward.square")
+                    Label("Manage venue", systemImage: "arrow.up.forward.square")
                 }
                 .buttonStyle(.brandSecondary)
                 .accessibilityHint("Opens on mysetlists.net")
@@ -174,13 +174,12 @@ struct VenueScreen: View {
             Menu {
                 if venue?.isVerified != true {
                     Button { router.show(AppRoute.venue(key: key).webURL) } label: {
-                        Label("Verify this Venue on mysetlists.net", systemImage: "checkmark.seal")
+                        Label("Verify this venue on mysetlists.net", systemImage: "checkmark.seal")
                     }
                 }
-                Button { reporting = true } label: { Label("Report this Venue", systemImage: "flag") }
+                Button { reporting = true } label: { Label("Report this venue", systemImage: "flag") }
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .accessibilityLabel("More for \(name)")
+                Label("More", systemImage: "ellipsis")
             }
         }
     }
@@ -239,7 +238,7 @@ struct VenueScreen: View {
                             .foregroundStyle(Color.textPrimary)
                         RatingLabel(myRating.overallRating, outOf: 5)
                     } else {
-                        Text("Rate This Venue")
+                        Text("Rate this venue")
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                             .foregroundStyle(Color.textPrimary)
                         Text("Sound, sightlines, atmosphere and more")
@@ -285,7 +284,7 @@ struct VenueScreen: View {
                     }
                     if let site = venue.officialWebsite {
                         Button { router.show(site) } label: {
-                            Label("Official Website", systemImage: "arrow.up.forward.square")
+                            Label("Official website", systemImage: "arrow.up.forward.square")
                         }
                         .buttonStyle(.brandTertiary)
                         .accessibilityHint("Opens \(site.host ?? "the venue's website")")
@@ -543,7 +542,7 @@ struct VenueRatingSheet: View {
             }
             .brandScreen()
             .disabled(saving)
-            .navigationTitle(existing == nil ? "Rate This Venue" : "Edit Your Rating")
+            .navigationTitle(existing == nil ? "Rate this venue" : "Edit your rating")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -654,12 +653,12 @@ struct ReportVenueSheet: View {
             }
             .brandScreen()
             .disabled(sending)
-            .navigationTitle("Report this Venue")
+            .navigationTitle("Report this venue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { Task { await send() } } label: { if sending { ProgressView() } else { Text("Submit") } }
+                    Button { Task { await send() } } label: { if sending { ProgressView() } else { Text("Send") } }
                         .disabled(sending)
                 }
             }
@@ -673,7 +672,7 @@ struct ReportVenueSheet: View {
         defer { sending = false }
         do {
             try await VenueService.report(reason, venueKey: venueKey, venueName: venueName, uid: uid, userName: userName, comment: comment)
-            onReported("Report submitted. Thanks for helping keep venue data accurate. Our team will review it.")
+            onReported("Report sent. Thanks for helping keep venue data accurate. Our team will review it.")
             dismiss()
         } catch {
             problem = "Couldn't send that report. Try again."

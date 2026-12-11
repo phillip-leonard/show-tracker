@@ -30,7 +30,7 @@ public enum RoadmapCategory: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .ui: "UI/Design"
         case .social: "Social"
-        case .data: "Data & Stats"
+        case .data: "Data & stats"
         case .search: "Search"
         case .other: "Other"
         }

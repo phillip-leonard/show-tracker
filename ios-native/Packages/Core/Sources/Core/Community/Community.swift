@@ -46,13 +46,13 @@ public enum Community {
         public var id: String { label }
     }
 
-    /// Total Users (only from 1,000, `UserCount.shouldShow`; below that it
-    /// isn't there at all), Total Shows and Total Songs.
+    /// Total users (only from 1,000, `UserCount.shouldShow`; below that it
+    /// isn't there at all), total shows and total songs.
     public static func totals(_ stats: CommunityStats) -> [Total] {
         var out: [Total] = []
-        if UserCount.shouldShow(stats.totalUsers) { out.append(Total(label: "Total Users", value: stats.totalUsers)) }
-        out.append(Total(label: "Total Shows", value: stats.totalShows))
-        out.append(Total(label: "Total Songs", value: stats.totalSongs))
+        if UserCount.shouldShow(stats.totalUsers) { out.append(Total(label: "Total users", value: stats.totalUsers)) }
+        out.append(Total(label: "Total shows", value: stats.totalShows))
+        out.append(Total(label: "Total songs", value: stats.totalSongs))
         return out
     }
 

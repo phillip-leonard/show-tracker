@@ -119,6 +119,12 @@ import Testing
         #expect(SignOutPrompt.decide(isGuest: false, hasUnsyncedWrites: true) == .unsyncedChanges)
     }
 
+    /// The title asks the question; the message is what happens.
+    @Test func theUnsyncedAlertAsksThenExplains() {
+        #expect(SignOutPrompt.unsyncedTitle == "Sign out with unsynced changes?")
+        #expect(SignOutPrompt.unsyncedMessage.contains("haven't synced"))
+    }
+
     @Test func syncedWhenTheWaitFinishesInTime() async {
         #expect(await UnsyncedWrites.exist(within: .milliseconds(200)) {} == false)
     }

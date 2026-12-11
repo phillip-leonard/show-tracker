@@ -25,7 +25,7 @@ struct ShowMediaSection: View {
                 Text("Photos, videos, posters and setlist photos from everyone at this show are for accounts.")
                     .font(.brand(.sm))
                     .foregroundStyle(Color.textSecondary)
-                Button("Create an account to see photos") { upgrading = true }
+                Button("Create your account") { upgrading = true }
                     .buttonStyle(.brandSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,9 +38,9 @@ struct ShowMediaSection: View {
 extension ShowMedia.Category {
     var title: String {
         switch self {
-        case .photo: "Photos & Videos"
+        case .photo: "Photos & videos"
         case .poster: "Posters"
-        case .setlist: "Setlist Photos"
+        case .setlist: "Setlist photos"
         }
     }
 
@@ -52,7 +52,7 @@ extension ShowMedia.Category {
         }
     }
 
-    var addLabel: String { self == .photo ? "Add Photos" : "Add \(title)" }
+    var addLabel: String { self == .photo ? "Add photos" : "Add \(title.lowercased())" }
 
     var emptyText: String {
         switch self {
@@ -143,15 +143,16 @@ private struct ShowMediaGalleries: View {
                     }
                 }
                 .sheet(item: $person) { PersonSheet(person: $0) }
-                .confirmationDialog("Delete this?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                .confirmationDialog(deleting.map { "Delete this \(MediaThumbnail.noun($0))?" } ?? "Delete this?",
+                                    isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                     titleVisibility: .visible, presenting: deleting) { item in
-                    Button("Delete", role: .destructive) {
+                    Button("Delete \(MediaThumbnail.noun(item))", role: .destructive) {
                         Task {
                             if let problem = await store.delete(item) { notice = (problem, true) } else { viewing = nil }
                         }
                     }
                 } message: { _ in
-                    Text("It's removed for everyone at this show.")
+                    Text("It's removed for everyone at this show. This can't be undone.")
                 }
         }
         .sheet(item: $adding) { category in
