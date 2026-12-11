@@ -1,17 +1,17 @@
 {
-  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, plus native-only bustout, attention, onAccent, onBustout and verified. textMuted and danger are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). Dark only for now.",
+  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, with bgBase and surface used the other way round since 4.0.100 (the screen darker than the cards, so cards sit above it) and a neutral hairline. Plus native-only bustout, attention, onAccent, onBustout, brandText and verified. textMuted and danger are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). Dark only for now.",
   "colors": [
     {
       "name": "bgBase",
-      "hex": "#2A2A4E",
+      "hex": "#1F1F3A",
       "alpha": 1,
-      "use": "Screen background (the web's --bg-base)"
+      "use": "Screen background, the darkest level (the web's --bg-surface, used here behind the cards)"
     },
     {
       "name": "surface",
-      "hex": "#1F1F3A",
+      "hex": "#2A2A4E",
       "alpha": 1,
-      "use": "Raised surface: cards, rows, sheets (--bg-surface)"
+      "use": "Raised surface: cards, rows, sheets' rows, tiles (the web's --bg-base, raised here)"
     },
     {
       "name": "surfaceHover",
@@ -21,9 +21,9 @@
     },
     {
       "name": "borderSubtle",
-      "hex": "#10B981",
-      "alpha": 0.15,
-      "use": "Separators and hairline card borders: green at 15% (--border-subtle)"
+      "hex": "#FFFFFF",
+      "alpha": 0.07,
+      "use": "Separators and hairline card and tile edges: white at 7%, neutral"
     },
     {
       "name": "borderActive",
@@ -60,6 +60,12 @@
       "hex": "#10B981",
       "alpha": 0.12,
       "use": "Green at 12%: selected chips, subtle highlights (--green-subtle)"
+    },
+    {
+      "name": "brandText",
+      "hex": "#34D399",
+      "alpha": 1,
+      "use": "Green text on a green tint (brandSubtle), such as the \"new for you\" tag: brand is 4.49:1 there, this is 5.9:1"
     },
     {
       "name": "bustout",

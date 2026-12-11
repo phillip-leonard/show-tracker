@@ -45,8 +45,10 @@ public struct EmailSignInView: View {
                 } footer: {
                     if mode == .create || isGuest { Text("At least 6 characters.") }
                 }
+                .brandRow()
                 if let error {
                     Section { Text(error).foregroundStyle(Color.danger) }
+                        .brandRow()
                 }
                 Section {
                     Button(action: submit) {
@@ -60,7 +62,10 @@ public struct EmailSignInView: View {
                         Button("Forgot password?") { showReset = true }
                     }
                 }
+                .brandRow()
             }
+            // The app's colors, not the system's gray (4.0.100).
+            .brandScreen()
             .navigationTitle(isGuest ? "Create your account" : "Email")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -108,6 +113,7 @@ struct PasswordResetView: View {
                     Section {
                         Text("We've sent an email to \(email): a link to set a new password (it works for an hour), or how to sign in if there's no password to reset. Check your spam folder if it isn't there in a few minutes.")
                     }
+                    .brandRow()
                 } else {
                     Section {
                         TextField("Email", text: $email)
@@ -118,7 +124,8 @@ struct PasswordResetView: View {
                     } footer: {
                         Text("We'll email you a link to set a new password.")
                     }
-                    if let error { Section { Text(error).foregroundStyle(Color.danger) } }
+                    .brandRow()
+                    if let error { Section { Text(error).foregroundStyle(Color.danger) }.brandRow() }
                     Section {
                         Button("Send link") {
                             busy = true
@@ -134,8 +141,10 @@ struct PasswordResetView: View {
                         }
                         .disabled(busy || email.isEmpty)
                     }
+                    .brandRow()
                 }
             }
+            .brandScreen()
             .navigationTitle("Reset password")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

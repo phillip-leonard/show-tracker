@@ -389,7 +389,7 @@ struct PeriodPicker: View {
             Text(value.label)
                 .font(.jakarta(size: 14, weight: picked ? .bold : .medium, relativeTo: .subheadline))
                 .monospacedDigit()
-                .foregroundStyle(picked ? Color.bgBase : Color.textPrimary)
+                .foregroundStyle(picked ? Color.onAccent : Color.textPrimary)
                 .padding(.horizontal, Space.x3)
                 .frame(minHeight: TouchTarget.minimum)
                 .background(picked ? Color.brand : Color.surface, in: Capsule())

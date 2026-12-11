@@ -49,7 +49,7 @@ struct RatingGrid: View {
                         .font(.jakarta(size: 17, weight: .bold, relativeTo: .body))
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
-                        .foregroundStyle(rating == n ? Color.bgBase : Color.textPrimary)
+                        .foregroundStyle(rating == n ? Color.onAccent : Color.textPrimary)
                         .background(rating == n ? Color.amber : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
                 }
                 .buttonStyle(.plain)
