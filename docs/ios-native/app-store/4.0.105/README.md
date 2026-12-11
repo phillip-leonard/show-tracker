@@ -19,3 +19,12 @@ Replaces the 4.0.99 submission, which Phillip is cancelling in App Store Connect
 | 7 | Your top bands and songs | Who you've seen most, and what they played |
 | 8 | Search results in a tap | Bands, songs, venues and your shows as you type |
 | 9 | Tours, runs, festivals and more | Everything you've collected, in one place |
+
+## Header and Search Results (product page creative assets)
+
+App Store Connect → the version → Product Page Information → **Header and Search Results**. These are wide banners, not iPhone screenshots ([Apple's spec](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)).
+
+- `header-and-search/header-3840x1646.png`: **Header**, 21:9. The text sits in the centre, inside the safe area.
+- `header-and-search/search-results-3840x2560.png`: **Search Results**, 3:2.
+
+Both are opaque PNGs in the new look: "Every show. Every setlist. / Every song you've heard.", with the show page and Shows (left), or the song page and Shows (right).
