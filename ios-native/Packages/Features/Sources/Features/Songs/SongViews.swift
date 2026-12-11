@@ -261,17 +261,15 @@ struct SongPage: View {
                     performances
                 }
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(song.title)
-        .toolbar {
-            // The header carries the title; this one stays for VoiceOver and the back stack.
-            ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
-        }
+        // The header carries the title; the bar shows it once the header scrolls away.
+        .scrollingTitle(song.title)
     }
 
     private var header: some View {
@@ -280,6 +278,7 @@ struct SongPage: View {
                 .font(.jakarta(size: 26, weight: .bold, relativeTo: .title))
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .scrollingTitleAnchor()
             NavigationLink(value: AppRoute.band(slug: song.artistSlug)) {
                 Text(song.artistName)
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))

@@ -66,7 +66,7 @@ struct ShowsHome: View {
         }
         .navigationTitle("Shows")
         .searchable(text: segment == .past ? $filter.text : $upcomingQuery,
-                    prompt: segment == .past ? ListSearch.prompt : ListSearch.upcomingPrompt)
+                    prompt: segment == .past ? ListSearch.pastPrompt : ListSearch.upcomingPrompt)
         .refreshable { await store.refresh() }
         .toolbar {
             if segment == .past {
@@ -125,17 +125,13 @@ struct ShowsHome: View {
         scrollToTop += 1
     }
 
-    /// A tile on the Past list (`ShowsTiles.Key`).
-    private func openTile(_ key: String) {
-        switch ShowsTiles.Key(rawValue: key) {
-        case .shows: showTimeline()
-        case .artists:
-            activeSavedName = nil
-            filter = ShowList.Filter()
-            viewMode = .byArtist
-        case .venues: router.paths[.shows, default: []].append(.statsList(.venues, year: nil))
-        case .rating: router.paths[.shows, default: []].append(.statsList(.topShows, year: nil))
-        case nil: break
+    /// The backfill card's ×: these shows count as looked at, so the card
+    /// stays away until another show without a setlist turns up.
+    private func dismissBackfill(_ shows: [Show]) {
+        guard let uid = session.user?.uid else { return }
+        for show in shows {
+            ArchiveBackfill.remember(show.id, uid: uid)
+            backfillChecked.insert(show.id)
         }
     }
 
@@ -180,6 +176,10 @@ struct ShowsHome: View {
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, Space.x4)
+            if segment == .past, !store.shows.isEmpty {
+                ShowsSummaryLine(showCount: store.shows.count, stats: store.stats) { router.tab = .stats }
+                    .padding(.horizontal, Space.x4)
+            }
             if segment == .past, !store.shows.isEmpty, !savedSearches.saved.isEmpty { savedToggles }
             if segment == .past, !filter.isEmpty { activeFilters }
         }
@@ -251,7 +251,9 @@ struct ShowsHome: View {
                     }
                 }
                 if !isGuest {
-                    ArchiveBackfillSection(candidates: backfill, checked: backfillChecked) { backfillReview = .init(shows: $0) }
+                    ArchiveBackfillSection(candidates: backfill, checked: backfillChecked,
+                                           lookUp: { backfillReview = .init(shows: $0) },
+                                           dismiss: dismissBackfill)
                 }
             }
             if store.shows.isEmpty, store.waitingShows.isEmpty {
@@ -261,19 +263,18 @@ struct ShowsHome: View {
                 // rows alone aren't "no results".
                 stateSection { noResults }
             }
-            if !store.shows.isEmpty {
+            // How many a filter leaves, and the offline note: only when
+            // there's something to say (the numbers are the summary line).
+            if !store.shows.isEmpty, saved != nil || !filter.isEmpty || store.refreshProblem != nil || showOfflineNote {
                 Section {
-                    VStack(alignment: .leading, spacing: Space.x2) {
-                        ShowsTiles(showCount: store.shows.count, stats: store.stats, open: openTile)
-                        if let saved {
-                            Text("\u{201C}\(saved.name)\u{201D} · \(filtered.count) of \(store.shows.count) shows")
-                                .font(.mono(.footnote, weight: .medium))
-                                .foregroundStyle(Color.textSecondary)
-                        } else if !filter.isEmpty {
-                            Text("\(filtered.count) of \(store.shows.count) shows")
-                                .font(.mono(.footnote, weight: .medium))
-                                .foregroundStyle(Color.textSecondary)
-                        }
+                    if let saved {
+                        Text("\u{201C}\(saved.name)\u{201D} · \(filtered.count) of \(store.shows.count) shows")
+                            .font(.mono(.footnote, weight: .medium))
+                            .foregroundStyle(Color.textSecondary)
+                    } else if !filter.isEmpty {
+                        Text("\(filtered.count) of \(store.shows.count) shows")
+                            .font(.mono(.footnote, weight: .medium))
+                            .foregroundStyle(Color.textSecondary)
                     }
                 } footer: {
                     statusNote

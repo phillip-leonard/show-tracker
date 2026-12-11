@@ -44,7 +44,7 @@ struct BandScreen: View {
                 AboutBand(name: name)
                 snapshotSections(personal)
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 760, alignment: .leading)
@@ -52,7 +52,7 @@ struct BandScreen: View {
         }
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .scrollingTitle(name)
         .followFlow(follow, session: session)
         .refreshable { attempt += 1 }
         .task(id: "\(slug)|\(attempt)") { await load() }
@@ -89,6 +89,7 @@ struct BandScreen: View {
                     .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .scrollingTitleAnchor()
                 Spacer(minLength: Space.x2)
                 FollowBandButton(name: name, flow: follow)
             }
@@ -468,6 +469,7 @@ private struct BandSongPage: View {
                         .font(.jakarta(size: 26, weight: .bold, relativeTo: .title))
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
+                        .scrollingTitleAnchor()
                     Text("Played \(BandText.times(song.timesPlayed)) · you've heard it \(mine.map { BandText.times($0.timesSeen) } ?? "0 times")")
                         .font(.jakarta(size: 15, relativeTo: .body))
                         .foregroundStyle(Color.textSecondary)
@@ -498,14 +500,14 @@ private struct BandSongPage: View {
 
                 SourceCredit(artist: artist, extra: song.sourceUrl.map { ("\(song.name) on \(artist.source == "phishnet" ? "Phish.net" : (artist.sourceName ?? "the source")): every performance", $0) })
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(song.name)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .scrollingTitle(song.name)
     }
 }
 

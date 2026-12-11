@@ -248,6 +248,8 @@ private struct FestivalPage: View {
             }
             showsSections(stats: stats, byId: byId, today: today)
         }
+        // 16pt sides, like every detail page (4.0.101).
+        .contentMargins(.horizontal, Space.x4, for: .scrollContent)
         .refreshable { await store.refresh() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

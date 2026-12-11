@@ -64,7 +64,7 @@ struct VenueScreen: View {
                 }
                 VenueShowsSection(shows: mine, filterTitle: venueLine(mine.first?.venue ?? name, mine.first?.city ?? city))
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 760, alignment: .leading)
@@ -72,7 +72,7 @@ struct VenueScreen: View {
         }
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .scrollingTitle(name)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
         .refreshable { attempt += 1 }
         .task(id: "\(key)|\(uid ?? "")|\(attempt)") { await load() }
@@ -129,6 +129,7 @@ struct VenueScreen: View {
                     .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .scrollingTitleAnchor()
                 if venue?.isVerified == true { VerifiedBadge(size: 22) }
             }
             if !place.isEmpty {

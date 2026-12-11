@@ -59,6 +59,8 @@ struct ArchiveBackfillSection: View {
     /// Opens the review; the list presents it, so it outlives this card
     /// (which goes once every show is settled).
     let lookUp: ([Show]) -> Void
+    /// The ×: hides the card until a new show without a setlist turns up.
+    let dismiss: ([Show]) -> Void
 
     var body: some View {
         let shown = candidates.filter { !checked.contains($0.id) && (store.show(id: $0.id)?.setlist.isEmpty ?? false) }
@@ -74,6 +76,15 @@ struct ArchiveBackfillSection: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                         .tint(.brand)
+                    Button { dismiss(shown) } label: {
+                        Image(systemName: "xmark").font(.footnote.weight(.semibold))
+                            .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+                    }
+                    .buttonStyle(.borderless)
+                    .tint(Color.textSecondary)
+                    .padding(.trailing, -Space.x3)
+                    .accessibilityLabel("Dismiss")
+                    .accessibilityHint("Hides this until another show without a setlist turns up")
                 }
             }
             .homeBackgroundRow(Color.surface, verticalGap: 0)

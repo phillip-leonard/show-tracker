@@ -116,11 +116,13 @@ struct ShowDetailView: View {
                         Task { await follow.toggle(show.artist, session: session) }
                     }
                 }
+                // The setlist first, right under the header (4.0.101), then
+                // the numbers and your rating.
+                SetlistSection(show: show, source: source, undo: $undo, reviewStoredProposal: { review = .stored },
+                               bandSongs: bandSongs, resync: resyncButton)
                 ShowTiles(show: show, newForYou: store.newForYou[show.id])
                 ShowRatingButtons(show: show)
                 if let communityRating { CommunityRatingLink(rating: communityRating) }
-                SetlistSection(show: show, source: source, undo: $undo, reviewStoredProposal: { review = .stored },
-                               bandSongs: bandSongs, resync: resyncButton)
                 if let listening {
                     ListenSection(show: show, listening: listening)
                     StreamingSection(platforms: listening.streaming)
@@ -137,7 +139,7 @@ struct ShowDetailView: View {
                     .id(Self.commentsAnchor)
                 OtherShowsAtVenue(show: show)
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             // A readable column on a wide iPad window (layout follows width).
@@ -145,9 +147,9 @@ struct ShowDetailView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(show.artist)
+        // The header carries the band; the bar shows it once the header scrolls away.
+        .scrollingTitle(show.artist)
         .toolbar {
-            // The header carries the band; the title stays for VoiceOver and the back stack.
-            ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
             ToolbarItem(placement: .primaryAction) { moreMenu }
         }
         .sheet(isPresented: $editingNote) {
@@ -345,11 +347,13 @@ struct ShowHeader: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityHint("Opens the band's page")
+                .scrollingTitleAnchor()
             } else {
                 Text(artist.isEmpty ? "Unknown band" : artist)
                     .font(.jakarta(size: 30, weight: .heavy, relativeTo: .largeTitle))
                     .foregroundStyle(Color.amber)
                     .accessibilityAddTraits(.isHeader)
+                    .scrollingTitleAnchor()
             }
             if !place.isEmpty {
                 if let venueKey, !venue.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -1266,14 +1270,14 @@ struct QueuedShowDetail: View {
                            action: ("Delete", { store.discardQueuedShow(showId: entry.showId); dismiss() }))
                 }
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 720, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(entry.display.artist)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .scrollingTitle(entry.display.artist)
         .addOutcomeHandling(flow) { _ in }
     }
 }

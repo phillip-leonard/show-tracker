@@ -6,8 +6,11 @@ import Foundation
 /// case and accents, on the band, the song, the venue and the city.
 public enum ListSearch {
     public static let prompt = "Bands, songs, venues, cities"
-    /// Upcoming shows have no setlist yet, so the prompt doesn't offer songs.
-    public static let upcomingPrompt = "Bands, venues, cities"
+    /// The Shows tab's Past list (4.0.101): it narrows your own shows, so
+    /// the prompt says that rather than listing fields.
+    public static let pastPrompt = "Filter your shows"
+    /// The Shows tab's Upcoming list.
+    public static let upcomingPrompt = "Filter upcoming shows"
 
     /// The text to search for, or nil when there's nothing but spaces.
     public static func term(_ text: String) -> String? {

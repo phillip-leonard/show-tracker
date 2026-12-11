@@ -101,6 +101,7 @@ struct RunPage: View {
                         .font(.jakarta(size: 24, weight: .bold, relativeTo: .title2))
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
+                        .scrollingTitleAnchor()
                     NavigationLink(value: AppRoute.band(slug: run.artistSlug)) {
                         Text(run.artistName)
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
@@ -121,14 +122,14 @@ struct RunPage: View {
                 nights
                 combined
             }
-            .padding(.horizontal, Space.x5)
+            .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
             .padding(.bottom, Space.x8)
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("\(run.artistName) run")
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .scrollingTitle("\(run.artistName) run")
     }
 
     private var nights: some View {
