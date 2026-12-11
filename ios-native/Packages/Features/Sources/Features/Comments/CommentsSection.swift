@@ -22,7 +22,7 @@ struct CommentsSection: View {
                 Text("Comments from everyone at this show are for accounts.")
                     .font(.brand(.sm))
                     .foregroundStyle(Color.textSecondary)
-                Button("Create an account to see comments") { upgrading = true }
+                Button("Create your account") { upgrading = true }
                     .buttonStyle(.brandSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,9 +111,9 @@ private struct CommentsThreadView: View {
         .sheet(item: $person) { PersonSheet(person: $0) }
         .confirmationDialog("Delete this comment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { comment in
-            Button("Delete", role: .destructive) { Task { notice = await store.delete(comment).map { ($0, true) } } }
+            Button("Delete comment", role: .destructive) { Task { notice = await store.delete(comment).map { ($0, true) } } }
         } message: { _ in
-            Text("Replies to it will no longer show.")
+            Text("Replies to it will no longer show. This can't be undone.")
         }
     }
 
@@ -195,8 +195,15 @@ private struct CommentRow: View {
                     Menu {
                         actions
                     } label: {
-                        Image(systemName: "ellipsis").frame(width: 32, height: 24).contentShape(Rectangle())
+                        // A 44pt target around the same glyph; the negative
+                        // padding keeps the header line as tall as before.
+                        Image(systemName: "ellipsis")
+                            .frame(width: 32, height: 24)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
+                    .padding(.vertical, -10)
+                    .padding(.trailing, -6)
                     .tint(Color.textSecondary)
                     .accessibilityLabel("More for \(comment.authorName)'s comment")
                 }
@@ -235,10 +242,12 @@ private struct CommentRow: View {
         // Copy stands in for text selection, which a long press would fight.
         Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = comment.text }
         if mine {
+            Divider()
             Button("Delete comment", systemImage: "trash", role: .destructive, action: onDelete)
         } else {
-            Button("Report comment", systemImage: "flag", action: onReport)
             Button("\(comment.authorName)'s profile", systemImage: "person", action: onPerson)
+            Divider()
+            Button("Report comment", systemImage: "flag", action: onReport)
         }
     }
 }

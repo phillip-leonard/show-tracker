@@ -38,10 +38,10 @@ struct RoutePlaceholder: View {
         case .tours, .tour: "Tours"
         case .statsList(let kind, _): kind.title
         case .wishlist, .wishlistArtist: "Wishlist"
-        case .bucketList: "Bucket List"
+        case .bucketList: "Bucket list"
         case .community: "Community"
         case .festivals, .festival: "Festivals"
-        case .setlistPhotos: "Setlist Photos"
+        case .setlistPhotos: "Setlist photos"
         case .advancedSearch, .advancedSearchWith: "Advanced search"
         case .artistGroups: "By artist"
         case .yourNotes: "Your notes"

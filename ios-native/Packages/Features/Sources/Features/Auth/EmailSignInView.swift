@@ -126,28 +126,43 @@ struct PasswordResetView: View {
                     }
                     .brandRow()
                     if let error { Section { Text(error).foregroundStyle(Color.danger) }.brandRow() }
-                    Section {
-                        Button("Send link") {
-                            busy = true
-                            Task {
-                                defer { busy = false }
-                                do {
-                                    try await session.sendPasswordReset(email: email)
-                                    sent = true
-                                } catch {
-                                    self.error = (error as? APIError)?.message ?? "That didn't go through. Try again."
-                                }
-                            }
-                        }
-                        .disabled(busy || email.isEmpty)
-                    }
-                    .brandRow()
                 }
             }
             .brandScreen()
             .navigationTitle("Reset password")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar {
+                if sent {
+                    // The email is on its way; there's only something to read.
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
+                    ToolbarItem(placement: .confirmationAction) {
+                        if busy {
+                            ProgressView()
+                        } else {
+                            Button("Send link", action: send).disabled(email.isEmpty)
+                        }
+                    }
+                }
+            }
+            .interactiveDismissDisabled(busy)
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func send() {
+        error = nil
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                try await session.sendPasswordReset(email: email)
+                sent = true
+            } catch {
+                self.error = (error as? APIError)?.message ?? "That didn't go through. Try again."
+            }
         }
     }
 }

@@ -166,12 +166,13 @@ struct UpcomingDetail: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
-                    Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete", systemImage: "trash") }
+                    Button { editing = true } label: { Label("Edit show", systemImage: "pencil") }
+                    Divider()
+                    Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete show", systemImage: "trash") }
                 } label: { Label("More", systemImage: "ellipsis") }
                 .confirmationDialog("Delete this upcoming show?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                    Button("Delete", role: .destructive) { dismiss(); store.deleteUpcoming(id: show.id) }
-                } message: { Text("\(show.artist), \(ShowDateText.display(show.date)).") }
+                    Button("Delete show", role: .destructive) { dismiss(); store.deleteUpcoming(id: show.id) }
+                } message: { Text("\(show.artist), \(ShowDateText.display(show.date)). This can't be undone.") }
             }
         }
         .overlay { if flow.busy { ProgressView("Finding the setlist").padding().background(.regularMaterial, in: RoundedRectangle.brand()) } }

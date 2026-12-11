@@ -88,7 +88,9 @@ struct RunScreen: View {
 /// One run (`RunDetailView`): nights, songs and rating, whether it repeated,
 /// night by night, the best night, and the combined setlist.
 struct RunPage: View {
+    @Environment(SessionStore.self) private var session
     let run: RunIndex.Run
+    @State private var follow = FollowFlow()
 
     var body: some View {
         ScrollView {
@@ -127,6 +129,12 @@ struct RunPage: View {
         }
         .navigationTitle("\(run.artistName) run")
         .scrollingTitle("\(run.artistName) run")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                BandMoreMenu(artistName: run.artistName, artistSlug: run.artistSlug, follow: follow)
+            }
+        }
+        .followFlow(follow, session: session)
     }
 
     private var nights: some View {
@@ -258,6 +266,38 @@ private struct NightSetlist: View {
 }
 
 // MARK: - Shared pieces
+
+/// The "…" menu on a run or a tour: follow or unfollow the band (the band
+/// page's follow flow, `FollowFlow`), and open its page. No Share: a run or
+/// a tour is built from your own shows, so its web page shows whoever opens
+/// it their own shows, not yours.
+struct BandMoreMenu: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(AppRouter.self) private var router
+    let artistName: String
+    let artistSlug: String
+    let follow: FollowFlow
+
+    var body: some View {
+        let name = artistName.trimmingCharacters(in: .whitespaces)
+        Menu {
+            if !name.isEmpty {
+                let following = BandFollows.isFollowing(name, in: session.profile?.favoriteArtists ?? [])
+                Button { Task { await follow.toggle(name, session: session) } } label: {
+                    Label(following ? "Unfollow \(name)" : "Follow \(name)", systemImage: following ? "bell.slash" : "bell")
+                }
+                .disabled(follow.busy || session.user == nil)
+            }
+            if !artistSlug.isEmpty {
+                Button { router.push(.band(slug: artistSlug)) } label: {
+                    Label("Open band page", systemImage: "guitars")
+                }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+    }
+}
 
 enum RunText {
     /// "Aug 29 – 31, 2025" (`ShowDateFormat.range`), or one date when the

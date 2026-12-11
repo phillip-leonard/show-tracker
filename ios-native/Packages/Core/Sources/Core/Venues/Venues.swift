@@ -151,11 +151,11 @@ public enum VenueRatings {
 
     /// The optional sub-ratings, in the web's order (`SUB_LABELS`).
     public static let subRatings: [SubRating] = [
-        SubRating(key: "soundQuality", label: "Sound Quality"),
+        SubRating(key: "soundQuality", label: "Sound quality"),
         SubRating(key: "sightlines", label: "Sightlines"),
         SubRating(key: "atmosphere", label: "Atmosphere"),
         SubRating(key: "accessibility", label: "Accessibility"),
-        SubRating(key: "foodDrinks", label: "Food & Drinks"),
+        SubRating(key: "foodDrinks", label: "Food & drinks"),
     ]
     public static let maxReview = 500
 

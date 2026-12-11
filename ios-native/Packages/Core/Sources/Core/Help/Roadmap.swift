@@ -59,8 +59,8 @@ public enum RoadmapColumn: String, CaseIterable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .upnext: "Up Next"
-        case .inprogress: "In Progress"
+        case .upnext: "Up next"
+        case .inprogress: "In progress"
         case .shipped: "Shipped"
         }
     }

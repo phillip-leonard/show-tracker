@@ -65,7 +65,7 @@ struct FriendsList: View {
         .confirmationDialog(confirmRemove.map { "Remove \($0.name) from your friends?" } ?? "",
                             isPresented: Binding(get: { confirmRemove != nil }, set: { if !$0 { confirmRemove = nil } }),
                             titleVisibility: .visible, presenting: confirmRemove) { p in
-            Button("Remove", role: .destructive) { run { await store.remove(friendUid: p.uid, name: p.name) } }
+            Button("Remove friend", role: .destructive) { run { await store.remove(friendUid: p.uid, name: p.name) } }
         } message: { _ in
             Text("You'll stop seeing each other's shows. You can send a new request later.")
         }
@@ -145,14 +145,15 @@ struct FriendsList: View {
                     .disabled(store.busy.contains(friend.friendUid))
                     .swipeActions(edge: .trailing) {
                         // The app's tint would make a destructive action green.
-                        Button("Remove", role: .destructive) { confirmRemove = ref }
+                        Button("Remove friend", role: .destructive) { confirmRemove = ref }
                             .tint(Color.danger)
                         Button("Block") { confirmBlock = ref }
                             .tint(Color.textMuted)
                     }
                     .contextMenu {
                         Button("Remove friend", systemImage: "person.badge.minus", role: .destructive) { confirmRemove = ref }
-                        Button("Block", systemImage: "hand.raised") { confirmBlock = ref }
+                        Divider()
+                        Button("Block \(ref.name)", systemImage: "hand.raised", role: .destructive) { confirmBlock = ref }
                     }
                 }
             } header: {
@@ -358,6 +359,7 @@ private struct InviteRow: View {
             if busy { ProgressView() } else {
                 Menu {
                     Button("Resend", systemImage: "arrow.clockwise", action: resend)
+                    Divider()
                     Button("Withdraw invite", systemImage: "xmark", role: .destructive, action: withdraw)
                 } label: {
                     Image(systemName: "ellipsis.circle")

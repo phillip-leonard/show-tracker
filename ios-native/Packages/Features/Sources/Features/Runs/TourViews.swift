@@ -195,12 +195,14 @@ struct TourScreen: View {
 /// One tour (`TourDetailView`): the stops you caught, first stop, venues,
 /// countries, songs, rating, the songs you first heard on it, and adding more.
 struct TourPage: View {
+    @Environment(SessionStore.self) private var session
     @Environment(ShowsStore.self) private var store
     @Environment(FavoriteToursStore.self) private var favorites
     @Environment(AppRouter.self) private var router
     let tour: TourIndex.Tour
     @State private var adding = false
     @State private var info = false
+    @State private var follow = FollowFlow()
 
     var body: some View {
         let newSongs = TourIndex.newSongs(on: tour, songIndex: store.songIndex)
@@ -250,6 +252,12 @@ struct TourPage: View {
         }
         .navigationTitle(tour.tourName)
         .scrollingTitle(tour.tourName)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                BandMoreMenu(artistName: tour.artistName, artistSlug: tour.artistSlug, follow: follow)
+            }
+        }
+        .followFlow(follow, session: session)
         .sheet(isPresented: $adding) { TourBrowseSheet(start: .tour(artist: tour.artistName, tourName: tour.tourName, mbid: mbid)) }
         .sheet(isPresented: $info) { TourInfoSheet(artistName: tour.artistName, mbid: mbid) }
         .favoriteTourNotice(favorites)
@@ -377,9 +385,12 @@ struct TourInfoSheet: View {
             }
             .navigationTitle("\(artistName) tours")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+            // It only shows something: just Done, on the trailing side.
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .brandScreen()
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .task(id: mbid) { await loadTours() }
         .task(id: tab == .songs ? mbid : nil) { if tab == .songs { await loadSongs() } }
     }

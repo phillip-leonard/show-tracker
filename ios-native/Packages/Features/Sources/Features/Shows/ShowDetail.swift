@@ -64,7 +64,7 @@ struct ShowDetailView: View {
     /// A setlist operation is running (its busy label shows).
     @State private var opBusy = false
     /// What an operation did, said once.
-    @State private var opMessage: String?
+    @State private var opOutcome: SetlistOpOutcome?
     @State private var review: ProposalReview?
     /// The song just deleted, for 12 s of Undo.
     @State private var undo: DeletedSong?
@@ -178,18 +178,20 @@ struct ShowDetailView: View {
         .followFlow(follow, session: session)
         .alert("Make your profile public to share", isPresented: $shareNeedsPublicProfile) {
             Button("OK", role: .cancel) {}
+            // Me opens on Profile, where Public profile is.
+            Button("Open settings") { router.apply(.open(.me, nil)) }
         } message: {
             Text("A show has a page anyone can open only while your profile is public. Turn it on in Me → Profile → Public profile (it needs a handle).")
         }
         .sheet(item: $review) { item in
-            ProposalReviewSheet(review: item, show: show, sourceName: sourceName) { message in
-                opMessage = message
+            ProposalReviewSheet(review: item, show: show, sourceName: sourceName) { outcome in
+                opOutcome = outcome
             }
         }
-        .alert(source?.resync.label ?? "Setlist", isPresented: Binding(get: { opMessage != nil }, set: { if !$0 { opMessage = nil } })) {
+        .alert(opOutcome?.title ?? "Setlist", isPresented: Binding(get: { opOutcome != nil }, set: { if !$0 { opOutcome = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(opMessage ?? "")
+            Text(opOutcome?.message ?? "")
         }
         .alert("Not saved", isPresented: Binding(get: { store.writeProblem != nil }, set: { if !$0 { store.writeProblem = nil } })) {
             Button("OK", role: .cancel) {}
@@ -242,6 +244,7 @@ struct ShowDetailView: View {
             if !isGuest {
                 Button { tagging = true } label: { Label("Tag friends", systemImage: "person.badge.plus") }
             }
+            Divider()
             Button(role: .destructive) { confirmingDelete = true } label: {
                 Label("Delete show", systemImage: "trash")
             }
@@ -284,14 +287,14 @@ struct ShowDetailView: View {
         do {
             if resync.action == .review {
                 let answer = try await ops.propose(showId: show.id)
-                if answer.ok, answer.result != nil { review = .proposed(answer) } else { opMessage = answer.describe(sourceName: sourceName, date: date) }
+                if answer.ok, answer.result != nil { review = .proposed(answer) } else { opOutcome = SetlistOpOutcome(answer, sourceName: sourceName, date: date) }
             } else {
                 let answer = try await ops.resync(showId: show.id)
                 if answer.ok { store.noteSetlistChangedOnServer() }
-                opMessage = answer.describe(sourceName: sourceName, date: date)
+                opOutcome = SetlistOpOutcome(answer, sourceName: sourceName, date: date)
             }
         } catch {
-            opMessage = error.message ?? "Couldn't reach the server. Nothing was changed."
+            opOutcome = .unchanged(error.message ?? "Couldn't reach the server. Nothing was changed.")
         }
     }
 
@@ -675,7 +678,7 @@ struct NoteEditor: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .brandBackground()
+                .brandScreen()
                 .navigationTitle(original.isEmpty ? "Add a note" : "Your note")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -690,6 +693,7 @@ struct NoteEditor: View {
                 .onAppear { focused = true }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -843,15 +847,14 @@ struct SetlistSection: View {
     @ViewBuilder
     private func songMenu(_ song: Song, group: SetGroups.Group, index: Int, options: [String]) -> some View {
         Button { editingSong = song } label: { Label(song.rating == nil ? "Rate and comment" : "Change rating or comment", systemImage: "star") }
-        // Your history with this song (Stage 4, 4-4).
+        // The song's page: your history and the band's, one screen (4.0.103).
         if let route = historyRoute(song) {
             Button { router.push(route) } label: {
-                Label("Your history with this song", systemImage: "music.note")
+                Label("Open song", systemImage: "music.note")
             }
-        }
-        if let bandSongs, let slug = bandSongs.slugs.slug(for: song.name) {
+        } else if let bandSongs, let slug = bandSongs.slugs.slug(for: song.name) {
             Button { router.push(.bandSong(band: bandSongs.band.slug, song: slug)) } label: {
-                Label("\(bandSongs.band.name) stats for this song", systemImage: "chart.bar")
+                Label("Open song", systemImage: "music.note")
             }
         }
         Button { move(group.label, index, -1) } label: { Label("Move up", systemImage: "arrow.up") }
@@ -1177,7 +1180,7 @@ struct QueuedShowDetail: View {
                 case .failed:
                     Notice(title: "Couldn't be added", text: entry.problem ?? "The server didn't accept this show.",
                            symbol: "exclamationmark.triangle", tint: .danger,
-                           action: ("Delete", { store.discardQueuedShow(showId: entry.showId); dismiss() }))
+                           action: ("Delete show", { store.discardQueuedShow(showId: entry.showId); dismiss() }))
                 }
             }
             .padding(.horizontal, Space.x4)

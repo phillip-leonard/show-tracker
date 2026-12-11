@@ -2,7 +2,8 @@ import Core
 import DesignSystem
 import SwiftUI
 
-// Bands (Stage 4, 4-5): the band page and the band's song page, replacing
+// Bands (Stage 4, 4-5): the band page and the band's side of a song page
+// (`BandSongStats`; the page itself is `SongView`), replacing
 // the #451 stand-in (Follow + a web link). Your side comes from your own
 // shows (`BandPersonal`); a band in config/public-artists.json also gets its
 // own stats from the public snapshot (`BandService`, /api/artist), as the
@@ -53,6 +54,21 @@ struct BandScreen: View {
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .scrollingTitle(name)
+        .toolbar {
+            // Follow is the header's button; the menu shares the band's page,
+            // which the web has only for a public band.
+            if let publicBand {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        ShareLink(item: AppRoute.band(slug: publicBand.slug).webURL, subject: Text(name)) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                    } label: {
+                        Label("More", systemImage: "ellipsis")
+                    }
+                }
+            }
+        }
         .followFlow(follow, session: session)
         .refreshable { attempt += 1 }
         .task(id: "\(slug)|\(attempt)") { await load() }
@@ -357,129 +373,65 @@ private struct YouAndBand: View {
                  spokenValue: "played \(BandText.times(song.timesPlayed))")
     }
 
-    /// The band's song page when there is one, else your own song page.
+    /// The song page by the band's slugs when it has song pages, else by
+    /// yours: both routes open the same `SongView`.
     private func route(for entry: SongIndex.Entry) -> AppRoute {
         if let bandSlug, let slug = slugs?.slug(for: entry.title) { return .bandSong(band: bandSlug, song: slug) }
         return .song(artist: SongIndex.artistSlug(personal.artistName), song: SongIndex.songSlug(entry.title))
     }
 }
 
-// MARK: - The band's song page
+// MARK: - The band's side of a song
 
-/// Where `/bands/?band=<slug>&song=<song>` leads: the band's stats for one
-/// song (`/api/artist-song`) and yours beside them.
-struct BandSongScreen: View {
-    @Environment(SessionStore.self) private var session
-    @Environment(ShowsStore.self) private var store
-    @Environment(AppRouter.self) private var router
-    let band: String
-    let song: String
-    @State private var state: SnapshotState<BandSongSnapshot> = .loading
-    @State private var attempt = 0
-
-    private var publicBand: PublicBand? { BandDirectory.band(forSlug: band) }
-
-    var body: some View {
-        Group {
-            switch state {
-            case .loading:
-                LoadingState("Loading the song")
-            case .none:
-                EmptyState("No song stats here", systemImage: "music.note",
-                           message: "We don't have song stats for this band.",
-                           actionTitle: "Open on mysetlists.net") { router.show(AppRoute.bandSong(band: band, song: song).webURL) }
-            case .failed(let error):
-                BandLoadErrorView(error: error, name: publicBand?.name ?? "Song") { attempt += 1 }
-                    .padding(Space.x4)
-            case .ready(let snapshot):
-                if let publicBand {
-                    BandSongPage(snapshot: snapshot, band: publicBand,
-                                 personal: BandPersonal(shows: store.shows, name: publicBand.name, key: publicBand.key))
-                }
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: "\(band)/\(song)|\(attempt)") { await load() }
-    }
-
-    private func load() async {
-        guard let publicBand, publicBand.songPages else { state = .none; return }
-        if let hit = BandService.shared.cachedSong(publicBand.slug, song: song) { state = .ready(hit); return }
-        state = .loading
-        do {
-            state = .ready(try await BandService.shared.song(publicBand.slug, song: song, api: session.api))
-        } catch {
-            state = .failed(error)
-        }
-    }
-}
-
-private struct BandSongPage: View {
+/// The band's own stats for one song (`/api/artist-song`), under the
+/// header "<band> all-time": times played, first and last played, shows
+/// since, the longest gap, recent performances and the source's credit.
+/// Drawn on the song page (`SongView`, Songs/SongViews.swift) under yours.
+struct BandSongStats: View {
     let snapshot: BandSongSnapshot
-    let band: PublicBand
-    let personal: BandPersonal
+    /// Your shows of the band, for "You were there".
+    let personal: BandPersonal?
+
+    /// "Phish all-time", or "<band> recently" when the stats cover only its
+    /// most recent setlists.
+    static func title(_ bandName: String, windowed: Bool) -> String {
+        windowed ? "\(bandName) recently" : "\(bandName) all-time"
+    }
 
     var body: some View {
         let song = snapshot.song
         let artist = snapshot.artist
-        let mine = personal.song(titled: song.name)
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.x6) {
-                VStack(alignment: .leading, spacing: Space.x2) {
-                    NavigationLink(value: AppRoute.band(slug: band.slug)) {
-                        Text(artist.name)
-                            .font(.jakarta(size: 15, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.brand)
-                            .frame(minHeight: TouchTarget.minimum)
+        VStack(alignment: .leading, spacing: Space.x6) {
+            VStack(alignment: .leading, spacing: Space.x2) {
+                SectionHeader(Self.title(artist.name, windowed: artist.coverage?.kind == "window"))
+                StatGrid(Self.tiles(song))
+                if let gap = song.longestGap, gap > 0, let from = song.gapStart, let to = song.gapEnd {
+                    HStack(spacing: Space.x2) {
+                        Tag("gap \(gap.formatted())", style: .bustout)
+                        Text("Longest gap ever, \(RunText.range(from.date, to.date))")
+                            .font(.mono(.caption))
+                            .foregroundStyle(Color.textMuted)
                     }
-                    .buttonStyle(.plain)
-                    Text(song.name)
-                        .font(.pageTitle)
-                        .foregroundStyle(Color.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                        .scrollingTitleAnchor()
-                    Text("Played \(BandText.times(song.timesPlayed)) · you've heard it \(mine.map { BandText.times($0.timesSeen) } ?? "0 times")")
-                        .font(.jakarta(size: 15, relativeTo: .body))
-                        .foregroundStyle(Color.textSecondary)
-                    StatGrid(Self.tiles(song))
-                        .padding(.top, Space.x2)
-                    if let gap = song.longestGap, let from = song.gapStart, let to = song.gapEnd {
-                        HStack(spacing: Space.x2) {
-                            Tag("gap \(gap.formatted())", style: .bustout)
-                            Text("Longest gap ever, \(RunText.range(from.date, to.date))")
-                                .font(.mono(.caption))
-                                .foregroundStyle(Color.textMuted)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Longest gap ever: \(gap) shows, \(ShowDateText.spoken(from.date)) to \(ShowDateText.spoken(to.date))")
-                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Longest gap ever: \(gap) shows, \(ShowDateText.spoken(from.date)) to \(ShowDateText.spoken(to.date))")
                 }
-
-                YourSongStats(songName: song.name, bandName: artist.name, mine: mine, hasShows: !personal.shows.isEmpty)
-
-                if !song.recentPerformances.isEmpty {
-                    BandSection(title: "Recent performances", note: nil) {
-                        ForEach(Array(song.recentPerformances.enumerated()), id: \.offset) { i, night in
-                            NightRow(night: night, mine: personal.show(on: night.date))
-                            if i < song.recentPerformances.count - 1 { RowDivider() }
-                        }
-                    }
-                }
-
-                SourceCredit(artist: artist, extra: song.sourceUrl.map { ("\(song.name) on \(artist.source == "phishnet" ? "Phish.net" : (artist.sourceName ?? "the source")): every performance", $0) })
             }
-            .padding(.horizontal, Space.x4)
-            .padding(.top, Space.x2)
-            .padding(.bottom, Space.x8)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+
+            if !song.recentPerformances.isEmpty {
+                BandSection(title: "Recent performances", note: nil) {
+                    ForEach(Array(song.recentPerformances.enumerated()), id: \.offset) { i, night in
+                        NightRow(night: night, mine: personal?.show(on: night.date))
+                        if i < song.recentPerformances.count - 1 { RowDivider() }
+                    }
+                }
+            }
+
+            SourceCredit(artist: artist, extra: song.sourceUrl.map { ("\(song.name) on \(artist.source == "phishnet" ? "Phish.net" : (artist.sourceName ?? "the source")): every performance", $0) })
         }
-        .navigationTitle(song.name)
-        .scrollingTitle(song.name)
     }
 }
 
-extension BandSongPage {
+extension BandSongStats {
     /// The band's figures for the song. A gap is orange; one with no
     /// shows in it (played at their latest show) isn't a tile.
     static func tiles(_ song: BandSongSnapshot.Song) -> [StatTile.Model?] {
@@ -491,51 +443,6 @@ extension BandSongPage {
             song.longestGap.flatMap { $0 > 0 ? StatTile.Model(value: $0.formatted(), label: "longest gap (shows)") : nil },
             song.kind.map { StatTile.Model(value: $0, label: "song") },
         ]
-    }
-}
-
-/// "Your stats" on a band's song page.
-private struct YourSongStats: View {
-    let songName: String
-    let bandName: String
-    let mine: SongIndex.Entry?
-    let hasShows: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.x2) {
-            SectionHeader("Your stats")
-            if let mine {
-                let gap = mine.currentGap.shows
-                // A gap of 0 reads "last show", as on your own song page.
-                StatGrid([
-                    .count(mine.timesSeen, one: "time heard", many: "times heard"),
-                    StatTile.Model(value: ShowDateText.short(mine.firstSeen.date), label: "first heard", detail: mine.firstSeen.venue),
-                    StatTile.Model(value: ShowDateText.short(mine.lastSeen.date), label: "last heard", detail: mine.lastSeen.venue),
-                    StatTile.Model(value: gap == 0 ? "last show" : "gap \(gap)", label: "your gap", gap: gap > 0),
-                ])
-                Text(gap == 0 ? "You heard it at your most recent \(bandName) show."
-                     : "\(gap) of your \(bandName) show\(gap == 1 ? "" : "s") since you last heard it.")
-                    .font(.jakarta(size: 15, relativeTo: .body))
-                    .foregroundStyle(Color.textSecondary)
-                SectionHeader("Your shows with \(songName)")
-                    .padding(.top, Space.x4)
-                VStack(spacing: 0) {
-                    ForEach(Array(mine.performances.enumerated()), id: \.offset) { i, perf in
-                        NavigationLink(value: AppRoute.show(id: perf.showId)) { PerformanceRow(perf: perf) }
-                            .buttonStyle(.plain)
-                        if i < mine.performances.count - 1 { Divider().overlay(Color.borderSubtle) }
-                    }
-                }
-                .padding(.horizontal, Space.x3)
-                .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
-            } else {
-                Text(hasShows ? "You haven't heard \(songName) at any of your \(bandName) shows yet."
-                     : "You haven't logged a \(bandName) show yet.")
-                    .font(.jakarta(size: 14, relativeTo: .subheadline))
-                    .foregroundStyle(Color.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
     }
 }
 
@@ -813,7 +720,7 @@ private struct SourceCredit: View {
 }
 
 /// Why the band's stats aren't here, with a retry.
-private struct BandLoadErrorView: View {
+struct BandLoadErrorView: View {
     let error: BandLoadError
     let name: String
     let retry: () -> Void

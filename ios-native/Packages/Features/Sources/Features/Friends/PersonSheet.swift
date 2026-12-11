@@ -73,6 +73,7 @@ struct PersonSheet: View {
                 }
 
                 Section {
+                    Button("Report \(name)") { reporting = true }
                     if isBlocked {
                         Button("Unblock \(name)") { run { await store.unblock(uid: person.uid, name: name) } }
                             .disabled(busy)
@@ -80,7 +81,6 @@ struct PersonSheet: View {
                         Button("Block \(name)", role: .destructive) { confirmBlock = true }
                             .disabled(busy)
                     }
-                    Button("Report \(name)") { reporting = true }
                 } footer: {
                     Text(isBlocked
                          ? "You don't see each other's activity, and you can't be friends while they're blocked."
@@ -96,7 +96,7 @@ struct PersonSheet: View {
                 if busy { ToolbarItem(placement: .topBarLeading) { ProgressView() } }
             }
             .confirmationDialog("Remove \(name) from your friends?", isPresented: $confirmRemove, titleVisibility: .visible) {
-                Button("Remove", role: .destructive) { run { await store.remove(friendUid: person.uid, name: name) } }
+                Button("Remove friend", role: .destructive) { run { await store.remove(friendUid: person.uid, name: name) } }
             } message: {
                 Text("You'll stop seeing each other's shows. You can send a new request later.")
             }

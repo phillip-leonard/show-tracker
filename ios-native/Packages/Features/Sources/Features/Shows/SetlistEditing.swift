@@ -105,6 +105,7 @@ struct SongSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func save() {
@@ -164,6 +165,7 @@ struct AddSongSheet: View {
             .onAppear { focused = true }
         }
         .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 
     private func add() {
@@ -207,6 +209,7 @@ struct RateUnratedSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -227,6 +230,27 @@ enum ProposalReview: Identifiable {
     }
 }
 
+/// What a re-sync, accept or decline did, for the show page's alert: a
+/// title that says the outcome and the source's own explanation.
+struct SetlistOpOutcome: Equatable {
+    let title: String
+    let message: String
+
+    init(title: String, message: String) {
+        self.title = title
+        self.message = message
+    }
+
+    init(_ answer: SetlistOpAnswer, sourceName: String, date: String) {
+        self.init(title: answer.ok ? "Setlist updated" : "Setlist unchanged",
+                  message: answer.describe(sourceName: sourceName, date: date))
+    }
+
+    static func unchanged(_ message: String) -> SetlistOpOutcome {
+        SetlistOpOutcome(title: "Setlist unchanged", message: message)
+    }
+}
+
 struct ProposalReviewSheet: View {
     @Environment(ShowsStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -234,7 +258,7 @@ struct ProposalReviewSheet: View {
     let show: Show
     let sourceName: String
     /// What happened, for the page to say.
-    let done: (String) -> Void
+    let done: (SetlistOpOutcome) -> Void
     @State private var busy = false
 
     private var songs: [Song] {
@@ -286,7 +310,7 @@ struct ProposalReviewSheet: View {
                 }
                 .padding(Space.x4)
             }
-            .brandBackground()
+            .brandScreen()
             .navigationTitle("Review setlist")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -315,9 +339,9 @@ struct ProposalReviewSheet: View {
                 answer = try await ops.acceptStored(showId: show.id)
             }
             if answer.ok { store.noteSetlistChangedOnServer() }
-            done(answer.describe(sourceName: from, date: ShowDateText.display(show.date)))
+            done(SetlistOpOutcome(answer, sourceName: from, date: ShowDateText.display(show.date)))
         } catch {
-            done(error.message ?? "Couldn't reach the server. Nothing was changed.")
+            done(.unchanged(error.message ?? "Couldn't reach the server. Nothing was changed."))
         }
         dismiss()
     }
@@ -331,9 +355,9 @@ struct ProposalReviewSheet: View {
         defer { busy = false }
         do {
             let answer = try await ops.reject(showId: show.id)
-            done(answer.ok ? "Kept your setlist." : answer.describe(sourceName: from, date: ShowDateText.display(show.date)))
+            done(answer.ok ? .unchanged("Kept your setlist.") : SetlistOpOutcome(answer, sourceName: from, date: ShowDateText.display(show.date)))
         } catch {
-            done(error.message ?? "Couldn't reach the server. Nothing was changed.")
+            done(.unchanged(error.message ?? "Couldn't reach the server. Nothing was changed."))
         }
         dismiss()
     }

@@ -87,6 +87,8 @@ struct PublicProfilePreviewSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .brandScreen()
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -110,7 +112,7 @@ struct GuestRescueBanner: View {
                 VStack(alignment: .leading, spacing: Space.x1) {
                     Text("Create a free account to keep your shows. Right now they're on a guest account on this phone.")
                         .font(.brand(.sm)).foregroundStyle(Color.textPrimary)
-                    Button("Create free account", action: createAccount)
+                    Button("Create your account", action: createAccount)
                         .font(.brand(.sm, weight: .semibold))
                         .tint(.brand)
                         .frame(minHeight: TouchTarget.minimum)

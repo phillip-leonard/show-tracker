@@ -122,11 +122,13 @@ struct MediaViewer: View {
                 .accessibilityLabel(liked ? "Unlike" : "Like")
                 .accessibilityValue(item.likeCount == 1 ? "1 like" : "\(item.likeCount) likes")
                 Menu {
+                    let noun = MediaThumbnail.noun(item)
                     if mine {
-                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete(item) }
+                        Button("Delete \(noun)", systemImage: "trash", role: .destructive) { onDelete(item) }
                     } else {
-                        Button("Report", systemImage: "flag") { onReport(item) }
                         Button("\(item.uploaderName)'s profile", systemImage: "person") { onPerson(item) }
+                        Divider()
+                        Button("Report \(noun)", systemImage: "flag") { onReport(item) }
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle").font(.title3).frame(width: 44, height: 44)

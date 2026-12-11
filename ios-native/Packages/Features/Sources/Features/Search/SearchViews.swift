@@ -454,7 +454,7 @@ struct AdvancedSearchScreen: View {
             }
             if filters.isActive {
                 Divider()
-                Button(role: .destructive) { filters = ShowSearchFilters() } label: { Label("Clear filters", systemImage: "xmark") }
+                Button { filters = ShowSearchFilters() } label: { Label("Clear filters", systemImage: "xmark") }
             }
         } label: {
             Label("Saved and recent searches", systemImage: "bookmark")
@@ -518,7 +518,7 @@ private struct SearchFiltersSheet: View {
     private var today: String { ShowDate.today() }
 
     var body: some View {
-        FilterSortSheet(showLabel: searching ? "Show \(ShowSearch.countLine(resultCount))" : "Done",
+        FilterSortSheet(showLabel: searching ? "Show \(ShowSearch.countLine(resultCount))" : "Close",
                         canClear: filters.isActive || sort != .newest,
                         clear: { filters = ShowSearchFilters(); sort = .newest }) {
                 SortSection(selection: $sort, options: ShowSearch.Sort.allCases, title: \.title)

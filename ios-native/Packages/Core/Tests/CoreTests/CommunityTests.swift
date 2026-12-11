@@ -41,9 +41,9 @@ struct CommunityTests {
     }
 
     @Test func totalsHideTheUserCountBelowAThousand() throws {
-        #expect(Community.totals(try stats()).map(\.label) == ["Total Shows", "Total Songs"])
+        #expect(Community.totals(try stats()).map(\.label) == ["Total shows", "Total songs"])
         let big = try stats(totalUsers: 1_250)
-        #expect(Community.totals(big).map(\.label) == ["Total Users", "Total Shows", "Total Songs"])
+        #expect(Community.totals(big).map(\.label) == ["Total users", "Total shows", "Total songs"])
         #expect(Community.totals(big).first?.value == 1_250)
         #expect(try stats(totalUsers: "1000").totalUsers == 1_000, "read as Number() reads it")
     }

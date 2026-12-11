@@ -131,7 +131,7 @@ struct FirstShowPrompt: View {
 
             VStack(spacing: Space.x2) {
                 Button { upgrading = true } label: {
-                    Text("Create free account").frame(maxWidth: .infinity)
+                    Text("Create your account").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.brandPrimary)
                 .controlSize(.large)
@@ -143,7 +143,9 @@ struct FirstShowPrompt: View {
         .frame(maxWidth: 480)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .brandScreen()
+        // No NavigationStack here, so `brandScreen()` wouldn't take: the
+        // sheet itself gets the app's background, not the system gray.
+        .presentationBackground(Color.bgBase)
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
         // An account now: nothing left to ask.
         .onChange(of: session.user?.isAnonymous) { _, isGuest in if isGuest == false { dismiss() } }

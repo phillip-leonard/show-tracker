@@ -17,7 +17,7 @@ struct SetlistPhotosScreen: View {
                 SetlistPhotosNeedAnAccount()
             }
         }
-        .navigationTitle("Setlist Photos")
+        .navigationTitle("Setlist photos")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -82,15 +82,15 @@ private struct SetlistPhotosDirectory: View {
                     }
                 }
                 .sheet(item: $person) { PersonSheet(person: $0) }
-                .confirmationDialog("Delete this?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                .confirmationDialog("Delete this setlist photo?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                     titleVisibility: .visible, presenting: deleting) { item in
-                    Button("Delete", role: .destructive) {
+                    Button("Delete setlist photo", role: .destructive) {
                         Task {
                             if let problem = await store.delete(item) { notice = (problem, true) } else { viewing = nil }
                         }
                     }
                 } message: { _ in
-                    Text("It's removed for everyone at this show.")
+                    Text("It's removed for everyone at this show. This can't be undone.")
                 }
         }
     }
