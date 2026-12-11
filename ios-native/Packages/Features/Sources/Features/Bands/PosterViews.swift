@@ -45,12 +45,8 @@ struct HeardToolCard: View {
         let bands = Array(HeardTool.bandsFor(store.shows).prefix(4))
         if let first = bands.first {
             VStack(alignment: .leading, spacing: Space.x3) {
-                Label("How many \(first.band.name) songs have you heard?", systemImage: "sparkles")
-                    .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(Color.textPrimary)
-                    .labelStyle(TintedIconLabel())
-                Text("Every song you've heard live, your rarest catches and bust-outs, and a poster to share.")
-                    .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
+                PromoLabel("How many \(first.band.name) songs have you heard?",
+                           detail: "Every song you've heard live, your rarest catches and bust-outs, and a poster to share.")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Space.x2) {
                         ForEach(bands) { entry in

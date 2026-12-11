@@ -553,3 +553,7 @@ Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DE
   - **Sign-out:** the unsynced sign-out alert asks "Sign out with unsynced changes?". The guest sign-out puts the safe choice first.
   - **Sheets:** Done is always trailing, and short sheets have detents and a drag indicator. Password reset is Cancel and "Send link". Account sheets use the app's background.
   - **Run and tour menus:** Follow and "Open band page". They have no Share, because those web pages are built from the viewer's own shows.
+- **Stats polish (native 4.0.104):**
+  - **"2026 vs 2025":** the card draws the same tiles as All time, 3 + 1, with the year before under each number ("11 in 2025"). The paired bars are gone, and no chart was added. The top band and venue cells look like tiles.
+  - **Rows and cards:** "Rank by shows" is a `BrandRow`. The Year in Review and "How many … songs have you heard?" cards share `PromoLabel` on `brandSubtle`. A top venue shows its name on one line and its city under it.
+

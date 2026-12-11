@@ -113,12 +113,13 @@ struct StatsHome: View {
             if let comparison = YearComparison.make(stats, period: period, today: ShowDate.today()) {
                 Section {
                     YearComparisonCard(comparison: comparison)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 } header: {
                     SectionHeader(comparison.title)
                 } footer: {
                     Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
                 }
-                .brandRow()
             }
 
             topSection("Top bands", numbers.topBands.map { TopEntry(filter: ShowsFilter(kind: .band, title: $0.name), detail: nil, count: $0.count) },
@@ -137,7 +138,7 @@ struct StatsHome: View {
                        all: numbers.venueCount > numbers.topVenues.count ? (AppRoute.statsList(.venues, year: year), "All \(numbers.venueCount.formatted()) venues") : nil)
             // The Songs I've heard tool for the archive bands you've seen (F-11, 6-9).
             if year == nil, !HeardTool.bandsFor(store.shows).isEmpty {
-                Section { HeardToolCard() }.brandRow()
+                Section { HeardToolCard() }.listRowBackground(Color.brandSubtle)
             }
 
             moreSection(periodShows, year: year)
@@ -167,23 +168,7 @@ struct StatsHome: View {
     }
 
     private func reviewLabel(_ title: String, detail: String) -> some View {
-        HStack(spacing: Space.x3) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Color.brand)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.jakarta(size: 16, weight: .bold, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                Text(detail)
-                    .font(.jakarta(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color.textSecondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, Space.x1)
-        .contentShape(Rectangle())
+        PromoLabel(title, detail: detail)
     }
 
     /// Top-rated shows (the web's "Top Shows"), runs (all time) and the
@@ -229,15 +214,8 @@ struct StatsHome: View {
             // The rank opens Community, where the leaderboard is (4.0.86).
             Section {
                 NavigationLink(value: AppRoute.community) {
-                    LabeledContent {
-                        Text("#\(rank)")
-                            .font(.monoCount)
-                            .foregroundStyle(Color.brand)
-                    } label: {
-                        Label("Rank by shows", systemImage: "trophy")
-                            .font(.jakarta(size: 15, relativeTo: .body))
-                            .foregroundStyle(Color.textPrimary)
-                    }
+                    BrandRow("Rank by shows", systemImage: "trophy", value: "#\(rank)",
+                             spokenValue: "number \(rank)")
                 }
                 .accessibilityHint("Opens Community")
             }
@@ -383,7 +361,8 @@ struct TopRow: View {
 
     var body: some View {
         HStack(spacing: Space.x2) {
-            BrandRow(entry.filter.title, subtitle: entry.detail, rank: place,
+            let (title, subtitle) = Self.lines(entry)
+            BrandRow(title, subtitle: subtitle, rank: place,
                      value: "×\(entry.count.formatted())",
                      bar: Double(entry.count) / Double(max(most, 1)),
                      titleColor: entry.filter.kind == .band ? .amber : .textPrimary)
@@ -392,6 +371,17 @@ struct TopRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([entry.filter.title, following ? "following" : nil, entry.detail, entry.count == 1 ? "1 show" : "\(entry.count) shows"]
             .compactMap { $0 }.joined(separator: ", "))
+    }
+
+    /// A venue's name on the first line and its city under it, so a long
+    /// "Red Rocks Amphitheatre, Morrison, CO" isn't cut off; anything else
+    /// as it is.
+    static func lines(_ entry: TopEntry) -> (String, String?) {
+        guard entry.filter.kind == .venue, entry.detail == nil,
+              let comma = entry.filter.title.firstIndex(of: ",") else { return (entry.filter.title, entry.detail) }
+        let name = String(entry.filter.title[..<comma])
+        let city = entry.filter.title[entry.filter.title.index(after: comma)...].trimmingCharacters(in: .whitespaces)
+        return (name, city.isEmpty ? nil : city)
     }
 }
 
