@@ -2,8 +2,9 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// One year against the year before (4.2, option B, picked 2026-12-07):
-/// shows, bands and venues in paired bars, each year's top band and top
+/// One year against the year before (4.2, option B, picked 2026-12-07;
+/// restyled as tiles 2026-12-10): shows, bands and venues as stat tiles with
+/// the year before under each, each year's top band and top
 /// venue, and the average show rating, every number the server's
 /// (`YearComparison`, from `userStats.years`). It replaced Shows by year.
 /// The top band and venue open your shows of them that year.
@@ -17,63 +18,45 @@ struct YearComparisonCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x4) {
-            Grid(alignment: .leading, horizontalSpacing: Space.x3, verticalSpacing: Space.x3) {
-                GridRow {
-                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                    yearLabel(comparison.year, strong: true)
-                    yearLabel(comparison.previous, strong: false)
-                }
-                .accessibilityHidden(true)
-                pair("Shows", current.showCount, prior?.showCount ?? 0)
-                pair("Bands", current.bandCount, prior?.bandCount ?? 0)
-                pair("Venues", current.venueCount, prior?.venueCount ?? 0)
-            }
-            Divider().overlay(Color.borderSubtle)
+            // The same tiles as All time (DESIGN-RULES.md): this year's
+            // number, the year before under it. 3 + 1 with the average.
+            StatGrid(tiles, columns: 3)
             topPair("Top band", current.topBands.first, prior?.topBands.first, kind: .band)
             topPair("Top venue", current.topVenues.first, prior?.topVenues.first, kind: .venue)
-            if let rating = NumberText.rating(current.avgShowRating), current.ratedShowCount > 0 {
-                Divider().overlay(Color.borderSubtle)
-                averageRow(rating)
-            }
         }
-        .padding(.vertical, Space.x2)
+        .padding(.vertical, Space.x1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(comparison.title)
     }
 
     // MARK: Counts
 
-    private func yearLabel(_ year: String, strong: Bool) -> some View {
-        Text(year)
-            .font(.mono(.footnote, weight: .bold))
-            .foregroundStyle(strong ? Color.brand : Color.textSecondary)
-            .gridColumnAlignment(.trailing)
+    var tiles: [StatTile.Model?] {
+        var average: StatTile.Model?
+        if let rating = NumberText.rating(current.avgShowRating), current.ratedShowCount > 0 {
+            let before = prior.flatMap { $0.ratedShowCount > 0 ? NumberText.rating($0.avgShowRating) : nil }
+            average = StatTile.Model(
+                value: "★ \(rating)", label: "avg rating", accent: true,
+                detail: before.map { "★ \($0) in \(comparison.previous)" } ?? "none in \(comparison.previous)",
+                spoken: "Average show rating: \(rating) in \(comparison.year)"
+                    + (before.map { ", \($0) in \(comparison.previous)" } ?? ", none in \(comparison.previous)"))
+        }
+        return [
+            tile(current.showCount, prior?.showCount ?? 0, one: "show", many: "shows", accent: true),
+            tile(current.bandCount, prior?.bandCount ?? 0, one: "band", many: "bands"),
+            tile(current.venueCount, prior?.venueCount ?? 0, one: "venue", many: "venues"),
+            average,
+        ]
     }
 
-    /// A count for both years, with a bar each against the larger.
-    @ViewBuilder private func pair(_ label: String, _ now: Int, _ before: Int) -> some View {
-        GridRow(alignment: .firstTextBaseline) {
-            // Lowercase, as a stat tile's label (DESIGN-RULES.md).
-            Text(label.lowercased())
-                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                .foregroundStyle(Color.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(now.formatted())
-                .font(.mono(.subheadline, weight: .bold))
-                .foregroundStyle(Color.brand)
-                .gridColumnAlignment(.trailing)
-            Text(before.formatted())
-                .font(.mono(.subheadline, weight: .semibold))
-                .foregroundStyle(Color.textSecondary)
-                .gridColumnAlignment(.trailing)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(now.formatted()) in \(comparison.year), \(before.formatted()) in \(comparison.previous)")
-        GridRow {
-            PairedBars(now: now, before: before)
-                .gridCellColumns(3)
-        }
-        .accessibilityHidden(true)
+    /// This year's count, with the year before as the tile's detail line.
+    private func tile(_ now: Int, _ before: Int, one: String, many: String, accent: Bool = false) -> StatTile.Model? {
+        guard now > 0 else { return nil }
+        let label = now == 1 ? one : many
+        return StatTile.Model(
+            value: now.formatted(), label: label, accent: accent,
+            detail: before > 0 ? "\(before.formatted()) in \(comparison.previous)" : "none in \(comparison.previous)",
+            spoken: "\(many.capitalized): \(now.formatted()) in \(comparison.year), \(before.formatted()) in \(comparison.previous)")
     }
 
     // MARK: Top band and venue
@@ -122,8 +105,9 @@ struct YearComparisonCard: View {
                         .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
-                .padding(Space.x3)
-                .background(Color.surfaceHover, in: shape)
+                .padding(Space.x2 + 2)
+                .background(Color.surface, in: shape)
+                .overlay(shape.strokeBorder(Color.borderSubtle))
                 .contentShape(shape)
             }
             .buttonStyle(.plain)
@@ -134,51 +118,8 @@ struct YearComparisonCard: View {
                 .font(.jakarta(size: 13, relativeTo: .footnote))
                 .foregroundStyle(Color.textMuted)
                 .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
-                .padding(Space.x3)
+                .padding(Space.x2 + 2)
                 .overlay(shape.strokeBorder(Color.borderSubtle))
         }
-    }
-
-    // MARK: Average
-
-    private func averageRow(_ rating: String) -> some View {
-        let before = prior.flatMap { $0.ratedShowCount > 0 ? NumberText.rating($0.avgShowRating) : nil }
-        return HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
-            Text("avg rating")
-                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                .foregroundStyle(Color.textPrimary)
-            Spacer(minLength: Space.x2)
-            Text(rating)
-                .font(.mono(.subheadline, weight: .bold))
-                .foregroundStyle(Color.brand)
-            Text(before ?? "–")
-                .font(.mono(.subheadline, weight: .semibold))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Average show rating: \(rating) in \(comparison.year)"
-                            + (before.map { ", \($0) in \(comparison.previous)" } ?? ", none in \(comparison.previous)"))
-    }
-}
-
-/// Two bars against the larger of the two: the year in mint, the year
-/// before muted.
-private struct PairedBars: View {
-    let now: Int
-    let before: Int
-
-    var body: some View {
-        let most = Double(max(now, before, 1))
-        GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 3) {
-                bar(Color.brand, width: geo.size.width * Double(now) / most)
-                bar(Color.textMuted.opacity(0.6), width: geo.size.width * Double(before) / most)
-            }
-        }
-        .frame(height: 13)
-    }
-
-    private func bar(_ color: Color, width: CGFloat) -> some View {
-        Capsule().fill(color).frame(width: max(width, 0), height: 5)
     }
 }

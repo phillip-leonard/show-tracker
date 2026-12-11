@@ -85,3 +85,8 @@ The star and the number are both in primary text, as the show card draws them. N
   - A sheet that only shows something has just "Done" in `.confirmationAction`.
   - A filter sheet applies as you go: "Clear all" leading, and one "Show N shows" button at the bottom that closes it.
   - Short sheets set `.presentationDetents([.medium, .large])` and show the drag indicator.
+
+## Promo cards
+
+A card that offers something (Year in Review, the songs-heard poster, Relive) is a `PromoLabel` (green SF Symbol, bold title, one line under it) on `Color.brandSubtle`. Use it; don't draw a card's own title row.
+
