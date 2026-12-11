@@ -341,13 +341,14 @@ private struct MeLibrarySection: View {
 /// there's a page to share (a handle and a public profile).
 private struct MeProfileHeader: View {
     @Environment(ShowsStore.self) private var shows
+    @Environment(AppRouter.self) private var router
     let user: SessionStore.User?
     let profile: UserProfile?
 
     private var isGuest: Bool { user?.isAnonymous == true }
 
     var body: some View {
-        ProfileHeader(name: name, handle: isGuest ? nil : profile?.handle, detail: detail, tiles: tiles) {
+        ProfileHeader(name: name, handle: isGuest ? nil : profile?.handle, detail: detail, tiles: tiles, tileAction: open) {
             if isGuest {
                 Image(systemName: "person.crop.circle.badge.questionmark")
                     .resizable()
@@ -377,10 +378,20 @@ private struct MeProfileHeader: View {
     private var tiles: [StatTile.Model?] {
         let stats = shows.stats
         return [
-            .count(stats?.showCount, one: "show", many: "shows"),
-            .count(stats?.songCount, one: "song heard", many: "songs heard"),
-            .count(stats?.venueCount, one: "venue", many: "venues"),
+            .count(stats?.showCount, one: "show", many: "shows", key: "shows", hint: "Opens your shows"),
+            .count(stats?.songCount, one: "song heard", many: "songs heard", key: "songs", hint: "Opens your songs"),
+            .count(stats?.venueCount, one: "venue", many: "venues", key: "venues", hint: "Opens your venues"),
         ]
+    }
+
+    /// The same places Stats' All time tiles open.
+    private func open(_ key: String) {
+        switch key {
+        case "shows": router.openShowsList()
+        case "songs": router.push(.songs)
+        case "venues": router.push(.statsList(.venues, year: nil))
+        default: break
+        }
     }
 
     static func provider(_ user: SessionStore.User?) -> String? {

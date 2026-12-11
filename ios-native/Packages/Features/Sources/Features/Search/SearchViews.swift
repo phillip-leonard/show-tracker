@@ -331,10 +331,11 @@ struct AdvancedSearchScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: ListSearch.prompt)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            // One group: Filter & sort, then the "…" menu (DESIGN-RULES.md).
+            ToolbarItemGroup(placement: .primaryAction) {
                 FilterSortButton(count: chips.count) { editing = true }
+                searchesMenu
             }
-            ToolbarItem(placement: .primaryAction) { searchesMenu }
         }
         .sheet(isPresented: $editing) {
             SearchFiltersSheet(filters: $filters, sort: $sort, resultCount: results.count, searching: searching,
@@ -457,8 +458,9 @@ struct AdvancedSearchScreen: View {
                 Button { filters = ShowSearchFilters() } label: { Label("Clear filters", systemImage: "xmark") }
             }
         } label: {
-            Label("Saved and recent searches", systemImage: "bookmark")
+            Label("More", systemImage: "ellipsis")
         }
+        .accessibilityLabel("Saved and recent searches")
     }
 
     private var saved: [SavedSearch] { savedSearches.saved }

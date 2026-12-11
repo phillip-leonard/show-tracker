@@ -85,7 +85,8 @@ struct TourBrowseSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                // "Close" once nights were added: they stay added, so it isn't a cancel.
+                ToolbarItem(placement: .cancellationAction) { Button(result == nil ? "Cancel" : "Close") { dismiss() } }
                 if step == .nights, nights != nil {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(selected.isEmpty ? "Add" : "Add \(selected.count)") {

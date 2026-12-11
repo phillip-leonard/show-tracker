@@ -10,6 +10,8 @@ public struct ProfileHeader<Avatar: View, Accessory: View>: View {
     let detail: String?
     let tag: String?
     let tiles: [StatTile.Model?]
+    /// A tap on a tile with a `key` (Me's totals open what they count).
+    let tileAction: ((String) -> Void)?
     let avatar: Avatar
     let accessory: Accessory
 
@@ -18,6 +20,7 @@ public struct ProfileHeader<Avatar: View, Accessory: View>: View {
 
     public init(name: String, handle: String? = nil, detail: String? = nil, tag: String? = nil,
                 tiles: [StatTile.Model?] = [],
+                tileAction: ((String) -> Void)? = nil,
                 @ViewBuilder avatar: () -> Avatar,
                 @ViewBuilder accessory: () -> Accessory = { EmptyView() }) {
         self.name = name
@@ -25,6 +28,7 @@ public struct ProfileHeader<Avatar: View, Accessory: View>: View {
         self.detail = detail
         self.tag = tag
         self.tiles = tiles
+        self.tileAction = tileAction
         self.avatar = avatar()
         self.accessory = accessory()
     }
@@ -63,7 +67,7 @@ public struct ProfileHeader<Avatar: View, Accessory: View>: View {
                 accessory
             }
             if tiles.contains(where: { $0 != nil }) {
-                StatGrid(tiles)
+                StatGrid(tiles, action: tileAction)
             }
         }
     }
