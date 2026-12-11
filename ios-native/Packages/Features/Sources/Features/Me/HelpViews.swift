@@ -30,7 +30,7 @@ struct HowToUseScreen: View {
                                 }
                             }
                         } header: {
-                            Label(section.title, systemImage: section.symbol ?? "questionmark.circle")
+                            SectionHeader(section.title, systemImage: section.symbol ?? "questionmark.circle")
                         }
                         .brandRow()
                     }
@@ -65,7 +65,7 @@ struct WhatsNewScreen: View {
                     Section {
                         ReleaseItems(release: release)
                     } header: {
-                        Text("\(release.title) · \(release.version)")
+                        SectionHeader("\(release.title) · \(release.version)")
                     }
                     .brandRow()
                 }
@@ -177,7 +177,7 @@ struct FeedbackScreen: View {
                 }
                 .brandRow()
             } else {
-                Section("What kind?") {
+                Section {
                     Picker("Kind", selection: $draft.kind) {
                         ForEach(FeedbackKind.allCases) { Text($0.label).tag($0) }
                     }
@@ -188,6 +188,8 @@ struct FeedbackScreen: View {
                             ForEach(RoadmapCategory.allCases) { Text($0.label).tag($0) }
                         }
                     }
+                } header: {
+                    SectionHeader("What kind?")
                 }
                 .brandRow()
 
@@ -196,7 +198,7 @@ struct FeedbackScreen: View {
                         .lineLimit(5...12)
                         .focused($focused)
                 } header: {
-                    Text("Your message")
+                    SectionHeader("Your message")
                 } footer: {
                     Text(isAccount
                          ? "Your message and first name go to the MySetlists team. No email address is attached."
@@ -297,11 +299,7 @@ struct RoadmapScreen: View {
                         }
                     }
                 } header: {
-                    HStack {
-                        Text(column.label)
-                        Spacer()
-                        Text("\(items.count)")
-                    }
+                    SectionHeader(column.label, count: items.isEmpty ? nil : "\(items.count)")
                 }
                 .brandRow()
             }

@@ -64,7 +64,7 @@ struct PublicProfilePreviewSheet: View {
                     ])
                 }
                 .brandRow()
-                Section("Recent shows") {
+                Section {
                     if preview.recent.isEmpty {
                         Text("No shows logged yet.").foregroundStyle(Color.textSecondary)
                     }
@@ -75,11 +75,13 @@ struct PublicProfilePreviewSheet: View {
                                 .font(.caption).foregroundStyle(Color.textSecondary)
                         }
                     }
+                } header: {
+                    SectionHeader("Recent shows")
                 }
                 .brandRow()
                 Section {
                 } footer: {
-                    Text("Your notes, photos, wishlists and friends are never on your public page.")
+                    Text("Anyone with the link can see the shows, dates, venues, artists and setlists you've logged, and your own ratings. Your notes, photos, wishlists and friends are never on your public page.")
                 }
             }
             .navigationTitle("What strangers would see")

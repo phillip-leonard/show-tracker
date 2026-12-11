@@ -556,4 +556,9 @@ Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DE
 - **Stats polish (native 4.0.104):**
   - **"2026 vs 2025":** the card draws the same tiles as All time, 3 + 1, with the year before under each number ("11 in 2025"). The paired bars are gone, and no chart was added. The top band and venue cells look like tiles.
   - **Rows and cards:** "Rank by shows" is a `BrandRow`. The Year in Review and "How many … songs have you heard?" cards share `PromoLabel` on `brandSubtle`. A top venue shows its name on one line and its city under it.
+- **Me (native 4.0.105), M1 to M6:**
+  - **Header:** `ProfileHeader` (as on the friend screen) with shows, songs heard and venues tiles, above the segments.
+  - **Library counts:** Wishlist and Bucket list show a count, hidden at 0. Setlist photos has none, because that screen shows everyone's photos.
+  - **Profile:** icons on every row; "Profile", "Public page" and "Privacy" sections with one-line footers.
+  - **Settings:** Notifications (push, Alert settings, Email notifications screen), Account, Help (5 rows plus About), then Sign out and Delete my account unchanged (M7 not taken). About holds Release notes, the Community Guidelines, Terms, Privacy and Version, with the five-tap rows.
 

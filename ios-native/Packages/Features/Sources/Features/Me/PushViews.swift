@@ -3,61 +3,103 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// Me → Settings → Push notifications (Stage 3, Part 5): whether this iPhone gets
-/// push, as the web's PushAlertsCard. Turning it on is offered only while
-/// `config/app.iosPushOfferEnabled` is on (off today); with it off, the row
-/// stays hidden until permission has been decided, as the web does.
-struct PushSettingsSection: View {
+/// Me → Settings → Notifications (M4), one section: whether this iPhone
+/// gets push (Stage 3, Part 5, as the web's PushAlertsCard), Alert settings
+/// for the bands you follow (guests too, D-2), and Email notifications
+/// (accounts with an address). Turning push on is offered only while
+/// `config/app.iosPushOfferEnabled` is on (off today); with it off, the push
+/// row stays hidden until permission has been decided, as the web does.
+struct NotificationsSection: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
     private let push = PushCenter.shared
     @State private var asking = false
+    /// An account with an email address: the two email switches.
+    let showsEmail: Bool
 
     private var offerEnabled: Bool { session.appConfig?.iosPushOfferEnabled == true }
 
     var body: some View {
-        Group {
-            switch push.authorization {
-            case .authorized, .provisional, .ephemeral:
-                Section {
-                    LabeledContent("Push notifications", value: "On")
-                } footer: {
-                    Text("Band alerts and anniversaries can come to this iPhone. Choose which in each alert's settings, or turn them all off in iOS Settings.")
-                }
-                .brandRow()
-            case .denied:
-                Section {
-                    LabeledContent("Push notifications", value: "Off")
-                    Button("Open iOS Settings") {
-                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                } footer: {
-                    Text("Notifications for MySetlists are off in iOS Settings. Alerts still reach you by email if you've chosen email.")
-                }
-                .brandRow()
-            default:
-                if offerEnabled {
-                    Section {
-                        Button {
-                            asking = true
-                            Task { await push.requestPermission(offerEnabled: offerEnabled); asking = false }
-                        } label: {
-                            HStack {
-                                Text("Turn on push notifications")
-                                if asking { Spacer(); ProgressView() }
-                            }
-                        }
-                        .disabled(asking)
-                    } footer: {
-                        Text("Get band alerts and anniversaries on this iPhone.")
-                    }
-                    .brandRow()
+        Section {
+            pushRows
+            NavigationLink { AlertSettingsView() } label: {
+                MeRowLabel("Alert settings", systemImage: "slider.horizontal.3")
+            }
+            if showsEmail {
+                NavigationLink { EmailNotificationsScreen() } label: {
+                    MeRowLabel("Email notifications", systemImage: "envelope")
                 }
             }
+        } header: {
+            SectionHeader("Notifications")
+        } footer: {
+            Text(footer)
         }
+        .brandRow()
         .task { await push.refreshAuthorization() }
         // Changed in iOS Settings while the app was away.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await push.refreshAuthorization() } } }
+    }
+
+    @ViewBuilder private var pushRows: some View {
+        switch push.authorization {
+        case .authorized, .provisional, .ephemeral:
+            LabeledContent {
+                Text("On")
+            } label: {
+                MeRowLabel("Push notifications", systemImage: "bell.badge")
+            }
+        case .denied:
+            LabeledContent {
+                Text("Off")
+            } label: {
+                MeRowLabel("Push notifications", systemImage: "bell.slash")
+            }
+            Button {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            } label: {
+                MeRowLabel("Open iOS Settings", systemImage: "gear")
+            }
+        default:
+            if offerEnabled {
+                Button {
+                    asking = true
+                    Task { await push.requestPermission(offerEnabled: offerEnabled); asking = false }
+                } label: {
+                    HStack {
+                        MeRowLabel("Turn on push notifications", systemImage: "bell.badge")
+                        if asking { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(asking)
+            }
+        }
+    }
+
+    /// One line for the section, by this iPhone's push state.
+    private var footer: String {
+        switch push.authorization {
+        case .authorized, .provisional, .ephemeral:
+            "Choose which alerts reach this iPhone in Alert settings."
+        case .denied:
+            "Push is off in iOS Settings. Alerts you chose by email still arrive."
+        default:
+            offerEnabled ? "Get band alerts and anniversaries on this iPhone."
+                         : "Which alerts you get for the bands you follow, and how."
+        }
+    }
+}
+
+/// Me → Settings → Notifications → Email notifications (M4): the two email
+/// switches (`EmailPreferencesSection`), accounts with an address only.
+struct EmailNotificationsScreen: View {
+    var body: some View {
+        List {
+            EmailPreferencesSection()
+        }
+        .brandScreen()
+        .navigationTitle("Email notifications")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -103,7 +145,7 @@ struct PushDiagnosticsView: View {
                     Button("Copy FCM token") { UIPasteboard.general.string = token }
                 }
             } header: {
-                Text("This iPhone")
+                SectionHeader("This iPhone")
             } footer: {
                 Text("APNs gives this iPhone a token, then Firebase turns it into the FCM token that pushes are sent to. The last error from either step shows here.")
             }
@@ -115,7 +157,7 @@ struct PushDiagnosticsView: View {
                         .disabled(sending)
                 }
             } header: {
-                Text("Send a test push to your devices")
+                SectionHeader("Send a test push to your devices")
             } footer: {
                 if let result { Text(result) } else { Text("Each opens its link when tapped. Lock the phone or leave the app to see it arrive as a banner.") }
             }

@@ -1,0 +1,12 @@
+A fresh look, and one that's the same everywhere.
+
+• New colors: MySetlists now matches mysetlists.net, with navy backgrounds, green buttons and amber band names, ratings and anniversaries.
+• Every screen uses the same tiles, rows, buttons and dates, so things look and work alike wherever you are.
+• A lighter Shows header: your shows, artists and venues on one line under Past and Upcoming. Tap it to open Stats.
+• On a show, the setlist comes first.
+• One page for every song: tap a song anywhere to see your history with it and the band's all-time stats together.
+• Touch and hold a show to rate it, follow the band or tag friends. Band, run and tour pages have a … menu.
+• Stats: This Year vs Last Year compares shows, bands, venues and your average rating. Tap your top band or venue to see those shows.
+• Me: your profile and totals at the top. Settings are grouped into Notifications, Account and Help, with the legal pages under About.
+• The search field on the Search tab is there as soon as you open it.
+• Bug fixes and polish.

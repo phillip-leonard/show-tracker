@@ -11,9 +11,11 @@ enum MeLinks {
 }
 
 /// Name, handle, photo, public profile, activity sharing and the
-/// leaderboard: accounts only,
-/// as on the web's Profile page. Values come from the live profile
-/// (`SessionStore.profile`), so a change made on the web shows here too.
+/// leaderboard: accounts only, as on the web's Profile page. Values come
+/// from the live profile (`SessionStore.profile`), so a change made on the
+/// web shows here too. Three sections (M3), each with a one-line footer:
+/// the full list of what a public page shows is in its preview sheet, and
+/// the name filter is on the name's own screen.
 struct ProfileSection: View {
     @Environment(SessionStore.self) private var session
     @State private var previewing = false
@@ -27,76 +29,98 @@ struct ProfileSection: View {
             NavigationLink {
                 NameEditor(current: profile?.displayName ?? session.user?.displayName ?? "")
             } label: {
-                LabeledContent("Name", value: profile?.displayName ?? "Not set")
+                LabeledContent {
+                    Text(profile?.displayName ?? "Not set")
+                } label: {
+                    MeRowLabel("Name", systemImage: "person")
+                }
             }
             if let handle = profile?.handle {
-                LabeledContent("Handle", value: "@\(handle)")
+                LabeledContent {
+                    Text("@\(handle)")
+                } label: {
+                    MeRowLabel("Handle", systemImage: "at")
+                }
             } else {
-                NavigationLink { HandleClaim() } label: { LabeledContent("Handle", value: "Not set") }
+                NavigationLink { HandleClaim() } label: {
+                    LabeledContent {
+                        Text("Not set")
+                    } label: {
+                        MeRowLabel("Handle", systemImage: "at")
+                    }
+                }
             }
             NavigationLink(value: AppRoute.profilePhoto) {
-                LabeledContent("Photo", value: (profile?.photoURL ?? "").isEmpty ? "None" : "Set")
+                LabeledContent {
+                    Text((profile?.photoURL ?? "").isEmpty ? "None" : "Set")
+                } label: {
+                    MeRowLabel("Photo", systemImage: "photo")
+                }
             }
         } header: {
-            Text("Profile")
+            SectionHeader("Profile")
         } footer: {
-            Text("Your name appears next to anything you share. It goes through the same filter as comments.")
+            Text("Shown next to anything you share.")
         }
         .brandRow()
 
         Section {
-            Toggle("Make my profile public", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { profile?.publicProfile == true },
                 set: { on in if let uid { settings.setPublicProfile(on, uid: uid) } }
-            ))
+            )) {
+                MeRowLabel("Make my profile public", systemImage: "globe")
+            }
             .disabled(profile?.handle == nil)
             .tint(.brand)
             if profile?.publicProfile == true, let handle = profile?.handle, let url = ProfileSettings.publicProfileURL(handle: handle) {
                 Link(destination: url) {
-                    Label("mysetlists.net/u/\(handle.lowercased())", systemImage: "globe")
+                    MeRowLabel("mysetlists.net/u/\(handle.lowercased())", systemImage: "link")
                 }
-                ShareLink("Share your page", item: url)
+                ShareLink(item: url) {
+                    MeRowLabel("Share your page", systemImage: "square.and.arrow.up")
+                }
             }
             if let handle = profile?.handle {
-                Button("Preview what strangers see", systemImage: "eye") { previewing = true }
-                    .sheet(isPresented: $previewing) {
-                        PublicProfilePreviewSheet(handle: handle, name: profile?.displayName ?? "Music fan")
-                    }
+                Button { previewing = true } label: {
+                    MeRowLabel("Preview what strangers see", systemImage: "eye")
+                }
+                .sheet(isPresented: $previewing) {
+                    PublicProfilePreviewSheet(handle: handle, name: profile?.displayName ?? "Music fan")
+                }
             }
         } header: {
-            Text("Public profile")
+            SectionHeader("Public page")
         } footer: {
             if profile?.handle == nil {
-                Text("Claim a handle first. Your page would be mysetlists.net/u/your-handle.")
+                Text("Claim a handle first, for mysetlists.net/u/your-handle.")
             } else if profile?.publicProfile == true {
-                Text("Your profile is public. Anyone with the link can see the shows, dates, venues, artists and setlists you've logged, and your own ratings.")
+                Text("Anyone with the link sees your shows and ratings. Never your notes.")
             } else {
-                Text("Off by default. Turning it on makes your page visible to anyone with the link: your shows, dates, venues, artists, setlists and your own ratings. Never your notes.")
+                Text("When on, anyone with the link sees your shows and ratings. Never your notes.")
             }
         }
         .brandRow()
 
         Section {
-            Toggle("Show my activity to friends", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { profile?.shareActivity ?? true },
                 set: { on in if let uid { settings.setShareActivity(on, uid: uid) } }
-            ))
+            )) {
+                MeRowLabel("Show my activity to friends", systemImage: "person.2")
+            }
             .tint(.brand)
-        } header: {
-            Text("Activity feed")
-        } footer: {
-            Text("When you add or rate a show, comment on one or share a photo, your friends see it in their activity. Never your notes. Turn this off and your friends stop seeing your activity, past entries included.")
-        }
-        .brandRow()
-
-        Section {
-            Toggle("Show me on the community leaderboard", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { profile?.showOnLeaderboard ?? true },
                 set: { on in if let uid { settings.setShowOnLeaderboard(on, uid: uid) } }
-            ))
+            )) {
+                MeRowLabel("Show me on the community leaderboard", systemImage: "trophy")
+            }
             .tint(.brand)
+        } header: {
+            SectionHeader("Privacy")
         } footer: {
-            Text("The Community page lists the people with the most shows and the most rated songs, by first name. Turn this off to leave those lists. Your own rank stays on your Stats.")
+            Text("Friends never see your notes. The leaderboard lists you by first name.")
         }
         .brandRow()
     }
@@ -123,7 +147,7 @@ struct NameEditor: View {
                     .onSubmit { Task { await save() } }
             } footer: {
                 if let problem { Text(problem).foregroundStyle(Color.danger) }
-                else { Text("Shown next to anything you share, and to friends.") }
+                else { Text("Shown next to anything you share, and to friends. It goes through the same filter as comments.") }
             }
             .brandRow()
         }
@@ -284,7 +308,7 @@ struct PhotoURLEditor: View {
                     .submitLabel(.done)
                     .onSubmit { Task { await saveLink() } }
             } header: {
-                Text("Or a link to a picture")
+                SectionHeader("Or a link to a picture")
             }
             .brandRow()
         }
@@ -368,7 +392,8 @@ struct PhotoURLEditor: View {
 }
 
 /// The two email switches, from `update-email-preferences` (the server's
-/// answer wins: it counts an unsubscribe from before the account existed).
+/// answer wins: it counts an unsubscribe from before the account existed),
+/// on Me → Settings → Notifications → Email notifications.
 struct EmailPreferencesSection: View {
     @Environment(SessionStore.self) private var session
     @State private var prefs: ProfileSettings.EmailPreferences?
@@ -405,8 +430,6 @@ struct EmailPreferencesSection: View {
                     HStack { Text("Loading your email settings"); Spacer(); ProgressView() }
                         .foregroundStyle(Color.textSecondary)
                 }
-            } header: {
-                Text("Email")
             } footer: {
                 if let problem {
                     HStack {
@@ -470,9 +493,10 @@ struct EmailPreferencesSection: View {
     }
 }
 
-/// Which sign-in methods this account has. Linking another isn't offered
-/// yet; a guest links one by creating an account.
-struct ConnectedAccountsSection: View {
+/// Which sign-in methods this account has, as rows of Me → Settings →
+/// Account (M5). Linking another isn't offered yet; a guest links one by
+/// creating an account.
+struct ConnectedAccountsRows: View {
     let user: SessionStore.User?
 
     private var methods: [(name: String, symbol: String, detail: String?)] {
@@ -485,27 +509,22 @@ struct ConnectedAccountsSection: View {
     }
 
     var body: some View {
-        Section {
-            if user?.isAnonymous == true {
-                Label("None yet: this is a guest account", systemImage: "person.crop.circle.badge.questionmark")
-                    .foregroundStyle(Color.textSecondary)
-            } else {
-                ForEach(methods, id: \.name) { method in
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(method.name)
-                            if let detail = method.detail {
-                                Text(detail).font(.jakarta(size: 12, relativeTo: .caption)).foregroundStyle(Color.textSecondary)
-                            }
+        if user?.isAnonymous == true {
+            Label("No sign-in yet: this is a guest account", systemImage: "person.crop.circle.badge.questionmark")
+                .foregroundStyle(Color.textSecondary)
+        } else {
+            ForEach(methods, id: \.name) { method in
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Signed in with \(method.name)")
+                        if let detail = method.detail {
+                            Text(detail).font(.jakarta(size: 12, relativeTo: .caption)).foregroundStyle(Color.textSecondary)
                         }
-                    } icon: {
-                        Image(systemName: method.symbol).foregroundStyle(Color.brand)
                     }
+                } icon: {
+                    Image(systemName: method.symbol).foregroundStyle(Color.brand)
                 }
             }
-        } header: {
-            Text("Signed in with")
         }
-        .brandRow()
     }
 }
