@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A small label on a card: "8 new for you" (green), "3 bustouts" (orange),
-/// "+2 friends" (outlined). Not a control. Whoever builds a tag decides
+/// A small label: "debut" (green), "gap 97" (orange), "cover" (outlined),
+/// and on a show card "8 new for you" (a green tint) and "+2 friends"
+/// (plain text), so the card's accents stay few. Not a control. Whoever builds a tag decides
 /// whether it has data; `Tag.counted` returns nothing for a missing or zero
 /// count, so a tag is never shown as 0.
 public struct Tag: View {
@@ -10,8 +11,12 @@ public struct Tag: View {
         case accent
         /// Filled orange: "bustouts", "gap N".
         case bustout
-        /// Outlined: "+N friends", neutral facts.
+        /// Outlined: neutral facts ("cover", "heard 3×").
         case outline
+        /// A green tint with green text: "new for you" on a show card.
+        case tint
+        /// Plain secondary text, no fill or outline: "+2 friends" on a show card.
+        case plain
     }
 
     public let text: String
@@ -31,9 +36,9 @@ public struct Tag: View {
     public var body: some View {
         let shape = RoundedRectangle.brand(Radius.tag)
         Text(text)
-            .font(.jakarta(size: 11, weight: style == .outline ? .semibold : .bold, relativeTo: .caption2))
+            .font(.jakarta(size: 11, weight: style == .outline || style == .plain ? .semibold : .bold, relativeTo: .caption2))
             .lineLimit(1)
-            .padding(.horizontal, Space.x2)
+            .padding(.horizontal, style == .plain ? 0 : Space.x2)
             .padding(.vertical, 2)
             .foregroundStyle(foreground)
             .background(fill, in: shape)
@@ -44,7 +49,8 @@ public struct Tag: View {
         switch style {
         case .accent: .onAccent
         case .bustout: .onBustout
-        case .outline: .textSecondary
+        case .outline, .plain: .textSecondary
+        case .tint: .brandText
         }
     }
 
@@ -52,7 +58,8 @@ public struct Tag: View {
         switch style {
         case .accent: .brand
         case .bustout: .bustout
-        case .outline: .clear
+        case .outline, .plain: .clear
+        case .tint: .brandSubtle
         }
     }
 }
@@ -62,7 +69,11 @@ public struct Tag: View {
         FlowLayout {
             Tag("8 new for you", style: .accent)
             Tag("3 bustouts", style: .bustout)
-            Tag("+2 friends", style: .outline)
+            Tag("cover", style: .outline)
+        }
+        FlowLayout {
+            Tag("8 new for you", style: .tint)
+            Tag("+2 friends", style: .plain)
         }
         FlowLayout {
             Tag.counted(1, one: "bustout", many: "bustouts", style: .bustout)

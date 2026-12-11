@@ -336,15 +336,15 @@ struct ShowsHome: View {
                 Section {
                     if let chase, section.id == sections.first?.id {
                         ForEach(section.shows.prefix(Self.showsBeforeChase)) { show in
-                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today, dateStyle: .withinYear)
                         }
                         chaseRow(chase)
                         ForEach(section.shows.dropFirst(Self.showsBeforeChase)) { show in
-                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today, dateStyle: .withinYear)
                         }
                     } else {
                         ForEach(section.shows) { show in
-                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                            ShowCardRow(show: show, newForYou: newForYou[show.id], today: today, dateStyle: .withinYear)
                         }
                     }
                 } header: {
@@ -380,7 +380,7 @@ struct ShowsHome: View {
         ForEach(ShowList.yearSections(inOrder: shows)) { section in
             Section {
                 ForEach(section.shows) { show in
-                    ShowCardRow(show: show, newForYou: newForYou[show.id], today: today)
+                    ShowCardRow(show: show, newForYou: newForYou[show.id], today: today, dateStyle: .withinYear)
                 }
             } header: {
                 YearHeader(year: section.year, count: section.shows.count)

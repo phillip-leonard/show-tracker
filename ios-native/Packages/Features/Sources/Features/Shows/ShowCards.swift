@@ -8,8 +8,9 @@ import SwiftUI
 extension ShowCard.Model {
     /// A stored show as a card. Tags come only from data the show has:
     /// "new for you" from your own shows (`ShowCardFacts.newForYou`),
-    /// bust-outs from phish.net's gap, friends you tagged.
-    init(_ show: Show, newForYou: Int?, festival: String?, today: String) {
+    /// bust-outs from phish.net's gap, friends you tagged. `dateStyle` is
+    /// `.withinYear` only under a year header (4.0.100).
+    init(_ show: Show, newForYou: Int?, festival: String?, today: String, dateStyle: DateStyle = .full) {
         let sets: [SetlistSummary.Set]
         if show.setlist.contains(where: { $0.set != nil || $0.setBreak != nil }) {
             sets = SetGroups.group(show.setlist).map { SetlistSummary.Set(label: Self.shortLabel($0.label), songs: $0.songs.map(Self.song)) }
@@ -39,9 +40,10 @@ extension ShowCard.Model {
             newForYou: newForYou,
             bustouts: ShowCardFacts.bustoutCount(show),
             friends: show.taggedFriendUids.isEmpty ? nil : show.taggedFriendUids.count,
-            rating: show.rating.map { "\($0)/10" },
+            rating: show.rating.map { "\($0)" },
             caption: caption.isEmpty ? nil : caption.joined(separator: " · "),
-            flag: flag)
+            flag: flag,
+            dateStyle: dateStyle)
     }
 
     static func song(_ song: Song) -> SetlistSummary.Song {
@@ -111,6 +113,8 @@ struct ShowCardRow: View {
     let today: String
     /// Why a search found it, when the card doesn't show it ("matched your notes").
     var hint: String?
+    /// `.withinYear` under a year header; the year otherwise.
+    var dateStyle: ShowCard.Model.DateStyle = .full
     @Environment(FestivalsStore.self) private var festivals: FestivalsStore?
     /// Counts ratings saved from the long-press menu, for the haptic.
     @State private var rated = 0
@@ -118,7 +122,8 @@ struct ShowCardRow: View {
     var body: some View {
         CardRow(route: .show(id: show.id)) {
             VStack(alignment: .leading, spacing: Space.x1) {
-                ShowCard(ShowCard.Model(show, newForYou: newForYou, festival: festivals?.name(forAttendanceId: show.festivalId), today: today))
+                ShowCard(ShowCard.Model(show, newForYou: newForYou, festival: festivals?.name(forAttendanceId: show.festivalId),
+                                        today: today, dateStyle: dateStyle))
                 if let hint {
                     Label(hint, systemImage: "text.magnifyingglass")
                         .font(.jakarta(size: 12, weight: .medium, relativeTo: .caption))
