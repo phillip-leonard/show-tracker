@@ -74,15 +74,15 @@ struct SongListView: View {
         }
         .overlay {
             if !store.showsLoaded {
-                ProgressView("Loading your songs")
+                LoadingState("Loading your songs")
             } else if all.isEmpty {
-                ContentUnavailableView("No songs yet", systemImage: "music.note",
-                                       description: Text(year.map { "None of your \($0) shows has a setlist yet." }
-                                                         ?? "Add a show with a setlist, and every song you heard lands here."))
+                EmptyState("No songs yet", systemImage: "music.note",
+                           message: year.map { "None of your \($0) shows has a setlist yet." }
+                               ?? "Add a show with a setlist, and every song you heard lands here.")
             } else if rows.isEmpty {
                 if ListSearch.term(query) == nil {
-                    ContentUnavailableView("No songs match", systemImage: "line.3.horizontal.decrease.circle",
-                                           description: Text("Remove a filter or two."))
+                    EmptyState("No songs match", systemImage: "line.3.horizontal.decrease.circle",
+                               message: "Remove a filter or two.")
                 } else {
                     ContentUnavailableView.search(text: query)
                 }
@@ -90,6 +90,7 @@ struct SongListView: View {
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: ListSearch.prompt)
         .navigationTitle(title(bandName: bandName))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 FilterSortButton(count: filterCount) { filtering = true }
@@ -184,11 +185,9 @@ struct SongListRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(sort == .gap ? gapText : "×\(row.timesSeen)")
                     .font(.mono(.subheadline, weight: .semibold))
-                    .foregroundStyle(sort == .gap && row.currentGap > 0 ? Color.bustout : Color.textPrimary)
+                    .foregroundStyle(sort == .gap && row.currentGap > 0 ? Color.attention : Color.textPrimary)
                 if let rating = row.averageRating {
-                    Text("★ \(rating.formatted(.number.precision(.fractionLength(1))))")
-                        .font(.mono(.caption, weight: .semibold))
-                        .foregroundStyle(Color.brand)
+                    RatingLabel(rating, font: .mono(.caption, weight: .semibold))
                 }
             }
         }
@@ -196,7 +195,7 @@ struct SongListRow: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private var lastHeard: String { ShowDate.isoDay(row.lastSeen) }
+    private var lastHeard: String { ShowDateText.short(row.lastSeen) }
 
     private var gapText: String { row.currentGap == 0 ? "last show" : "gap \(row.currentGap)" }
 
@@ -221,15 +220,11 @@ struct SongScreen: View {
             if let entry = store.song(key: SongIndex.key(artistSlug: artist, songSlug: song)) {
                 SongPage(song: entry)
             } else if !store.showsLoaded {
-                ProgressView("Loading the song")
+                LoadingState("Loading the song")
             } else {
-                ContentUnavailableView {
-                    Label("Song not found", systemImage: "music.note")
-                } description: {
-                    Text("None of your shows has this song in its setlist.")
-                } actions: {
-                    Button("Open on mysetlists.net") { router.show(AppRoute.song(artist: artist, song: song).webURL) }
-                }
+                EmptyState("Song not found", systemImage: "music.note",
+                           message: "None of your shows has this song in its setlist.",
+                           actionTitle: "Open on mysetlists.net") { router.show(AppRoute.song(artist: artist, song: song).webURL) }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -245,15 +240,17 @@ struct SongPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.x5) {
-                header
-                StatGrid(song: song)
-                gapText
+            VStack(alignment: .leading, spacing: Space.x6) {
+                VStack(alignment: .leading, spacing: Space.x3) {
+                    header
+                    StatGrid(Self.tiles(song))
+                    gapText
+                }
                 if horizontalSizeClass == .regular {
                     // Side by side on a wide window, as the web's sidebar.
                     HStack(alignment: .top, spacing: Space.x5) {
                         performances
-                        VStack(alignment: .leading, spacing: Space.x5) { sideCards }
+                        VStack(alignment: .leading, spacing: Space.x6) { sideCards }
                             .frame(width: 280)
                     }
                 } else {
@@ -275,7 +272,7 @@ struct SongPage: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Space.x1) {
             Text(song.title)
-                .font(.jakarta(size: 26, weight: .bold, relativeTo: .title))
+                .font(.pageTitle)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .scrollingTitleAnchor()
@@ -304,7 +301,7 @@ struct SongPage: View {
 
     private var performances: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            SectionTitle("Every time you've seen it")
+            SectionHeader("Every time you've seen it")
             VStack(spacing: 0) {
                 ForEach(Array(song.performances.enumerated()), id: \.offset) { index, perf in
                     NavigationLink(value: AppRoute.show(id: perf.showId)) { PerformanceRow(perf: perf) }
@@ -322,7 +319,7 @@ struct SongPage: View {
         let years = SongHistory.byYear(song.performances)
         if !years.isEmpty {
             VStack(alignment: .leading, spacing: Space.x2) {
-                SectionTitle("By year")
+                SectionHeader("By year")
                 SongByYearChart(years: years)
                     .padding(Space.x3)
                     .background(Color.surface, in: RoundedRectangle.brand(Radius.xl2))
@@ -330,7 +327,7 @@ struct SongPage: View {
         }
         if let lands = SongHistory.whereItLands(song.performances) {
             VStack(alignment: .leading, spacing: Space.x2) {
-                SectionTitle("Where it lands")
+                SectionHeader("Where it lands")
                 Text(lands)
                     .font(.jakarta(size: 14, relativeTo: .subheadline))
                     .foregroundStyle(Color.textSecondary)
@@ -342,7 +339,7 @@ struct SongPage: View {
         let best = SongHistory.bestVersions(song.performances)
         if !best.isEmpty {
             VStack(alignment: .leading, spacing: Space.x2) {
-                SectionTitle("Your best versions")
+                SectionHeader("Your best versions")
                 VStack(spacing: 0) {
                     ForEach(Array(best.enumerated()), id: \.offset) { index, perf in
                         NavigationLink(value: AppRoute.show(id: perf.showId)) {
@@ -352,10 +349,7 @@ struct SongPage: View {
                                     .foregroundStyle(Color.textPrimary)
                                     .lineLimit(1)
                                 Spacer(minLength: Space.x2)
-                                Text("\(perf.rating ?? 0)/10")
-                                    .font(.jakarta(size: 14, weight: .bold, relativeTo: .subheadline))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Color.brand)
+                                RatingLabel(perf.rating ?? 0)
                             }
                             .frame(minHeight: TouchTarget.minimum)
                             .contentShape(Rectangle())
@@ -371,59 +365,17 @@ struct SongPage: View {
     }
 }
 
-struct SectionTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-
-    /// The Setlist-First section header (Part 7a): uppercase, secondary.
-    var body: some View {
-        SectionHeader(text)
-    }
-}
-
-/// Times seen, first seen, last seen, current gap.
-private struct StatGrid: View {
-    let song: SongIndex.Entry
-
-    var body: some View {
-        Grid(horizontalSpacing: Space.x2, verticalSpacing: Space.x2) {
-            GridRow {
-                figure("\(song.timesSeen)", "Times seen", nil)
-                figure(song.currentGap.shows == 0 ? "last show" : "gap \(song.currentGap.shows)", "Current gap", nil,
-                       gap: song.currentGap.shows > 0)
-            }
-            GridRow {
-                figure(ShowDate.isoDay(song.firstSeen.date), "First seen", song.firstSeen.venue)
-                figure(ShowDate.isoDay(song.lastSeen.date), "Last seen", song.lastSeen.venue)
-            }
-        }
-    }
-
-    /// A Setlist-First tile: the value in mono (a gap in orange), the label in caps.
-    private func figure(_ value: String, _ label: String, _ detail: String?, gap: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.mono(.title3, weight: .bold))
-                .foregroundStyle(gap ? Color.bustout : Color.textPrimary)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-            Text(label.uppercased())
-                .font(.jakarta(size: 11, weight: .semibold, relativeTo: .caption2))
-                .tracking(0.4)
-                .foregroundStyle(Color.textSecondary)
-            if let detail, !detail.isEmpty {
-                Text(detail)
-                    .font(.jakarta(size: 12, relativeTo: .caption))
-                    .foregroundStyle(Color.textSecondary)
-                    .lineLimit(1)
-            }
-        }
-        // Each row's cards the same height.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Space.x3)
-        .background(Color.surface, in: RoundedRectangle.brand(Radius.tile))
-        .overlay(RoundedRectangle.brand(Radius.tile).strokeBorder(Color.borderSubtle))
-        .accessibilityElement(children: .combine)
+extension SongPage {
+    /// Times seen, the current gap ("last show" when it's 0, else orange),
+    /// first and last seen.
+    static func tiles(_ song: SongIndex.Entry) -> [StatTile.Model?] {
+        let gap = song.currentGap.shows
+        return [
+            .count(song.timesSeen, one: "time seen", many: "times seen"),
+            StatTile.Model(value: gap == 0 ? "last show" : "gap \(gap)", label: "current gap", gap: gap > 0),
+            StatTile.Model(value: ShowDateText.short(song.firstSeen.date), label: "first seen", detail: song.firstSeen.venue),
+            StatTile.Model(value: ShowDateText.short(song.lastSeen.date), label: "last seen", detail: song.lastSeen.venue),
+        ]
     }
 }
 
@@ -435,7 +387,7 @@ struct PerformanceRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.x3) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(ShowDate.isoDay(perf.date).isEmpty ? perf.date : ShowDate.isoDay(perf.date))
+                Text(ShowDateText.display(perf.date))
                     .font(.monoDate)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityLabel(ShowDateText.spoken(perf.date))
@@ -455,9 +407,7 @@ struct PerformanceRow: View {
             }
             Spacer(minLength: Space.x2)
             if let rating = perf.rating, rating > 0 {
-                Text("★ \(rating)/10")
-                    .font(.mono(.footnote, weight: .bold))
-                    .foregroundStyle(Color.brand)
+                RatingLabel(rating)
             }
         }
         .padding(.vertical, Space.x3)

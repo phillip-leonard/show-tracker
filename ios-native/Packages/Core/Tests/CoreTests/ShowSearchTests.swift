@@ -180,7 +180,7 @@ struct ShowSearchTests {
         #expect(most[2].averageRating == nil)
         #expect(ShowSearch.artistGroups(shows, sort: .rating).map(\.artist) == ["Phish", "Goose", "Arcade Fire"])
         #expect(ShowSearch.artistGroups(shows, sort: .name).map(\.artist) == ["Arcade Fire", "Goose", "Phish"])
-        #expect(ShowSearch.average(7) == "7.0/10" && ShowSearch.average(nil) == nil)
+        #expect(ShowSearch.average(7) == "★ 7.0" && ShowSearch.average(nil) == nil)
     }
 
     @Test func activeFiltersAreChipsThatClearOneAtATime() {

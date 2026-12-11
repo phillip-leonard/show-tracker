@@ -17,22 +17,19 @@ struct ReliveThisNightSection: View {
             VStack(alignment: .leading, spacing: Space.x3) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Relive this night's magic", systemImage: "sparkles")
-                            .font(.jakarta(size: 18, weight: .heavy, relativeTo: .headline))
-                            .foregroundStyle(Color.textPrimary)
-                            .labelStyle(TintedIconLabel())
+                        SectionHeader("Relive this night's magic", systemImage: "sparkles")
                         let years = ReliveThisNight.yearsAgo(show, today: today)
                         Text(years == 1 ? "1 year ago tonight" : "\(years) years ago tonight")
-                            .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                            .foregroundStyle(Color.amber)
+                            .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
+                            .foregroundStyle(Color.textPrimary)
                     }
                     Spacer()
                     Button(action: dismiss) {
                         Image(systemName: "xmark").font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.textSecondary)
                             .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
                     }
-                    .buttonStyle(.borderless)
-                    .tint(Color.textSecondary)
+                    .buttonStyle(.brandTertiary)
                     .accessibilityLabel("Dismiss")
                 }
                 NavigationLink(value: AppRoute.show(id: show.id)) {
@@ -73,15 +70,14 @@ struct ArchiveBackfillSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button("Look them up") { lookUp(shown) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .tint(.brand)
+                        .buttonStyle(.brandSecondary)
+                        .fixedSize()
                     Button { dismiss(shown) } label: {
                         Image(systemName: "xmark").font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.textSecondary)
                             .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
                     }
-                    .buttonStyle(.borderless)
-                    .tint(Color.textSecondary)
+                    .buttonStyle(.brandTertiary)
                     .padding(.trailing, -Space.x3)
                     .accessibilityLabel("Dismiss")
                     .accessibilityHint("Hides this until another show without a setlist turns up")
@@ -207,10 +203,7 @@ private struct ArchiveBackfillRow: View {
                 let saving = if case .saving = status { true } else { false }
                 ForEach(SetGroups.group(answer.proposedSongs)) { group in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(group.label.uppercased())
-                            .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-                            .tracking(0.8)
-                            .foregroundStyle(Color.brand)
+                        SetLabel(group.label)
                         Text(group.songs.map(\.name).joined(separator: ", "))
                             .font(.brand(.sm))
                     }
@@ -224,20 +217,18 @@ private struct ArchiveBackfillRow: View {
                         .font(.caption)
                 }
                 HStack(spacing: Space.x3) {
+                    // One row per show in the sheet, so no row's Save is
+                    // the screen's one primary.
                     Button(action: save) {
                         if saving { ProgressView() } else { Text("Save setlist") }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brand)
+                    .buttonStyle(.brandSecondary)
                     Button("Skip", action: skip)
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.brandTertiary)
                 }
                 .disabled(saving)
             case .loading:
-                HStack(spacing: Space.x2) {
-                    ProgressView()
-                    Text(status.message).font(.caption).foregroundStyle(Color.textSecondary)
-                }
+                LoadingState(status.message)
             case .saved:
                 Label(status.message, systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Color.brand)
             default:
@@ -279,7 +270,7 @@ struct AnniversaryCalendarSection: View {
                 }
             }
         } header: {
-            Label("Upcoming anniversaries", systemImage: "party.popper")
+            SectionHeader("Upcoming anniversaries", systemImage: "party.popper")
         }
         .brandRow()
     }

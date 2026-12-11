@@ -27,9 +27,7 @@ struct UndoBar: View {
                 .lineLimit(1)
             Spacer()
             Button("Undo", action: undo)
-                .font(.jakarta(size: 15, weight: .bold, relativeTo: .body))
-                .tint(.brand)
-                .frame(minHeight: TouchTarget.minimum)
+                .buttonStyle(.brandTertiary)
         }
         .padding(.horizontal, Space.x4)
         .brandCard(radius: Radius.xl2)
@@ -37,7 +35,8 @@ struct UndoBar: View {
     }
 }
 
-/// 1–10 as a grid of buttons; the chosen one is filled.
+/// 1–10 as a grid of buttons; the chosen one is filled green (a rating
+/// isn't amber).
 struct RatingGrid: View {
     @Binding var rating: Int?
 
@@ -50,7 +49,7 @@ struct RatingGrid: View {
                         .monospacedDigit()
                         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
                         .foregroundStyle(rating == n ? Color.onAccent : Color.textPrimary)
-                        .background(rating == n ? Color.amber : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
+                        .background(rating == n ? Color.brand : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(n) out of 10")
@@ -86,14 +85,14 @@ struct SongSheet: View {
                         Button("Clear rating", role: .destructive) { rating = nil }
                     }
                 } header: {
-                    Text("Your rating")
+                    SectionHeader("Your rating")
                 }
                 .brandRow()
                 Section {
                     TextField("What stood out?", text: $comment, axis: .vertical)
                         .lineLimit(2...6)
                 } header: {
-                    Text("Comment")
+                    SectionHeader("Comment")
                 }
                 .brandRow()
             }
@@ -274,10 +273,7 @@ struct ProposalReviewSheet: View {
                     }
                     ForEach(SetGroups.group(songs)) { group in
                         VStack(alignment: .leading, spacing: Space.x1) {
-                            Text(group.label.uppercased())
-                                .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                                .tracking(0.8)
-                                .foregroundStyle(Color.brand)
+                            SetLabel(group.label)
                             Text(group.songs.enumerated().map { i, song in
                                 song.name + (i < group.songs.count - 1 ? (song.tape == true ? " \(song.transitionMark.flatMap { $0.isEmpty ? nil : $0 } ?? ">") " : ", ") : "")
                             }.joined())
@@ -288,7 +284,7 @@ struct ProposalReviewSheet: View {
                         .brandCard()
                     }
                 }
-                .padding(Space.x5)
+                .padding(Space.x4)
             }
             .brandBackground()
             .navigationTitle("Review setlist")

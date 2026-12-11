@@ -79,10 +79,12 @@ extension ShowCard.Model {
 }
 
 extension ShowDateText {
-    /// "November 22, 2026" for VoiceOver.
+    /// "November 22, 2026" for VoiceOver (`ShowDateFormat.spoken`); the
+    /// text as stored when it can't be read.
     static func spoken(_ value: String) -> String {
-        guard let date = date(value) else { return value.isEmpty ? "no date" : value }
-        return date.formatted(.dateTime.month(.wide).day().year())
+        let iso = ShowDate.isoDay(value)
+        guard !iso.isEmpty else { return value.isEmpty ? "no date" : value }
+        return ShowDateFormat.spoken(iso)
     }
 }
 
@@ -188,27 +190,17 @@ struct ShowsSummaryLine: View {
     }
 }
 
-/// A year and how many shows it holds: "2026 … 38 shows".
+/// A year and how many shows it holds: "2026 · 38 shows" (`SectionHeader`).
 struct YearHeader: View {
     let year: String
     let count: Int
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(year.isEmpty ? "No date" : year)
-                .font(.mono(.title3, weight: .bold))
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Text(count == 1 ? "1 show" : "\(count) shows")
-                .font(.monoCaption)
-                .foregroundStyle(Color.textMuted)
-        }
-        .textCase(nil)
-        // Close to its first card: the style's header padding left a gap
-        // as tall as the card's own top line (2026-12-09).
-        .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
-        .accessibilityElement(children: .combine)
+        SectionHeader(year.isEmpty ? "No date" : year, count: count == 1 ? "1 show" : "\(count) shows")
+            // Close to its first card: the style's header padding left a gap
+            // as tall as the card's own top line (2026-12-09).
+            .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x1, trailing: Space.x4))
+            .accessibilityElement(children: .combine)
     }
 }
 
@@ -257,24 +249,11 @@ struct ChaseStrip: View {
         }
     }
 
+    /// "Tweezer · 212×" as an info chip (a link when the song has a page).
     private func chip(_ song: ShowCardFacts.ChaseSong) -> some View {
-        let shape = RoundedRectangle.brand(Radius.tile)
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(song.name)
-                .font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
-                .foregroundStyle(Color.textPrimary)
-                .lineLimit(1)
-            Text("played \(song.timesPlayed)×")
-                .font(.monoCaption)
-                .foregroundStyle(Color.textSecondary)
-        }
-        .padding(.horizontal, Space.x3)
-        .padding(.vertical, Space.x2)
-        .frame(minHeight: TouchTarget.minimum)
-        .background(Color.surface, in: shape)
-        .overlay(shape.strokeBorder(Color.borderSubtle))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(song.name), played \(song.timesPlayed) times, not heard yet")
+        ChipLabel("\(song.name) · \(song.timesPlayed)×", state: .info)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(song.name), played \(song.timesPlayed) times, not heard yet")
     }
 }
 
@@ -295,10 +274,8 @@ struct ArtistGroupHeader: View {
             Text(group.shows.count == 1 ? "1 show" : "\(group.shows.count) shows")
                 .font(.monoCaption)
                 .foregroundStyle(Color.textSecondary)
-            if let average = group.averageText {
-                Text(average)
-                    .font(.mono(.footnote, weight: .bold))
-                    .foregroundStyle(Color.brand)
+            if let average = group.averageRating {
+                RatingLabel(average, font: .mono(.footnote, weight: .bold))
             }
             Image(systemName: "chevron.down")
                 .font(.caption.weight(.semibold))
@@ -330,20 +307,10 @@ struct UpcomingCard: View {
     let today: String
 
     var body: some View {
-        let block = ShowDateText.block(show.date)
         let countdown = ShowCardFacts.countdown(show.date, today: today)
         let friends = show.taggedFriendUids.count
         HStack(alignment: .top, spacing: Space.x3) {
-            VStack(spacing: 0) {
-                Text(block.month)
-                    .font(.monoLabel)
-                    .foregroundStyle(Color.amber)
-                Text(block.day)
-                    .font(.monoCount)
-                    .foregroundStyle(Color.textPrimary)
-            }
-            .frame(minWidth: 52, minHeight: 56)
-            .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.tile))
+            DateBlock(date: show.date)
             VStack(alignment: .leading, spacing: 3) {
                 Text(show.artist.isEmpty ? "Unknown band" : show.artist)
                     .font(.jakarta(size: 17, weight: .bold, relativeTo: .headline))

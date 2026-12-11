@@ -61,7 +61,7 @@ struct BucketListScreen: View {
                     HStack {
                         Text(loadProblem).foregroundStyle(Color.danger)
                         Spacer()
-                        Button("Try again") { attempt += 1 }.buttonStyle(.borderless)
+                        Button("Try again") { attempt += 1 }.buttonStyle(.brandSecondary)
                     }
                 }
                 .brandRow()
@@ -73,6 +73,7 @@ struct BucketListScreen: View {
             }
         }
         .navigationTitle("Bucket List")
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: part == .shows ? "Filter by band or venue" : "Filter venues")
         .toolbar { toolbar(upcoming) }
         .task(id: "\(uid ?? "")|\(attempt)") { await load() }
@@ -108,17 +109,17 @@ struct BucketListScreen: View {
     @ViewBuilder
     private func showsSections(all: [BucketListItem], upcoming: [BucketListItem], past: [BucketListItem], today: String) -> some View {
         if items == nil, loadProblem == nil {
-            Section { HStack { Text("Loading your bucket list"); Spacer(); ProgressView() }.foregroundStyle(Color.textSecondary) }
+            Section { LoadingState("Loading your bucket list…") }
                 .brandRow()
         } else if items != nil {
             if all.isEmpty {
                 Section {
-                    emptyText("Nothing on your bucket list yet",
+                    emptyText("Nothing on your bucket list yet", systemImage: "checklist",
                               "Add a show you want to catch with +, and mark it off when you go.")
                 }
                 .brandRow()
             } else if upcoming.isEmpty, past.isEmpty {
-                Section { emptyText("No matches", "Try a different search or clear the filter.") }.brandRow()
+                Section { emptyText("No matches", systemImage: "magnifyingglass", "Try a different search or clear the filter.") }.brandRow()
             }
             if !upcoming.isEmpty {
                 Section {
@@ -144,7 +145,6 @@ struct BucketListScreen: View {
                     ForEach(past) { item in itemRow(item, today: today) }
                 } header: {
                     SectionHeader("Already happened", count: "\(past.count)")
-                        .textCase(nil)
                 } footer: {
                     Text("Went? Tap I went and it moves to your shows, with the setlist when setlist.fm has it.")
                 }
@@ -160,15 +160,16 @@ struct BucketListScreen: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(item.artist)
                     .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color.amber)
                 Spacer(minLength: Space.x2)
                 if let source = item.sourceLabel {
                     Tag(source, style: .outline)
                 }
             }
-            Label(BucketList.longDate(item.date), systemImage: "calendar")
+            Label(ShowDateText.card(item.date), systemImage: "calendar")
                 .font(.mono(.footnote))
                 .foregroundStyle(Color.textSecondary)
+                .accessibilityLabel(item.date.isEmpty ? "No date" : ShowDateText.spoken(item.date))
             if !item.place.isEmpty {
                 Label(item.place, systemImage: "mappin.and.ellipse")
                     .font(.jakarta(size: 13, relativeTo: .footnote))
@@ -194,9 +195,7 @@ struct BucketListScreen: View {
                         .disabled(busy)
                 }
             }
-            .font(.jakarta(size: 13, weight: .semibold, relativeTo: .footnote))
-            .buttonStyle(.bordered)
-            .tint(.brand)
+            .buttonStyle(.brandSecondary)
         }
         .padding(.vertical, Space.x1)
         .swipeActions(edge: .trailing) {
@@ -220,9 +219,10 @@ struct BucketListScreen: View {
             }
             Section {
                 if venues.isEmpty {
-                    emptyText("No venues yet", "Add a venue you'd see anything at. We'll tell you when a band you follow announces a show there.")
+                    emptyText("No venues yet", systemImage: "building.2",
+                              "Add a venue you'd see anything at. We'll tell you when a band you follow announces a show there.")
                 } else if shown.isEmpty {
-                    emptyText("No matches", "Try a different search.")
+                    emptyText("No matches", systemImage: "magnifyingglass", "Try a different search.")
                 } else {
                     ForEach(shown) { venue in
                         NavigationLink(value: AppRoute.venue(key: venue.venueKey)) {
@@ -255,21 +255,13 @@ struct BucketListScreen: View {
             }
             .brandRow()
         } else if loadProblem == nil {
-            Section { HStack { Text("Loading your venues"); Spacer(); ProgressView() }.foregroundStyle(Color.textSecondary) }
+            Section { LoadingState("Loading your venues…") }
                 .brandRow()
         }
     }
 
-    private func emptyText(_ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: Space.x1) {
-            Text(title)
-                .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                .foregroundStyle(Color.textPrimary)
-            Text(detail)
-                .font(.jakarta(size: 13, relativeTo: .footnote))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .padding(.vertical, Space.x1)
+    private func emptyText(_ title: String, systemImage: String, _ detail: String) -> some View {
+        EmptyState(title, systemImage: systemImage, message: detail)
     }
 
     // MARK: Loading and changes

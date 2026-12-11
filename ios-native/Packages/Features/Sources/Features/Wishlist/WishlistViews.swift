@@ -23,8 +23,7 @@ struct WishlistHome: View {
             if searching || results != nil || searchProblem != nil {
                 Section {
                     if searching {
-                        HStack { Text("Searching setlist.fm"); Spacer(); ProgressView() }
-                            .foregroundStyle(Color.textSecondary)
+                        LoadingState("Searching setlist.fm…")
                     } else if let searchProblem {
                         Text(searchProblem).foregroundStyle(Color.danger)
                     } else if let results, results.isEmpty {
@@ -33,22 +32,12 @@ struct WishlistHome: View {
                     } else if let results {
                         ForEach(results) { a in
                             NavigationLink(value: AppRoute.wishlistArtist(WishlistArtist(name: a.name, mbid: a.mbid))) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(a.name)
-                                        .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                                        .foregroundStyle(Color.textPrimary)
-                                    if let d = a.disambiguation, !d.isEmpty {
-                                        Text(d)
-                                            .font(.jakarta(size: 13, relativeTo: .footnote))
-                                            .foregroundStyle(Color.textSecondary)
-                                    }
-                                }
+                                BrandRow(a.name, subtitle: a.disambiguation, titleColor: .amber)
                             }
                         }
                     }
                 } header: {
                     SectionHeader("Bands on setlist.fm", count: results.map { $0.isEmpty ? nil : "\($0.count)" } ?? nil)
-                        .textCase(nil)
                 }
                 .brandRow()
             }
@@ -56,21 +45,13 @@ struct WishlistHome: View {
             Section {
                 if let summaries {
                     if summaries.isEmpty {
-                        Text("Search for a band above to see the songs you've caught live and star the ones you haven't.")
-                            .font(.jakarta(size: 14, relativeTo: .subheadline))
-                            .foregroundStyle(Color.textSecondary)
+                        EmptyState("No wishlists yet", systemImage: "star",
+                                   message: "Search for a band above to see the songs you've caught live and star the ones you haven't.")
                     } else {
                         ForEach(summaries) { s in
                             NavigationLink(value: AppRoute.wishlistArtist(s.artist)) {
-                                HStack {
-                                    Text(s.artist.name)
-                                        .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
-                                        .foregroundStyle(Color.textPrimary)
-                                    Spacer(minLength: Space.x2)
-                                    Text(s.songCount == 1 ? "1 song" : "\(s.songCount) songs")
-                                        .font(.mono(.footnote))
-                                        .foregroundStyle(Color.brand)
-                                }
+                                BrandRow(s.artist.name, value: s.songCount == 1 ? "1 song" : "\(s.songCount) songs",
+                                         titleColor: .amber)
                             }
                         }
                     }
@@ -78,21 +59,20 @@ struct WishlistHome: View {
                     HStack {
                         Text(loadProblem).foregroundStyle(Color.danger)
                         Spacer()
-                        Button("Try again") { Task { await load() } }.buttonStyle(.borderless)
+                        Button("Try again") { Task { await load() } }.buttonStyle(.brandSecondary)
                     }
                 } else {
-                    HStack { Text("Loading your wishlists"); Spacer(); ProgressView() }
-                        .foregroundStyle(Color.textSecondary)
+                    LoadingState("Loading your wishlists…")
                 }
             } header: {
                 SectionHeader("Your wishlists", count: summaries.flatMap { $0.isEmpty ? nil : "\($0.count)" })
-                    .textCase(nil)
             } footer: {
                 Text("Pick a band, see what you've caught live, and star the songs you're still chasing.")
             }
             .brandRow()
         }
         .navigationTitle("Wishlist")
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a band")
         .onSubmit(of: .search) { Task { await search() } }
         .onChange(of: query) {
@@ -193,8 +173,7 @@ struct WishlistArtistScreen: View {
     @ViewBuilder private func wantSection(_ starred: [WishlistEntry]) -> some View {
         Section {
             if entries == nil {
-                HStack { Text("Loading your wishlist"); Spacer(); ProgressView() }
-                    .foregroundStyle(Color.textSecondary)
+                LoadingState("Loading your wishlist…")
             } else if starred.isEmpty {
                 Text("Star songs below to add them to your wishlist.")
                     .font(.jakarta(size: 14, relativeTo: .subheadline))
@@ -206,7 +185,6 @@ struct WishlistArtistScreen: View {
             }
         } header: {
             SectionHeader("Songs I want to see", count: entries.flatMap { $0.isEmpty ? nil : "\($0.count)" })
-                .textCase(nil)
         }
         .brandRow()
     }
@@ -214,8 +192,7 @@ struct WishlistArtistScreen: View {
     @ViewBuilder private func allSection(_ all: [Wishlist.Song], seen: [Wishlist.Seen]) -> some View {
         Section {
             if catalogLoading {
-                HStack { Text("Loading the catalog from setlist.fm"); Spacer(); ProgressView() }
-                    .foregroundStyle(Color.textSecondary)
+                LoadingState("Loading the catalog from setlist.fm…")
             } else {
                 if let message = catalogProblem {
                     VStack(alignment: .leading, spacing: Space.x2) {
@@ -226,7 +203,7 @@ struct WishlistArtistScreen: View {
                             .font(.jakarta(size: 13, relativeTo: .footnote))
                             .foregroundStyle(Color.textSecondary)
                         if artist.mbid != nil {
-                            Button("Try again") { attempt += 1 }.buttonStyle(.bordered).tint(.brand)
+                            Button("Try again") { attempt += 1 }.buttonStyle(.brandSecondary)
                         }
                     }
                     .padding(.vertical, Space.x1)
@@ -252,7 +229,6 @@ struct WishlistArtistScreen: View {
             }
         } header: {
             SectionHeader("All songs", count: all.isEmpty ? nil : all.count.formatted())
-                .textCase(nil)
         } footer: {
             if !catalogSongs.isEmpty { Text("Song catalog from setlist.fm.") }
         }
@@ -268,20 +244,10 @@ struct WishlistArtistScreen: View {
             } else {
                 ForEach(seen.filter { matches($0.title) }) { song in
                     let slug = SongIndex.songSlug(song.title)
-                    let row = HStack(spacing: Space.x2) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(song.title)
-                                .font(.jakarta(size: 15, relativeTo: .body))
-                                .foregroundStyle(Color.textPrimary)
-                            if !catalogSongs.isEmpty, !Wishlist.isInCatalog(song.title, catalog: catalogSongs) {
-                                Tag("No setlist.fm record", style: .outline)
-                            }
-                        }
-                        Spacer(minLength: Space.x2)
-                        Text("×\(song.count)")
-                            .font(.mono(.footnote, weight: .bold))
-                            .foregroundStyle(Color.brand)
-                    }
+                    let unrecorded = !catalogSongs.isEmpty && !Wishlist.isInCatalog(song.title, catalog: catalogSongs)
+                    let row = BrandRow(song.title, subtitle: unrecorded ? "No setlist.fm record" : nil,
+                                       value: "×\(song.count)",
+                                       spokenValue: song.count == 1 ? "seen once" : "seen \(song.count) times")
                     if slug.isEmpty {
                         row
                     } else {
@@ -291,7 +257,6 @@ struct WishlistArtistScreen: View {
             }
         } header: {
             SectionHeader("The songs I've seen", count: seen.isEmpty ? nil : "\(seen.count)")
-                .textCase(nil)
         }
         .brandRow()
     }

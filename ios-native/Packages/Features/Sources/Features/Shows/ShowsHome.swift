@@ -205,13 +205,16 @@ struct ShowsHome: View {
                     .foregroundStyle(Color.textSecondary)
                     .accessibilityHidden(true)
                 ForEach(savedSearches.saved) { search in
-                    ToggleChip(search.name, isOn: Binding(
-                        get: { activeSavedName == search.name },
-                        set: { on in
-                            if on { filter = ShowList.Filter() }
-                            activeSavedName = on ? search.name : nil
-                        }))
+                    let on = activeSavedName == search.name
+                    Button {
+                        if !on { filter = ShowList.Filter() }
+                        activeSavedName = on ? nil : search.name
+                    } label: {
+                        ChipLabel(search.name, state: on ? .selected : .unselected)
+                    }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Saved search: \(search.name)")
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             .padding(.horizontal, Space.x4)
@@ -433,17 +436,11 @@ struct ShowsHome: View {
 
     @ViewBuilder private var pastEmptyState: some View {
         if !store.showsLoaded {
-            ProgressView("Loading your shows")
+            LoadingState("Loading your shows")
         } else if let problem = store.loadProblem {
-            ContentUnavailableView {
-                Label("Your shows couldn't be loaded", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text("Check your connection and pull to try again. (\(problem))")
-            } actions: {
-                Button("Try again") { Task { await store.refresh() } }
-                    .buttonStyle(.borderedProminent)
-                    .fixedSize()
-            }
+            EmptyState("Your shows couldn't be loaded", systemImage: "wifi.exclamationmark",
+                       message: "Check your connection and pull to try again. (\(problem))",
+                       actionTitle: "Try again") { Task { await store.refresh() } }
         } else {
             firstShowEmptyState
         }
@@ -469,8 +466,7 @@ struct ShowsHome: View {
                 Text("Add a show")
             }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.brand)
+        .buttonStyle(.brandPrimary)
         .fixedSize()
     }
 
@@ -485,7 +481,7 @@ struct ShowsHome: View {
             addShowButton
             if isGuest {
                 Button("Create your account") { upgrading = true }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.brandTertiary)
             }
         }
     }
@@ -498,7 +494,7 @@ struct ShowsHome: View {
                 Text("None of your shows match the saved search \u{201C}\(saved.name)\u{201D}.")
             } actions: {
                 Button("Turn off saved search") { activeSavedName = nil }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.brandTertiary)
             }
         } else {
             let others = filter.activeCount - (filter.text.isEmpty ? 0 : 1)
@@ -510,7 +506,7 @@ struct ShowsHome: View {
                      : "No band or venue matches \u{201C}\(filter.text)\u{201D}\(others > 0 ? " with these filters" : "").")
             } actions: {
                 Button("Clear search and filters") { filter = ShowList.Filter() }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.brandTertiary)
                 addShowButton
             }
         }
@@ -533,7 +529,7 @@ struct ShowsHome: View {
                         Text("Nothing matches \u{201C}\(upcomingQuery)\u{201D}.")
                     } actions: {
                         Button("Clear search") { upcomingQuery = "" }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.brandTertiary)
                         addShowButton
                     }
                 }
@@ -564,15 +560,11 @@ struct ShowsHome: View {
 
     @ViewBuilder private var upcomingEmptyState: some View {
         if !store.upcomingLoaded {
-            ProgressView("Loading your upcoming shows")
+            LoadingState("Loading your upcoming shows")
         } else {
-            ContentUnavailableView {
-                Label("No upcoming shows", systemImage: "calendar")
-            } description: {
-                Text("Add the shows you have tickets for. After the night, move each one to your shows with its setlist.")
-            } actions: {
-                addShowButton
-            }
+            EmptyState("No upcoming shows", systemImage: "calendar",
+                       message: "Add the shows you have tickets for. After the night, move each one to your shows with its setlist.",
+                       actionTitle: "Add a show") { adding = true }
         }
     }
 }

@@ -14,6 +14,7 @@ struct StatsListScreen: View {
     var body: some View {
         if kind == .songs {
             SongListView(year: year)
+                .navigationBarTitleDisplayMode(.inline)
         } else {
             StatsRowsList(kind: kind, year: year)
         }
@@ -85,13 +86,13 @@ private struct StatsRowsList: View {
 
     @ViewBuilder private func emptyState(_ shows: [Show]) -> some View {
         if !store.showsLoaded {
-            ProgressView("Loading your shows")
+            LoadingState("Loading your shows")
         } else if kind == .topShows, StatsLists.topRated(shows).isEmpty {
-            ContentUnavailableView("No rated shows yet", systemImage: "star",
-                                   description: Text("Rate a show out of 10 on its page, and your best ones land here."))
+            EmptyState("No rated shows yet", systemImage: "star",
+                       message: "Rate a show out of 10 on its page, and your best ones land here.")
         } else if kind != .topShows, shows.isEmpty {
-            ContentUnavailableView("No shows here yet", systemImage: "music.note.list",
-                                   description: Text(year.map { "You haven't logged a show in \($0)." } ?? "Add a show and it counts here."))
+            EmptyState("No shows here yet", systemImage: "music.note.list",
+                       message: year.map { "You haven't logged a show in \($0)." } ?? "Add a show and it counts here.")
         } else if kind != .topShows, !query.isEmpty,
                   filtered(kind == .bands ? StatsLists.bands(shows) : StatsLists.venues(shows)).isEmpty {
             ContentUnavailableView.search(text: query)
@@ -114,48 +115,29 @@ private struct SearchIf: ViewModifier {
     }
 }
 
-/// A band or venue: its place, name, detail, shows and average rating.
+/// A band or venue: its place, name, detail and average rating, and its
+/// shows in mono (`BrandRow`).
 struct StatsListRow: View {
     let place: Int
     let row: StatsLists.Row
-    /// A band you follow: a bell after its name.
+    /// A band you follow: a bell on the row.
     var following = false
 
+    private var rating: String? {
+        row.averageRating.flatMap { Double($0) }.map { RatingFormat.text($0) }
+    }
+
     var body: some View {
-        HStack(spacing: Space.x3) {
-            Text("\(place)")
-                .font(.mono(.footnote, weight: .semibold))
-                .foregroundStyle(Color.textMuted)
-                .frame(minWidth: 24, alignment: .trailing)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
-                    Text(row.name)
-                        .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                        .foregroundStyle(Color.textPrimary)
-                        .lineLimit(2)
-                    if following { FollowingMark() }
-                }
-                if let detail = row.detail {
-                    Text(detail)
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.textSecondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: Space.x2)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("×\(row.count.formatted())")
-                    .font(.mono(.subheadline, weight: .semibold))
-                    .foregroundStyle(Color.textPrimary)
-                    .accessibilityLabel(row.count == 1 ? "1 show" : "\(row.count) shows")
-                if let average = row.averageRating {
-                    Text("★ \(average)")
-                        .font(.mono(.caption, weight: .semibold))
-                        .foregroundStyle(Color.brand)
-                        .accessibilityLabel("average rating \(average) out of 10")
-                }
-            }
+        let shows = row.count == 1 ? "1 show" : "\(row.count) shows"
+        HStack(spacing: Space.x2) {
+            BrandRow(row.name, subtitle: [row.detail, rating].compactMap { $0 }.joined(separator: " · "),
+                     rank: place, value: "×\(row.count.formatted())",
+                     titleColor: row.filter.kind == .band ? .amber : .textPrimary)
+            if following { FollowingMark() }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([row.name, following ? "Following" : nil, row.detail, shows,
+                             row.averageRating.map { "average rating \($0) out of 10" }]
+            .compactMap { $0 }.joined(separator: ", "))
     }
 }

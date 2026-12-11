@@ -417,9 +417,9 @@ public enum ShowSearch {
         .map { $0.element }
     }
 
-    /// "8.3/10", or nil.
+    /// "★ 8.3", or nil.
     public static func average(_ value: Double?) -> String? {
-        value.map { String(format: "%.1f/10", $0) }
+        value.map { String(format: "★ %.1f", $0) }
     }
 }
 

@@ -41,7 +41,7 @@ struct AddShowSheet: View {
                             row("Scan a ticket", "A photo of a ticket stub, wristband or mobile ticket.", "ticket")
                         }
                     }
-                } header: { Text("A show you went to") }
+                } header: { SectionHeader("A show you went to") }
                 .brandRow()
 
                 Section {
@@ -291,7 +291,7 @@ struct SetlistfmSearchView: View {
                             }
                         }
                     }
-                } header: { Text("Which \(band.trimmingCharacters(in: .whitespaces))?") }
+                } header: { SectionHeader("Which \(band.trimmingCharacters(in: .whitespaces))?") }
                 .brandRow()
             }
 
@@ -305,7 +305,7 @@ struct SetlistfmSearchView: View {
                             if searching { ProgressView() } else { Text("More") }
                         }
                     }
-                } header: { Text(page.total == 1 ? "1 setlist" : "\(page.total) setlists") }
+                } header: { SectionHeader(page.total == 1 ? "1 setlist" : "\(page.total) setlists") }
                 .brandRow()
             } else if searched, choices.isEmpty, !searching {
                 Section {

@@ -103,7 +103,7 @@ public struct AdoptionView: View {
                                                      set: { on in if on { picked.insert(match.guestShowId) } else { picked.remove(match.guestShowId) } })) {
                                     VStack(alignment: .leading) {
                                         Text(match.artist)
-                                        Text("\(match.venue) · \(ShowDate.isoDay(match.date))").font(.footnote).foregroundStyle(Color.textSecondary)
+                                        Text("\(match.venue) · \(ShowDateText.short(match.date))").font(.footnote).foregroundStyle(Color.textSecondary)
                                     }
                                 }
                             }

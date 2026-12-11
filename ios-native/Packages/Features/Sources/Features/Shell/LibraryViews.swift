@@ -40,8 +40,9 @@ struct LibraryRow: View {
     }
 }
 
-/// A Library row's label: icon, title, a one-line description, and a mono
-/// count, hidden when there's nothing to count (never 0).
+/// A Library row's label: a `BrandRow` (icon, title, a one-line
+/// description, and a mono count, hidden when there's nothing to count),
+/// with an arrow when the row leaves the app.
 struct MeLibraryLabel: View {
     let title: String
     let detail: String
@@ -50,26 +51,8 @@ struct MeLibraryLabel: View {
     var leavesApp = false
 
     var body: some View {
-        HStack(spacing: Space.x3) {
-            Image(systemName: systemImage)
-                .foregroundStyle(Color.brand)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(Color.textPrimary)
-                Text(detail)
-                    .font(.jakarta(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Color.textSecondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: Space.x2)
-            if let count, count > 0 {
-                Text(count.formatted())
-                    .font(.mono(.subheadline, weight: .semibold))
-                    .foregroundStyle(Color.textSecondary)
-            }
+        HStack(spacing: Space.x2) {
+            BrandRow(title, subtitle: detail, systemImage: systemImage, count: count)
             // Until its native screen ships, the row says it leaves the app.
             if leavesApp {
                 Image(systemName: "arrow.up.forward.square")
@@ -78,7 +61,6 @@ struct MeLibraryLabel: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, Space.x1)
         .contentShape(Rectangle())
     }
 }
@@ -109,8 +91,7 @@ struct LibraryTabRoot: View {
             Text("\(item.detail). Coming to the app; for now it opens on mysetlists.net.")
         } actions: {
             Button("Open on mysetlists.net") { router.show(item.webURL) }
-                .buttonStyle(.borderedProminent)
-                .tint(.brand)
+                .buttonStyle(.brandPrimary)
         }
         .navigationTitle(item.title)
     }
@@ -152,12 +133,10 @@ struct FirstShowPrompt: View {
                 Button { upgrading = true } label: {
                     Text("Create free account").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.brandPrimary)
                 .controlSize(.large)
-                .tint(.brand)
                 Button("Maybe later") { dismiss() }
-                    .controlSize(.large)
-                    .tint(Color.textSecondary)
+                    .buttonStyle(.brandTertiary)
             }
         }
         .padding(Space.x6)

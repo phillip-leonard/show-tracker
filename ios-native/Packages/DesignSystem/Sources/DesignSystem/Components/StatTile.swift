@@ -1,14 +1,20 @@
 import SwiftUI
 
 /// A number with a label under it: "212 shows", "8.4 avg rating". The value
-/// is mono. Build tiles with `StatTile.Model(value:label:)` and drop the ones
-/// with no data before they reach `StatGrid`, so nothing shows as 0.
+/// is mono; the label is always lowercase, whatever case the caller passes
+/// (DESIGN-RULES.md). Build tiles with `StatTile.Model(value:label:)` and drop
+/// the ones with no data before they reach `StatGrid`, so nothing shows as 0;
+/// `StatGrid` also drops a tile whose value is empty, "0" or "–".
 public struct StatTile: View {
     public struct Model: Hashable, Sendable, Identifiable {
         public var value: String
         public var label: String
         /// Green for the headline number; `textPrimary` otherwise.
         public var accent: Bool
+        /// A line under the label ("Red Rocks" under a first-seen date).
+        public var detail: String?
+        /// Orange for a gap ("gap 97"), over `accent`.
+        public var gap: Bool
         /// What VoiceOver says, when the visible text isn't enough ("8.4 average rating").
         public var spoken: String?
         /// What a tap on the tile is for, in a grid with an action: the
@@ -18,11 +24,13 @@ public struct StatTile: View {
         public var hint: String?
         public var id: String { key ?? label }
 
-        public init(value: String, label: String, accent: Bool = false, spoken: String? = nil,
-                    key: String? = nil, hint: String? = nil) {
+        public init(value: String, label: String, accent: Bool = false, detail: String? = nil, gap: Bool = false,
+                    spoken: String? = nil, key: String? = nil, hint: String? = nil) {
             self.value = value
             self.label = label
             self.accent = accent
+            self.detail = detail
+            self.gap = gap
             self.spoken = spoken
             self.key = key
             self.hint = hint
@@ -65,7 +73,7 @@ public struct StatTile: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
                 Text(model.value)
                     .font(.monoCount)
-                    .foregroundStyle(model.accent ? Color.brand : Color.textPrimary)
+                    .foregroundStyle(model.gap ? Color.bustout : model.accent ? Color.brand : Color.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if tappable {
@@ -76,10 +84,16 @@ public struct StatTile: View {
                         .accessibilityHidden(true)
                 }
             }
-            Text(model.label)
+            Text(model.label.lowercased())
                 .font(.jakarta(size: 12, weight: .medium, relativeTo: .caption))
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let detail = model.detail, !detail.isEmpty {
+                Text(detail)
+                    .font(.jakarta(size: 12, relativeTo: .caption))
+                    .foregroundStyle(Color.textMuted)
+                    .lineLimit(2)
+            }
         }
         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, maxHeight: .infinity, alignment: .topLeading)
         // 10pt across, so a four-across tile on a 6.3" iPhone fits
@@ -90,7 +104,7 @@ public struct StatTile: View {
         .overlay(shape.strokeBorder(pressed ? Color.borderActive : Color.borderSubtle))
         .contentShape(shape)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.spoken ?? "\(model.value) \(model.label)")
+        .accessibilityLabel(model.spoken ?? [model.value, model.label.lowercased(), model.detail].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -105,50 +119,65 @@ struct StatTileButtonStyle: ButtonStyle {
     }
 }
 
-/// Tiles in rows of at most `columns` (3 or 4), 2 at accessibility text
-/// sizes so they wrap instead of truncating. Every row fills the width and
-/// the rows differ by at most one tile, the fuller ones first: seven tiles
-/// three across are 3 + 2 + 2, never a lone tile under two full rows. The
-/// tiles in a row share one height, so a label that wraps doesn't leave
-/// its neighbours short.
+/// Tiles in a grid of 2 or 3 equal columns, never mixed (decided
+/// 2026-12-10): every tile in the app is the same width, and a last row
+/// that isn't full keeps its tiles at that width, on the left. Four tiles
+/// are 2 + 2; every other count is three across (seven are 3 + 3 + 1).
+/// Two across at accessibility text sizes. The tiles in a row share one
+/// height, so a label that wraps doesn't leave its neighbours short.
 public struct StatGrid: View {
     public let tiles: [StatTile.Model]
-    public let columns: Int
+    /// 2 or 3; nil picks by count (`columns(for:)`).
+    public let columns: Int?
     /// Called with a tile's `key` when it's tapped. Tiles with a key are
     /// buttons (with their `hint` for VoiceOver); the rest are plain.
     public let action: ((String) -> Void)?
 
-    public init(_ tiles: [StatTile.Model?], columns: Int = 4, action: ((String) -> Void)? = nil) {
-        self.tiles = tiles.compactMap { $0 }
-        self.columns = columns
+    public init(_ tiles: [StatTile.Model?], columns: Int? = nil, action: ((String) -> Void)? = nil) {
+        self.tiles = tiles.compactMap { $0 }.filter { !Self.isEmptyValue($0.value) }
+        self.columns = columns.map { min(max($0, 2), 3) }
         self.action = action
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// How many tiles go in each row: as few rows as `maxColumns` allows,
-    /// spread evenly, fuller rows first.
-    nonisolated public static func rowSizes(count: Int, maxColumns: Int) -> [Int] {
+    /// A value that means "no data": never shown as a tile.
+    nonisolated static func isEmptyValue(_ value: String) -> Bool {
+        let v = value.trimmingCharacters(in: .whitespaces)
+        return v.isEmpty || v == "0" || v == "–" || v == "-" || v == "--"
+    }
+
+    /// Two across for four tiles (2 + 2), three for any other count.
+    nonisolated public static func columns(for count: Int) -> Int { count == 4 ? 2 : 3 }
+
+    /// How many tiles go in each row: full rows of `columns`, then the rest.
+    nonisolated public static func rowSizes(count: Int, columns: Int) -> [Int] {
         guard count > 0 else { return [] }
-        let perRow = max(maxColumns, 1)
-        let rows = (count + perRow - 1) / perRow
-        let base = count / rows, extra = count % rows
-        return (0..<rows).map { $0 < extra ? base + 1 : base }
+        let perRow = max(columns, 1)
+        return stride(from: 0, to: count, by: perRow).map { min(perRow, count - $0) }
+    }
+
+    private var columnCount: Int {
+        typeSize.isAccessibilitySize ? 2 : (columns ?? Self.columns(for: tiles.count))
     }
 
     private var rows: [ArraySlice<StatTile.Model>] {
         var start = 0
-        return Self.rowSizes(count: tiles.count, maxColumns: typeSize.isAccessibilitySize ? 2 : columns).map { size in
+        return Self.rowSizes(count: tiles.count, columns: columnCount).map { size in
             defer { start += size }
             return tiles[start ..< start + size]
         }
     }
 
     public var body: some View {
+        let perRow = columnCount
         VStack(alignment: .leading, spacing: Space.x2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: Space.x2) {
                     ForEach(row) { tile($0) }
+                    ForEach(0 ..< (perRow - row.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity).accessibilityHidden(true)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -181,7 +210,7 @@ public struct StatGrid: View {
             .count(3, one: "bustout", many: "bustouts"),
             .count(0, one: "debut", many: "debuts"), // hidden
             .init(value: "9.0", label: "venue rating"),
-        ], columns: 3)
+        ])
     }
     .padding()
     .frame(maxHeight: .infinity, alignment: .top)
@@ -197,7 +226,7 @@ public struct StatGrid: View {
         .init(value: "1,229", label: "Song titles"),
         .init(value: "27", label: "Years"),
         .init(value: "8.4", label: "Avg rating", accent: true),
-    ], columns: 3)
+    ])
     .padding()
     .background(Color.bgBase)
 }

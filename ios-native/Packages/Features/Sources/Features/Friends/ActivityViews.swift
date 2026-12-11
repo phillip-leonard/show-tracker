@@ -21,10 +21,7 @@ struct FriendActivitySection: View {
         Section {
             switch activity.state {
             case .idle, .loading where shown.isEmpty:
-                HStack(spacing: Space.x2) {
-                    ProgressView()
-                    Text("Loading activity…").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
-                }
+                LoadingState("Loading activity…")
             case .failed(let message) where shown.isEmpty:
                 Text(message).font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             default:
@@ -42,7 +39,7 @@ struct FriendActivitySection: View {
                     .foregroundStyle(Color.brand)
             }
         } header: {
-            SectionHeader("Activity").textCase(nil)
+            SectionHeader("Activity")
         }
         .brandRow()
         .task { await activity.refreshIfStale() }
@@ -67,26 +64,18 @@ struct ActivityScreen: View {
     var body: some View {
         Group {
             if session.user?.isAnonymous != false {
-                ContentUnavailableView {
-                    Label("Activity needs an account", systemImage: "bolt.heart")
-                } description: {
-                    Text("Create an account to add friends and see the shows they add and rate. Your shows come with you.")
-                } actions: {
-                    Button("Create your account") { upgrading = true }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.brand)
-                }
+                EmptyState("Activity needs an account", systemImage: "bolt.heart",
+                           message: "Create an account to add friends and see the shows they add and rate. Your shows come with you.",
+                           actionTitle: "Create your account") { upgrading = true }
             } else if friends.loaded && friends.friends.isEmpty {
-                ContentUnavailableView {
-                    Label("Add some friends first", systemImage: "person.2")
-                } description: {
-                    Text("Your activity feed shows what friends are up to. Add friends to see their shows and ratings here.")
-                }
+                EmptyState("Add some friends first", systemImage: "person.2",
+                           message: "Your activity feed shows what friends are up to. Add friends to see their shows and ratings here.")
             } else {
                 feed
             }
         }
         .navigationTitle("Activity")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $person) { PersonSheet(person: $0) }
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
     }
@@ -105,7 +94,7 @@ struct ActivityScreen: View {
 
             switch activity.state {
             case .idle, .loading where activity.items.isEmpty:
-                Section { ProgressView("Loading activity…").frame(maxWidth: .infinity) }
+                Section { LoadingState("Loading activity…") }
                     .listRowBackground(Color.clear)
             case .failed(let message) where activity.items.isEmpty:
                 Section {
@@ -115,6 +104,7 @@ struct ActivityScreen: View {
                         Text(message)
                     } actions: {
                         Button("Try again") { Task { await activity.refresh() } }
+                            .buttonStyle(.brandSecondary)
                     }
                 }
                 .listRowBackground(Color.clear)

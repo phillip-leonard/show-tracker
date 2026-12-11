@@ -56,9 +56,9 @@ public enum Community {
         return out
     }
 
-    /// "9.5/10": the job's average, to one place as it stores it.
+    /// "★ 9.5": the job's average, to one place as it stores it.
     public static func rating(_ average: Double) -> String {
-        String(format: "%.1f/10", average)
+        String(format: "★ %.1f", average)
     }
 
     /// When the job last rebuilt the boards: "Updated 3:50 PM" today,

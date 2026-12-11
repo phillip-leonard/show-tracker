@@ -24,13 +24,14 @@ struct RunListView: View {
         }
         .overlay {
             if !store.showsLoaded {
-                ProgressView("Loading your runs")
+                LoadingState("Loading your runs")
             } else if runs.isEmpty {
-                ContentUnavailableView("No runs yet", systemImage: "calendar.day.timeline.left",
-                                       description: Text("Log two or more nights in a row at the same venue by the same band and they show up here as a run."))
+                EmptyState("No runs yet", systemImage: "calendar.day.timeline.left",
+                           message: "Log two or more nights in a row at the same venue by the same band and they show up here as a run.")
             }
         }
         .navigationTitle("Runs")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -46,13 +47,13 @@ private struct RunRow: View {
                 Text("\(run.nightCount) nights")
                     .font(.mono(.footnote, weight: .semibold))
                     .foregroundStyle(Color.brand)
-                if run.noRepeat == true { NoRepeatsBadge() }
+                if run.noRepeat == true { Tag("no repeats", style: .tint) }
             }
             Text(run.venueName)
                 .font(.jakarta(size: 13, relativeTo: .footnote))
                 .foregroundStyle(Color.textSecondary)
                 .lineLimit(1)
-            Text(RunText.isoRange(run.start, run.end))
+            Text(RunText.range(run.start, run.end))
                 .font(.monoDate)
                 .foregroundStyle(Color.textMuted)
                 .accessibilityLabel(RunText.range(run.start, run.end))
@@ -73,15 +74,11 @@ struct RunScreen: View {
             if let run = store.runs.first(where: { $0.key == key }) {
                 RunPage(run: run)
             } else if !store.showsLoaded {
-                ProgressView("Loading the run")
+                LoadingState("Loading the run")
             } else {
-                ContentUnavailableView {
-                    Label("Run not found", systemImage: "calendar.day.timeline.left")
-                } description: {
-                    Text("None of your shows make up this run.")
-                } actions: {
-                    Button("Open on mysetlists.net") { router.show(AppRoute.run(key: key).webURL) }
-                }
+                EmptyState("Run not found", systemImage: "calendar.day.timeline.left",
+                           message: "None of your shows make up this run.",
+                           actionTitle: "Open on mysetlists.net") { router.show(AppRoute.run(key: key).webURL) }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -98,7 +95,7 @@ struct RunPage: View {
             VStack(alignment: .leading, spacing: Space.x6) {
                 VStack(alignment: .leading, spacing: Space.x1) {
                     Text(RunText.range(run.start, run.end))
-                        .font(.jakarta(size: 24, weight: .bold, relativeTo: .title2))
+                        .font(.pageTitle)
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                         .scrollingTitleAnchor()
@@ -113,10 +110,10 @@ struct RunPage: View {
                         .foregroundStyle(Color.textSecondary)
                 }
                 StatCards(cards: [
-                    ("\(run.nightCount)", "Nights", nil),
-                    ("\(run.uniqueSongs)", "Unique songs", nil),
-                    ("\(run.totalSongs)", "Total songs", nil),
-                    (run.avgRating.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–", "Avg rating", nil),
+                    ("\(run.nightCount)", "nights", nil),
+                    ("\(run.uniqueSongs)", "unique songs", nil),
+                    ("\(run.totalSongs)", "total songs", nil),
+                    (run.avgRating.map { RatingFormat.text($0) } ?? "", "avg rating", nil),
                 ])
                 RepeatsCard(run: run)
                 nights
@@ -133,8 +130,8 @@ struct RunPage: View {
     }
 
     private var nights: some View {
-        VStack(alignment: .leading, spacing: Space.x3) {
-            SectionTitle("Night by night")
+        VStack(alignment: .leading, spacing: Space.x2) {
+            SectionHeader("Night by night")
             ForEach(Array(run.nights.enumerated()), id: \.element.id) { i, night in
                 VStack(alignment: .leading, spacing: Space.x2) {
                     NavigationLink(value: AppRoute.show(id: night.showId)) {
@@ -142,16 +139,14 @@ struct RunPage: View {
                             Text("Night \(i + 1)")
                                 .font(.jakarta(size: 15, weight: .bold, relativeTo: .body))
                                 .foregroundStyle(Color.textPrimary)
-                            Text(ShowDate.isoDay(night.date).isEmpty ? night.date : ShowDate.isoDay(night.date))
+                            Text(ShowDateText.display(night.date))
                                 .font(.monoDate)
                                 .foregroundStyle(Color.textSecondary)
                                 .accessibilityLabel(ShowDateText.spoken(night.date))
-                            if i == run.bestNightIndex { Pill(text: "Best night", tint: .brand) }
+                            if i == run.bestNightIndex { Tag("Best night", style: .tint) }
                             Spacer(minLength: Space.x2)
                             if let rating = night.rating, rating > 0 {
-                                Text("★ \(rating)/10")
-                                    .font(.mono(.footnote, weight: .bold))
-                                    .foregroundStyle(Color.brand)
+                                RatingLabel(rating)
                             }
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textMuted)
                         }
@@ -176,21 +171,11 @@ struct RunPage: View {
 
     private var combined: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            SectionTitle("Combined setlist")
+            SectionHeader("Combined setlist")
             VStack(spacing: 0) {
                 ForEach(Array(run.combinedSetlist.enumerated()), id: \.element.id) { i, song in
                     NavigationLink(value: AppRoute.song(artist: run.artistSlug, song: SongIndex.songSlug(song.title))) {
-                        HStack(spacing: Space.x3) {
-                            Text(song.title)
-                                .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
-                                .foregroundStyle(Color.textPrimary)
-                            Spacer(minLength: Space.x2)
-                            Text(RunText.nights(song.nightNumbers))
-                                .font(.jakarta(size: 12, relativeTo: .caption))
-                                .foregroundStyle(Color.textMuted)
-                        }
-                        .frame(minHeight: TouchTarget.minimum)
-                        .contentShape(Rectangle())
+                        BrandRow(song.title, value: RunText.nights(song.nightNumbers), chevron: true)
                     }
                     .buttonStyle(.plain)
                     if i < run.combinedSetlist.count - 1 { Divider().overlay(Color.borderSubtle) }
@@ -237,7 +222,7 @@ private struct RepeatsCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Space.x4)
-        .background(run.noRepeat == true ? Color.brand.opacity(0.08) : Color.surface, in: RoundedRectangle.brand(Radius.card))
+        .background(run.noRepeat == true ? Color.brandSubtle : Color.surface, in: RoundedRectangle.brand(Radius.card))
         .overlay(RoundedRectangle.brand(Radius.card).stroke(run.noRepeat == true ? Color.brand.opacity(0.4) : .clear))
     }
 }
@@ -253,10 +238,7 @@ private struct NightSetlist: View {
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: 2) {
                     if groups.count > 1 || group.label != "Set I" {
-                        Text(group.label.uppercased())
-                            .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-                            .tracking(0.6)
-                            .foregroundStyle(Color.brand)
+                        SetLabel(group.label)
                     }
                     ForEach(group.songs) { song in
                         NavigationLink(value: AppRoute.song(artist: artistSlug, song: SongIndex.songSlug(song.name))) {
@@ -278,15 +260,10 @@ private struct NightSetlist: View {
 // MARK: - Shared pieces
 
 enum RunText {
-    /// "2025-08-29 → 2025-08-31", or one date when the range is a single day.
-    static func isoRange(_ start: String, _ end: String) -> String {
-        let a = ShowDate.isoDay(start), b = ShowDate.isoDay(end)
-        return a == b || b.isEmpty ? a : "\(a) → \(b)"
-    }
-
-    /// "Aug 29 – Aug 31, 2025".
+    /// "Aug 29 – 31, 2025" (`ShowDateFormat.range`), or one date when the
+    /// range is a single day.
     static func range(_ start: String, _ end: String) -> String {
-        start == end ? ShowDateText.display(start) : "\(ShowDateText.display(start)) – \(ShowDateText.display(end))"
+        ShowDateFormat.range(ShowDate.isoDay(start), ShowDate.isoDay(end))
     }
 
     /// "Night 2", "Nights 1, 3".
@@ -295,33 +272,7 @@ enum RunText {
     }
 }
 
-struct NoRepeatsBadge: View {
-    var body: some View {
-        Label("no repeats", systemImage: "party.popper")
-            .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-            .foregroundStyle(Color.brand)
-            .padding(.horizontal, Space.x2)
-            .padding(.vertical, 2)
-            .background(Color.brandSubtle, in: RoundedRectangle.brand(Radius.tag))
-    }
-}
-
-struct Pill: View {
-    let text: String
-    let tint: Color
-
-    var body: some View {
-        Text(text)
-            .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-            .foregroundStyle(tint)
-            .padding(.horizontal, Space.x2)
-            .padding(.vertical, 2)
-            .background(tint.opacity(0.15), in: RoundedRectangle.brand(Radius.tag))
-    }
-}
-
-/// Figures as tiles, two to a row: the shared `FigureGrid` (Part 7b), so
-/// runs and tours look like band and venue pages.
+/// Figures as tiles: `StatGrid`, like every page.
 struct StatCards: View {
     let cards: [(value: String, label: String, detail: String?)]
 

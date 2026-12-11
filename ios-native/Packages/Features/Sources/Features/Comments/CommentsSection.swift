@@ -23,8 +23,7 @@ struct CommentsSection: View {
                     .font(.brand(.sm))
                     .foregroundStyle(Color.textSecondary)
                 Button("Create an account to see comments") { upgrading = true }
-                    .buttonStyle(.bordered)
-                    .tint(.brand)
+                    .buttonStyle(.brandSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .brandCard(radius: Radius.xl2)
@@ -79,7 +78,7 @@ private struct CommentsThreadView: View {
 
             switch store.state {
             case .loading where thread.entries.isEmpty:
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, Space.x3)
+                LoadingState("Loading comments…")
             case .offline:
                 Text("Comments will show when you're back online.")
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -190,9 +189,7 @@ private struct CommentRow: View {
                             .font(.caption).foregroundStyle(Color.textSecondary)
                     }
                     if isNew {
-                        Text("New").font(.caption2.weight(.bold)).foregroundStyle(Color.brand)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Color.brand.opacity(0.12), in: Capsule())
+                        Tag("New", style: .tint)
                     }
                     Spacer(minLength: 0)
                     Menu {
@@ -280,18 +277,14 @@ private struct CommentComposer: View {
                 } label: {
                     if sending { ProgressView() } else { Text("Post") }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.brand)
+                .buttonStyle(.brandPrimary)
                 .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if !suggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Space.x2) {
                         ForEach(suggestions, id: \.self) { name in
-                            Button("@\(name)") { text = CommentMentions.complete(text, with: name) }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                                .tint(.brand)
+                            Chip("@\(name)", state: .info) { text = CommentMentions.complete(text, with: name) }
                         }
                     }
                 }

@@ -168,8 +168,7 @@ private struct MediaPage: View {
                         .frame(maxHeight: 280)
                 }
                 Button("Watch on YouTube", systemImage: "play.rectangle.fill") { openURL(item.url) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.danger)
+                    .buttonStyle(.brandPrimary)
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)

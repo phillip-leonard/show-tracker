@@ -88,13 +88,12 @@ struct ScanTicketView: View {
                             if scanning { ProgressView() }
                             Text(scanning ? "Reading your tickets…" : (images.count == 1 ? "Scan 1 photo" : "Scan \(images.count) photos"))
                         }
-                        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brand)
+                    .buttonStyle(.brandPrimary)
+                    .controlSize(.large)
                     .disabled(scanning)
                 } header: {
-                    Text(images.count == 1 ? "1 photo" : "\(images.count) photos")
+                    SectionHeader(images.count == 1 ? "1 photo" : "\(images.count) photos")
                 }
                 .brandRow()
             }

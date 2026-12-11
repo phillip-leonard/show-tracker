@@ -9,11 +9,11 @@ import SwiftUI
 // lineup search and your picks (5-4) are in FestivalEditing.swift.
 // Accounts only (DECISIONS.md "Guests"): a guest gets the account prompt.
 
-/// "Jun 13, 2024 – Jun 16, 2024", "Jun 13, 2024", "2024", or "".
+/// "Jun 13 – 16, 2024" (`ShowDateFormat.range`), "Jun 13, 2024", "2024", or "".
 func festivalWhen(_ f: Festival) -> String {
     if let start = f.startDate, !start.isEmpty {
-        let end = f.endDate ?? start
-        return end == start ? ShowDateText.display(start) : "\(ShowDateText.display(start)) – \(ShowDateText.display(end))"
+        let end = f.endDate.flatMap { $0.isEmpty ? nil : $0 } ?? start
+        return RunText.range(start, end)
     }
     return FestivalDates.year(f).map(String.init) ?? ""
 }
@@ -23,15 +23,9 @@ private struct FestivalsNeedAnAccount: View {
     @State private var upgrading = false
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Create an account to use Festivals", systemImage: "tent")
-        } description: {
-            Text("Group the shows you caught at a festival, and join festivals other people have added. Your shows come with you.")
-        } actions: {
-            Button("Create your account") { upgrading = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.brand)
-        }
+        EmptyState("Create an account to use Festivals", systemImage: "tent",
+                   message: "Group the shows you caught at a festival, and join festivals other people have added. Your shows come with you.",
+                   actionTitle: "Create your account") { upgrading = true }
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
     }
 }
@@ -57,6 +51,7 @@ struct FestivalsScreen: View {
             }
         }
         .navigationTitle("Festivals")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private var list: some View {
@@ -78,47 +73,27 @@ struct FestivalsScreen: View {
                         HStack {
                             Text(problem).foregroundStyle(Color.danger)
                             Spacer()
-                            Button("Try again") { store.reload() }.buttonStyle(.borderless)
+                            Button("Try again") { store.reload() }.buttonStyle(.brandSecondary)
                         }
                     } else {
-                        HStack { Text("Loading your festivals"); Spacer(); ProgressView() }.foregroundStyle(Color.textSecondary)
+                        LoadingState("Loading your festivals")
                     }
                 }
                 .brandRow()
             } else if all.isEmpty {
                 Section {
-                    VStack(alignment: .leading, spacing: Space.x2) {
-                        Text("No festivals yet")
-                            .font(.jakarta(size: 17, weight: .bold, relativeTo: .headline))
-                            .foregroundStyle(Color.textPrimary)
-                        Text("Create a festival and attach the shows you caught there: multiple artists, one event, all grouped together. If someone's already added the one you went to, you can join theirs instead.")
-                            .font(.jakarta(size: 14, relativeTo: .subheadline))
-                            .foregroundStyle(Color.textSecondary)
-                        Button { creating = true } label: {
-                            Label("New festival", systemImage: "plus")
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.brand)
-                        .padding(.top, Space.x1)
-                    }
-                    .padding(.vertical, Space.x2)
+                    EmptyState("No festivals yet", systemImage: "tent",
+                               message: "Create a festival and attach the shows you caught there: multiple artists, one event, all grouped together. If someone's already added the one you went to, you can join theirs instead.",
+                               actionTitle: "New festival") { creating = true }
                 }
-                .brandRow()
+                .listRowBackground(Color.clear)
             } else if rows.isEmpty {
                 Section {
-                    VStack(alignment: .leading, spacing: Space.x2) {
-                        Text("No festivals match those filters")
-                            .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                        Text("Only festivals with a show that matches the filter are listed. Try clearing a filter to see more.")
-                            .font(.jakarta(size: 14, relativeTo: .subheadline))
-                            .foregroundStyle(Color.textSecondary)
-                        Button("Clear filters") { query = ""; year = nil }
-                            .buttonStyle(.bordered)
-                            .tint(.brand)
-                    }
-                    .padding(.vertical, Space.x2)
+                    EmptyState("No festivals match those filters", systemImage: "line.3.horizontal.decrease.circle",
+                               message: "Only festivals with a show that matches the filter are listed. Try clearing a filter to see more.",
+                               actionTitle: "Clear filters") { query = ""; year = nil }
                 }
-                .brandRow()
+                .listRowBackground(Color.clear)
             } else {
                 Section {
                     ForEach(rows) { row in
@@ -156,26 +131,15 @@ struct FestivalsScreen: View {
     }
 }
 
+/// A festival: its name, when and where, and how many of your shows (none at 0).
 private struct FestivalRow: View {
     let row: FestivalList.Row
 
     var body: some View {
         let f = row.festival
-        VStack(alignment: .leading, spacing: 3) {
-            Text(f.name)
-                .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                .foregroundStyle(Color.textPrimary)
-            Text([festivalWhen(f), f.location].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.jakarta(size: 13, relativeTo: .subheadline))
-                .foregroundStyle(Color.textSecondary)
-                .lineLimit(2)
-            if row.showCount > 0 {
-                Text(row.showCount == 1 ? "1 show" : "\(row.showCount) shows")
-                    .font(.mono(.footnote, weight: .semibold))
-                    .foregroundStyle(Color.brand)
-            }
-        }
-        .padding(.vertical, 2)
+        BrandRow(f.name,
+                 subtitle: [festivalWhen(f), f.location].filter { !$0.isEmpty }.joined(separator: " · "),
+                 value: row.showCount > 0 ? (row.showCount == 1 ? "1 show" : "\(row.showCount) shows") : nil)
     }
 }
 
@@ -194,15 +158,11 @@ struct FestivalScreen: View {
             } else if let festival = store.festival(id: id) {
                 FestivalPage(festival: festival)
             } else if store.festivals == nil, store.loadProblem == nil {
-                ProgressView("Loading festival")
+                LoadingState("Loading festival")
             } else {
-                ContentUnavailableView {
-                    Label("Festival not found", systemImage: "tent")
-                } description: {
-                    Text("It isn't one of your festivals. A festival link only opens for the person it belongs to.")
-                } actions: {
-                    Button("Try again") { store.reload() }
-                }
+                EmptyState("Festival not found", systemImage: "tent",
+                           message: "It isn't one of your festivals. A festival link only opens for the person it belongs to.",
+                           actionTitle: "Try again") { store.reload() }
             }
         }
         .navigationTitle(store.festival(id: id)?.name ?? "Festival")
@@ -304,7 +264,7 @@ private struct FestivalPage: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
             Text(festival.name)
-                .font(.jakarta(size: 28, weight: .heavy, relativeTo: .largeTitle))
+                .font(.pageTitle)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             let line = [festivalWhen(festival), festival.location].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -340,17 +300,17 @@ private struct FestivalPage: View {
     /// 7b); a tile with nothing to count is left out, never shown as 0.
     private func tiles(_ stats: FestivalStats) -> some View {
         StatGrid([
-            .count(stats.showCount, one: "Show attended", many: "Shows attended", accent: true),
-            .count(stats.artistCount, one: "Artist", many: "Artists"),
-            .count(stats.dayCount, one: "Day", many: "Days"),
-            stats.avgRating.map { StatTile.Model(value: String(format: "%.1f", $0), label: "Avg rating") },
-        ], columns: 2)
+            .count(stats.showCount, one: "show attended", many: "shows attended", accent: true),
+            .count(stats.artistCount, one: "artist", many: "artists"),
+            .count(stats.dayCount, one: "day", many: "days"),
+            stats.avgRating.map { StatTile.Model(value: RatingFormat.text($0), label: "avg rating") },
+        ])
     }
 
     // MARK: Notes and artists
 
     private var notesSection: some View {
-        Section("Notes") {
+        Section {
             Button { editingNotes = true } label: {
                 Text(festival.notes.isEmpty ? "Add a note…" : festival.notes)
                     .font(.jakarta(size: 15, relativeTo: .body))
@@ -360,15 +320,19 @@ private struct FestivalPage: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Edits your note for this festival")
+        } header: {
+            SectionHeader("Notes")
         }
         .brandRow()
     }
 
     private func artistsSection(_ artists: [String]) -> some View {
-        Section("Artists") {
+        Section {
             ForEach(artists, id: \.self) { artist in
                 NavigationLink(value: AppRoute.band(slug: BandDirectory.slug(forArtist: artist))) { Text(artist) }
             }
+        } header: {
+            SectionHeader("Artists")
         }
         .brandRow()
     }
@@ -378,24 +342,26 @@ private struct FestivalPage: View {
     @ViewBuilder
     private func showsSections(stats: FestivalStats, byId: [String: Show], today: String) -> some View {
         if stats.days.isEmpty {
-            Section("Shows") {
+            Section {
                 VStack(alignment: .leading, spacing: Space.x3) {
                     Text("No shows attached yet.")
                         .font(.jakarta(size: 15, relativeTo: .body))
                         .foregroundStyle(Color.textSecondary)
                     VStack(spacing: Space.x2) {
                         Button { searchingLineup = true } label: {
-                            Label("Search the lineup", systemImage: "magnifyingglass").frame(maxWidth: .infinity)
+                            Label("Search the lineup", systemImage: "magnifyingglass")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.brandPrimary)
                         Button { attaching = true } label: {
-                            Label("Pick from my shows", systemImage: "music.note.list").frame(maxWidth: .infinity)
+                            Label("Pick from my shows", systemImage: "music.note.list")
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.brandSecondary)
                     }
-                    .tint(.brand)
+                    .controlSize(.large)
                 }
                 .padding(.vertical, Space.x2)
+            } header: {
+                SectionHeader("Shows")
             }
             .brandRow()
         } else {

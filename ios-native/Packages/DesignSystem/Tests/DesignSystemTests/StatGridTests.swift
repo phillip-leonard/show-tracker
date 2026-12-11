@@ -1,33 +1,40 @@
 import Testing
 @testable import DesignSystem
 
-/// Tile rows always fill the width: no lone tile under full rows
-/// ("Need to align these boxes", Stats → All time's seven tiles).
-@Suite struct StatGridTests {
-    @Test func sevenTilesThreeAcrossAreThreeTwoTwo() {
-        #expect(StatGrid.rowSizes(count: 7, maxColumns: 3) == [3, 2, 2])
+/// Tiles sit in 2 or 3 equal columns, never mixed; a short last row keeps
+/// its tiles at column width (decided 2026-12-10: "3 columns" for Stats'
+/// seven totals, 3 + 3 + 1).
+@MainActor @Suite struct StatGridTests {
+    @Test func sevenTilesThreeAcrossAreThreeThreeOne() {
+        #expect(StatGrid.rowSizes(count: 7, columns: 3) == [3, 3, 1])
     }
 
-    @Test func rowsDifferByAtMostOneAndFullerFirst() {
-        for columns in 1...4 {
+    @Test func rowsAreFullExceptTheLast() {
+        for columns in 2...3 {
             for count in 1...12 {
-                let sizes = StatGrid.rowSizes(count: count, maxColumns: columns)
+                let sizes = StatGrid.rowSizes(count: count, columns: columns)
                 #expect(sizes.reduce(0, +) == count)
-                #expect(sizes.allSatisfy { $0 <= columns })
-                #expect((sizes.max() ?? 0) - (sizes.min() ?? 0) <= 1)
-                #expect(sizes == sizes.sorted(by: >))
-                #expect(sizes.count == (count + columns - 1) / columns, "as few rows as the columns allow")
+                #expect(sizes.dropLast().allSatisfy { $0 == columns })
+                #expect((sizes.last ?? 0) <= columns)
             }
         }
     }
 
-    @Test func examples() {
-        #expect(StatGrid.rowSizes(count: 4, maxColumns: 3) == [2, 2])
-        #expect(StatGrid.rowSizes(count: 5, maxColumns: 3) == [3, 2])
-        #expect(StatGrid.rowSizes(count: 6, maxColumns: 3) == [3, 3])
-        #expect(StatGrid.rowSizes(count: 5, maxColumns: 4) == [3, 2])
-        #expect(StatGrid.rowSizes(count: 3, maxColumns: 4) == [3])
-        #expect(StatGrid.rowSizes(count: 0, maxColumns: 3) == [])
+    @Test func columnsByCount() {
+        #expect(StatGrid.columns(for: 4) == 2, "four tiles are 2 + 2")
+        for count in [1, 2, 3, 5, 6, 7, 8, 9] { #expect(StatGrid.columns(for: count) == 3) }
+    }
+
+    @Test func noDataIsNeverATile() {
+        let grid = StatGrid([
+            .init(value: "12", label: "Shows"),
+            .init(value: "0", label: "gap"),
+            .init(value: "", label: "first show"),
+            .init(value: "–", label: "last show"),
+            nil,
+        ])
+        #expect(grid.tiles.map(\.value) == ["12"])
+        #expect(StatGrid(Array(repeating: StatTile.Model(value: "1", label: "x"), count: 4), columns: 5).columns == 3)
     }
 
     @Test func aTileWithAKeyIsTappableAndKeepsItsIdentity() {

@@ -1,0 +1,87 @@
+# Native design rules
+
+One look across every screen of the native app (`ios-native/`), decided 2026-12-10 (the consistency audit in `consistency-audit/`). A feature screen builds from these pieces. It doesn't draw its own version of one.
+
+Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, with a `#Preview`.
+
+## Colors
+
+- Only `Color.<token>` in feature screens (`Colors.swift`): `bgBase`, `surface`, `surfaceHover`, `borderSubtle`, `borderActive`, `textPrimary`, `textSecondary`, `textMuted`, `brand`, `brandSubtle`, `brandText`, `onAccent`, `amber`, `attention`, `danger`.
+- **Amber** is for band names (cards, rows, the show header) and a #1 rank. A rating isn't amber (4.0.100).
+- **Green (`brand`)** is for actions, links, set labels and the one headline number on a screen. Text on a green tint is `brandText`.
+
+## Type and spacing
+
+- Plus Jakarta Sans (`.jakarta`, `.brand(_:)`) for words. SF Mono (`.mono`, `.monoCount`, `.monoDate`, `.monoLabel`, `.monoCaption`) for numbers, dates, set labels and counts.
+- **Side margin:** 16pt (`Space.x4`) on every screen. On a List, use `.contentMargins(.horizontal, Space.x4, for: .scrollContent)` where the default differs.
+- **Spacing:** 24pt (`Space.x6`) between sections, 8pt (`Space.x2`) between a section's header and its content.
+- **Radius:** cards 16 (`Radius.card`), tiles 12 (`Radius.tile`), tags 6 (`Radius.tag`). Chips and buttons are capsules.
+- **Size:** every tap target is at least 44pt (`TouchTarget.minimum`), and text scales with Dynamic Type. At accessibility sizes rows wrap instead of truncating, and tiles go two across.
+
+## Navigation titles
+
+- **Tab roots** (Shows, Friends, Stats, Me, Search) use a large title, the system's, which collapses on scroll.
+- **Every pushed screen** uses `.navigationBarTitleDisplayMode(.inline)`.
+- **Detail pages** (a show, band, song, venue, run, tour) have a header in the page and an empty bar that shows the title once the header scrolls away (`.scrollingTitle`, `.scrollingTitleAnchor()`).
+- **Sheets** are inline.
+
+## Dates: `ShowDateFormat`
+
+| Where | Format | Example |
+|---|---|---|
+| Show cards and a show's header | `.card` | Sun · Nov 22, 2026 |
+| Everywhere else: rows, tiles, stops, nights, lists | `.short` | Nov 22, 2026 |
+| Inside a year's section | `withinYear: true` | Sun · Nov 22 / Nov 22 |
+| A span of days | `ShowDateFormat.range` | Jul 4 – 5, 2025 |
+| VoiceOver | `ShowDateFormat.spoken` | November 22, 2026 |
+
+There is no ISO date ("2026-11-22") on screen, and no other date format.
+
+## Ratings: `RatingFormat`, `RatingLabel`
+
+| What | Shown | Spoken |
+|---|---|---|
+| A show's or a song's rating | ★ 8 | rated 8 out of 10 |
+| An average | ★ 8.7 | rated 8.7 out of 10 |
+| A venue (out of 5) | ★ 4.5/5 | rated 4.5 out of 5 |
+
+The star and the number are both in primary text, as the show card draws them. Never "8/10" or "9.5/10".
+
+## Gaps and debuts
+
+- On a setlist: `Tag("gap 97", style: .bustout)` and `Tag("debut", style: .accent)`. These two keep their wording.
+- In a row: "gap 97" in `.monoCaption`, orange (`Color.attention`).
+- A gap of 0 is never shown.
+
+## Pieces
+
+| Piece | Use it for | Rules |
+|---|---|---|
+| `StatGrid` / `StatTile` | Every number tile. | Labels lowercase (the tile lowercases them). 2 or 3 equal columns, never mixed: 4 tiles are 2 + 2, any other count is three across, and a short last row keeps column width. A tile with no data isn't there: no 0, "–" or empty value. A tile that opens something has a `key` and a chevron. |
+| `SectionHeader` | Every section title, in a ScrollView or as a List `Section` header. | Pass sentence case; it shows uppercase. An optional SF Symbol and mono count before an optional trailing action. |
+| `SetLabel` | "SET I", "ENCORE" over a set's songs. | |
+| `BrandRow` | Every list row that isn't a show card: icon or rank, title, subtitle, mono value or count, optional bar. | A count is hidden at 0. In a List the NavigationLink adds the chevron; in a ScrollView pass `chevron: true`. |
+| `ShowCard` | Every past show in a list. | One VoiceOver element. |
+| `Chip` / `ChipLabel` | Every chip: year pickers, saved searches, filters, links in a row. | Three states: `.selected` (filled green), `.unselected` (outlined), `.info` (green tint). An "×" when it removes something. |
+| `Tag` | A label that isn't a button: "gap 97", "debut", "Friend", "new for you". | Hidden when it would say 0 (`Tag.counted`). |
+| `.brandPrimary` / `.brandSecondary` / `.brandTertiary` | Every button. | Primary is filled green, at most one per screen. Secondary is a green tint. Tertiary is green text. `role: .destructive` turns any of them red. No `.bordered`, `.borderedProminent` or hand-drawn capsule. |
+| `EmptyState` | Nothing to show. | Icon, short title, one line, optional primary action. |
+| `LoadingState` | Waiting. | "Loading your shows…", always with the ellipsis. |
+| `ProfileHeader` | You on Me, a friend on their screen. | Avatar, name, @handle, optional detail line and tag, optional share button, then their tiles. |
+| `Notice` | A one-off message inside a page ("Saved on this iPhone"). | |
+| Segmented control | The system `Picker(.segmented)`, as it is. | |
+
+## Words
+
+- **Sentence case** for every title, button, row and menu item: "Bucket list", "Rate this venue", "Add a show". Only names keep their capitals ("MySetlists", "Phish", "Terms of Service").
+- **Buttons say what they do** ("Delete show", "Send link"), not "OK" or "Submit".
+- **Dialogs:** the title asks the question and names the thing ("Delete this photo?"). The message says what happens. The destructive button repeats the verb ("Delete photo"). The safe button comes first.
+
+## Menus and sheets
+
+- **The "…" menu:** `Label("More", systemImage: "ellipsis")` in `.primaryAction`. Items in order: share, then the main actions, then a `Divider()`, then the destructive one last, with `role: .destructive`. Every item has an SF Symbol.
+- **A sheet:** NavigationStack, inline title, `.brandScreen()`.
+  - Cancel in `.cancellationAction`, the verb ("Save", "Add 3 shows") in `.confirmationAction`.
+  - A sheet that only shows something has just "Done" in `.confirmationAction`.
+  - A filter sheet applies as you go: "Clear all" leading, and one "Show N shows" button at the bottom that closes it.
+  - Short sheets set `.presentationDetents([.medium, .large])` and show the drag indicator.

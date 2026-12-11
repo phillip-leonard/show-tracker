@@ -16,15 +16,25 @@ enum ShowDateText {
         return Calendar.current.date(from: components)
     }
 
+    /// `ShowDateFormat.short` (DESIGN-RULES.md), "No date" when there's none.
     static func display(_ value: String) -> String {
-        guard let date = date(value) else { return value.isEmpty ? "No date" : value }
-        return date.formatted(.dateTime.month(.abbreviated).day().year())
+        value.isEmpty ? "No date" : ShowDateFormat.short.string(ShowDate.isoDay(value))
     }
 
-    /// "NOV" and "08" for the row's date block; "?" when unreadable.
+    /// `ShowDateFormat.short`, or "" when there's no date (a tile that
+    /// then isn't shown).
+    static func short(_ value: String) -> String {
+        ShowDateFormat.short.string(ShowDate.isoDay(value))
+    }
+
+    /// `ShowDateFormat.card`: "Sun · Nov 22, 2026", for a show's header.
+    static func card(_ value: String) -> String {
+        value.isEmpty ? "No date" : ShowDateFormat.card.string(ShowDate.isoDay(value))
+    }
+
+    /// "NOV" and "8" for the row's date block; "?" when unreadable.
     static func block(_ value: String) -> (month: String, day: String) {
-        guard let date = date(value) else { return ("", "?") }
-        return (date.formatted(.dateTime.month(.abbreviated)).uppercased(), date.formatted(.dateTime.day(.twoDigits)))
+        ShowDateFormat.block(ShowDate.isoDay(value)) ?? ("", "?")
     }
 }
 
@@ -33,7 +43,8 @@ func venueLine(_ venue: String, _ city: String) -> String {
     [venue, city].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: ", ")
 }
 
-/// The month and day block at the start of a row (the Stage 1 mockup).
+/// The month and day block at the start of a row and on an upcoming card:
+/// the one style, month in brand green over the mono day.
 struct DateBlock: View {
     let date: String
 
@@ -48,7 +59,7 @@ struct DateBlock: View {
                 .foregroundStyle(Color.textPrimary)
         }
         .frame(width: 48, height: 52)
-        .background(Color.surfaceHover, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
+        .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.tile))
         .accessibilityHidden(true) // the row's label reads the full date
     }
 }
@@ -103,7 +114,7 @@ struct ShowRow: View {
     }
 
     private var accessibilityText: String {
-        var parts = [show.artist, ShowDateText.display(show.date), venueLine(show.venue, show.city)]
+        var parts = [show.artist, ShowDateText.spoken(show.date), venueLine(show.venue, show.city)]
         parts.append(show.rating.map { "rated \($0) out of 10" } ?? "not rated")
         if showsFestival, let name = festivals?.name(forAttendanceId: show.festivalId) { parts.append("part of \(name)") }
         switch ShowList.setlistStatus(show) {
@@ -115,16 +126,13 @@ struct ShowRow: View {
     }
 }
 
-/// "★ 8/10" in amber, or "Not rated".
+/// "★ 8" (`RatingLabel`), or "Not rated".
 struct RatingText: View {
     let rating: Int?
 
     var body: some View {
         if let rating {
-            Text("★ \(rating)/10")
-                .font(.jakarta(size: 12, weight: .bold, relativeTo: .caption))
-                .monospacedDigit()
-                .foregroundStyle(Color.amber)
+            RatingLabel(rating, font: .mono(.caption, weight: .bold))
         } else {
             Text("Not rated")
                 .font(.jakarta(size: 12, relativeTo: .caption))

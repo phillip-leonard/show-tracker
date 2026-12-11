@@ -53,7 +53,8 @@ struct YearComparisonCard: View {
     /// A count for both years, with a bar each against the larger.
     @ViewBuilder private func pair(_ label: String, _ now: Int, _ before: Int) -> some View {
         GridRow(alignment: .firstTextBaseline) {
-            Text(label)
+            // Lowercase, as a stat tile's label (DESIGN-RULES.md).
+            Text(label.lowercased())
                 .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
                 .foregroundStyle(Color.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,10 +80,10 @@ struct YearComparisonCard: View {
 
     private func topPair(_ label: String, _ now: NameCount?, _ before: NameCount?, kind: ShowsFilter.Kind) -> some View {
         VStack(alignment: .leading, spacing: Space.x2) {
-            Text(label.uppercased())
-                .font(.jakarta(size: 11, weight: .bold, relativeTo: .caption2))
-                .tracking(0.6)
-                .foregroundStyle(Color.textMuted)
+            // A stat tile's label: lowercase, secondary (DESIGN-RULES.md).
+            Text(label.lowercased())
+                .font(.jakarta(size: 12, weight: .medium, relativeTo: .caption))
+                .foregroundStyle(Color.textSecondary)
                 .accessibilityHidden(true)
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x2))
@@ -143,7 +144,7 @@ struct YearComparisonCard: View {
     private func averageRow(_ rating: String) -> some View {
         let before = prior.flatMap { $0.ratedShowCount > 0 ? NumberText.rating($0.avgShowRating) : nil }
         return HStack(alignment: .firstTextBaseline, spacing: Space.x3) {
-            Text("Avg rating")
+            Text("avg rating")
                 .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
                 .foregroundStyle(Color.textPrimary)
             Spacer(minLength: Space.x2)

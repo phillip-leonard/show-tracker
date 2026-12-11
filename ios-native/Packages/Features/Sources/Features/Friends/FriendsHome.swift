@@ -12,14 +12,9 @@ struct FriendsHome: View {
     var body: some View {
         Group {
             if session.user?.isAnonymous == true {
-                ContentUnavailableView {
-                    Label("Friends need an account", systemImage: "person.2")
-                } description: {
-                    Text("Create an account to add friends and see the shows you've been to together. Your shows come with you.")
-                } actions: {
-                    Button("Create your account") { showUpgrade = true }
-                        .buttonStyle(.borderedProminent)
-                }
+                EmptyState("Friends need an account", systemImage: "person.2",
+                           message: "Create an account to add friends and see the shows you've been to together. Your shows come with you.",
+                           actionTitle: "Create your account") { showUpgrade = true }
             } else {
                 FriendsList()
             }
@@ -52,8 +47,8 @@ struct FriendsList: View {
     var body: some View {
         Group {
             if !store.loaded {
-                ProgressView("Loading your friends…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                LoadingState("Loading your friends…")
+                    .frame(maxHeight: .infinity)
             } else if isEmpty {
                 emptyState
             } else {
@@ -127,7 +122,7 @@ struct FriendsList: View {
                                            decline: { run { await store.decline(request) } })
                     }
                 } header: {
-                    SectionHeader("Requests", count: "\(store.incoming.count)").textCase(nil)
+                    SectionHeader("Requests", count: "\(store.incoming.count)")
                 }
                 .brandRow()
             }
@@ -162,7 +157,6 @@ struct FriendsList: View {
                 }
             } header: {
                 SectionHeader("Friends", count: store.friends.isEmpty ? nil : "\(store.friends.count)")
-                    .textCase(nil)
             } footer: {
                 if offlineNote {
                     Text("You're offline. Showing the friends saved on this device. Requests and invites need a connection.")
@@ -178,7 +172,7 @@ struct FriendsList: View {
                         }
                     }
                 } header: {
-                    SectionHeader("Sent requests").textCase(nil)
+                    SectionHeader("Sent requests")
                 }
                 .brandRow()
             }
@@ -191,7 +185,7 @@ struct FriendsList: View {
                                   withdraw: { run { await store.withdraw(invite) } })
                     }
                 } header: {
-                    SectionHeader("Invites").textCase(nil)
+                    SectionHeader("Invites")
                 } footer: {
                     Text("They become your friend when they join with this address.")
                 }
@@ -201,7 +195,7 @@ struct FriendsList: View {
             Section {
                 InviteLinkRow(notice: $notice)
             } header: {
-                SectionHeader("Invite").textCase(nil)
+                SectionHeader("Invite")
             } footer: {
                 Text("Anyone who joins with your link becomes your friend.")
             }
@@ -216,9 +210,9 @@ struct FriendsList: View {
             Text("Add friends by email or handle to see the shows you've been to together.")
         } actions: {
             Button("Add a friend") { adding = true }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.brandPrimary)
             InviteLinkRow(notice: $notice)
-                .buttonStyle(.bordered)
+                .buttonStyle(.brandSecondary)
         }
     }
 }
@@ -302,11 +296,10 @@ private struct IncomingRequestRow: View {
         } else {
             HStack(spacing: Space.x2) {
                 Button("Decline", action: decline)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.brandSecondary)
                     .accessibilityLabel("Decline \(name)")
                 Button("Accept", action: accept)
-                    .buttonStyle(.borderedProminent)
-                    .tint(.brand)
+                    .buttonStyle(.brandSecondary)
                     .accessibilityLabel("Accept \(name)")
             }
         }
@@ -330,7 +323,7 @@ private struct SentRequestRow: View {
             Spacer(minLength: 0)
             if busy { ProgressView() } else {
                 Button("Cancel", action: cancel)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.brandSecondary)
                     .accessibilityLabel("Cancel request to \(name)")
             }
         }
