@@ -122,6 +122,7 @@ function checkFunctionFiles() {
     'unsubscribe.js',
     'update-email-preferences.js',
     'admin-send-announcement.js',
+    'admin-native-signin-notice.js',
     'admin-list-unsubscribes.js',
     'search-setlists.js',
     'search-artists.js',

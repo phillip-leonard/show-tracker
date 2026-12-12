@@ -1,24 +1,23 @@
 /**
- * The one-off "sign in once more" email (scripts/send-native-signin-notice.js,
- * scripts/lib/nativeSigninNotice.js): who gets it, which variant, the exact
- * wording, and the dry run / test send / --apply modes against an in-memory
- * Firestore and a fake Resend.
+ * The one-off "sign in once more" email (netlify/functions/lib/nativeSigninNotice.js,
+ * lib/nativeSigninNoticeEmail.js, admin-native-signin-notice.js): who gets
+ * it, which variant, the exact wording, and the admin function's preview /
+ * test / send / resume / retry against an in-memory Firestore and a fake
+ * Resend.
  *
  *   node tests/email/nativeSigninNotice.test.js
  */
 
 const { test, run } = require('./harness');
 const assert = require('node:assert');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { createFakeDb } = require('./fakeFirestore');
+const { createFakeDb, createFakeAuth } = require('./fakeFirestore');
+const { __setTestFirebase } = require('../../netlify/functions/lib/firebaseAdmin');
 const { __setTestTransport } = require('../../netlify/functions/lib/outgoingEmail');
 const { hashEmail, verify } = require('../../netlify/functions/lib/unsubscribeToken');
-const notice = require('../../scripts/lib/nativeSigninNotice');
-const script = require('../../scripts/send-native-signin-notice');
+const notice = require('../../netlify/functions/lib/nativeSigninNotice');
+const mod = require('../../netlify/functions/admin-native-signin-notice');
 
-script.__setSleep(async () => {});
+mod.__setSleep(async () => {});
 delete process.env.ANNOUNCEMENT_REPLY_TO;
 
 // ── Fixtures ─────────────────────────────────────────────────────────
@@ -55,8 +54,12 @@ const PROFILES = {
   annOptOut1: { announcementsOptOut: true },
 };
 
+const ADMIN = { uid: 'adminUid000001', email: 'phillip.leonard@gmail.com', email_verified: true };
+const MEMBER = { uid: 'member1', email: 'member@example.com', email_verified: true };
+
 function fakeAuth(users = USERS) {
   return {
+    ...createFakeAuth({ tokens: { admin: ADMIN, member: MEMBER }, users: [ADMIN, MEMBER] }),
     async listUsers(max, pageToken) {
       const start = pageToken ? Number(pageToken) : 0;
       const page = users.slice(start, start + 5); // several pages
@@ -75,15 +78,18 @@ function seededDb() {
 
 const EXPECTED_UIDS = ['apple1', 'apple2', 'pw1', 'appleGoogle', 'pwGoogle', 'applePw'];
 
+// Resend: /emails answers { id }, /emails/batch { data: [{ id }] }. A batch
+// with an address in failFor is refused whole, as Resend refuses a batch.
 function fakeResend({ failFor = new Set(), rateLimitFirst = false } = {}) {
   const calls = [];
   let n = 0;
   __setTestTransport((p, payload, opts) => {
     calls.push({ path: p, payload, opts });
     if (rateLimitFirst && calls.length === 1) return { status: 429, body: 'slow down', retryAfter: 1 };
-    if (failFor.has(payload.to)) return { status: 422, body: '{"message":"invalid to"}' };
-    n++;
-    return { status: 200, body: JSON.stringify({ id: `re_${n}` }) };
+    const list = Array.isArray(payload) ? payload : [payload];
+    if (list.some((e) => failFor.has(e.to))) return { status: 422, body: '{"message":"invalid to"}' };
+    const ids = list.map(() => ({ id: `re_${++n}` }));
+    return { status: 200, body: JSON.stringify(Array.isArray(payload) ? { data: ids } : ids[0]) };
   });
   return calls;
 }
@@ -92,8 +98,18 @@ function noResend() {
   __setTestTransport(() => { throw new Error('Resend must not be called'); });
 }
 
-const tmpCsv = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nsn-')), 'out.csv');
-const silent = () => {};
+function setup({ users = USERS } = {}) {
+  const db = seededDb();
+  __setTestFirebase({ db, auth: fakeAuth(users) });
+  return db;
+}
+
+const call = (body, token = 'admin') => mod.handler({ httpMethod: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+// `http` rather than `status`: a send response has its own `status` field.
+const parse = async (p) => { const r = await p; return { ...JSON.parse(r.body), http: r.statusCode }; };
+const rec = (db, uid) => db._get(`oneOffEmails/nativeSigninNotice/sent/${uid}`);
+const batchesOf = (calls) => calls.filter((c) => c.path === '/emails/batch');
+const quiet = async (fn) => { const e = console.error; console.error = () => {}; try { return await fn(); } finally { console.error = e; } };
 
 // ── Recipient filter and variant ─────────────────────────────────────
 
@@ -129,7 +145,7 @@ test('classify: disabled, no address, opted out, suppressed and already sent are
 test('buildRecipients: the list, the counts, and first names', () => {
   const profiles = new Map(Object.entries(PROFILES));
   const suppressions = new Map([[hashEmail('suppressed1@example.com'), 'announcements']]);
-  const { recipients, counts } = notice.buildRecipients(USERS, { profiles, suppressions, sentUids: new Set(['applePw']) });
+  const { recipients, counts } = notice.buildRecipients(USERS, { profiles, suppressions, statuses: new Map([['applePw', 'sent']]) });
   assert.deepStrictEqual(recipients.map((r) => r.uid), ['apple1', 'apple2', 'pw1', 'appleGoogle', 'pwGoogle']);
   assert.deepStrictEqual(recipients.map((r) => r.variant), ['apple', 'apple', 'password', 'apple', 'password']);
   assert.deepStrictEqual(recipients.map((r) => r.firstName), ['Ann', '', 'Pat', '', '']);
@@ -141,9 +157,26 @@ test('buildRecipients: the list, the counts, and first names', () => {
     password: 5, // pw1, pwGoogle, disabled1, optOut1, suppressed1
     alsoGoogle: 2,
     applePrivateRelay: 1,
-    skipped: { disabled: 1, noEmail: 1, optedOut: 3, alreadySent: 1 },
+    skipped: { disabled: 1, noEmail: 1, optedOut: 3, alreadySent: 1, failedBefore: 0 },
     toSend: { apple: 3, password: 2, total: 5 },
   });
+});
+
+test('buildRecipients: a failed send is left out unless retrying; one still "sending" stays in', () => {
+  const statuses = new Map([['apple1', 'failed'], ['pw1', 'sending'], ['apple2', 'skipped']]);
+  const plain = notice.buildRecipients(USERS, { statuses });
+  assert.ok(!plain.recipients.some((r) => r.uid === 'apple1'));
+  assert.ok(plain.recipients.some((r) => r.uid === 'pw1'));
+  assert.ok(plain.recipients.some((r) => r.uid === 'apple2'));
+  assert.strictEqual(plain.counts.skipped.failedBefore, 1);
+  const retry = notice.buildRecipients(USERS, { statuses, retryFailed: true });
+  assert.ok(retry.recipients.some((r) => r.uid === 'apple1'));
+  assert.strictEqual(retry.counts.skipped.failedBefore, 0);
+});
+
+test('the wording module requires nothing server-only (the admin card renders it)', () => {
+  const src = require('fs').readFileSync(require.resolve('../../netlify/functions/lib/nativeSigninNoticeEmail'), 'utf8');
+  assert.deepStrictEqual([...src.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]), ['./emailLayout']);
 });
 
 // ── The email ────────────────────────────────────────────────────────
@@ -206,156 +239,227 @@ test('email: shared layout, dark mode, the App Store link, every bullet, an unkn
   assert.throws(() => notice.nativeSigninNoticeEmail({ variant: 'google' }), /Unknown variant/);
 });
 
-test('payload: from Phillip, reply-to the admin address, announcements unsubscribe with the mailing address', () => {
-  const p = script.payloadFor({ email: 'ann@example.com', uid: 'apple1', variant: 'apple', firstName: 'Ann' });
-  assert.strictEqual(p.from, 'Phillip <phillip@mysetlists.net>');
-  assert.strictEqual(p.reply_to, 'phillip.leonard@gmail.com');
-  assert.strictEqual(p.to, 'ann@example.com');
-  assert.ok(p.html.includes('Unsubscribe from announcements'));
-  assert.ok(p.html.includes(process.env.MAILING_ADDRESS));
-  assert.ok(p.text.includes('Unsubscribe from announcements: '));
-  assert.ok(!p.html.includes('<!--MYSETLISTS_UNSUBSCRIBE_FOOTER-->'));
-  const url = p.headers['List-Unsubscribe'].slice(1, -1);
-  const token = new URL(url).searchParams.get('t') || new URL(url).searchParams.get('token');
-  const payload = verify(token);
-  assert.deepStrictEqual(payload, { kind: 'uid', id: 'apple1', scope: 'announcements', source: 'announcement:nativeSigninNotice' });
-  process.env.ANNOUNCEMENT_REPLY_TO = 'support@mysetlists.net';
-  try {
-    assert.strictEqual(script.payloadFor({ email: 'a@example.com', uid: 'u', variant: 'apple' }).reply_to, 'support@mysetlists.net');
-  } finally { delete process.env.ANNOUNCEMENT_REPLY_TO; }
-});
+// ── admin-native-signin-notice ───────────────────────────────────────
 
-// ── Arguments ────────────────────────────────────────────────────────
-
-test('parseArgs: dry run by default; test send needs an address and a variant; no mixing', () => {
-  assert.deepStrictEqual(script.parseArgs([]), { mode: 'dry-run', testTo: null, variant: null });
-  assert.strictEqual(script.parseArgs(['--apply']).mode, 'apply');
-  assert.deepStrictEqual(script.parseArgs(['--test-to=me@example.com', '--variant=apple']), { mode: 'test', testTo: 'me@example.com', variant: 'apple' });
-  assert.throws(() => script.parseArgs(['--test-to=me@example.com']), /--variant/);
-  assert.throws(() => script.parseArgs(['--test-to=me@example.com', '--variant=google']), /--variant/);
-  assert.throws(() => script.parseArgs(['--test-to=nope', '--variant=apple']), /Not an email/);
-  assert.throws(() => script.parseArgs(['--apply', '--test-to=me@example.com', '--variant=apple']), /combined/);
-  assert.throws(() => script.parseArgs(['--variant=apple']), /only for --test-to/);
-  assert.throws(() => script.parseArgs(['--send']), /Unknown argument/);
-});
-
-// ── Modes ────────────────────────────────────────────────────────────
-
-test('dry run: sends nothing, writes nothing to Firestore, writes the CSV', async () => {
+test('auth: signed out is 401, a non-admin is 403', async () => {
+  setup();
   noResend();
-  const db = seededDb();
-  const csvPath = tmpCsv();
-  const out = await script.run({ mode: 'dry-run' }, { db, auth: fakeAuth(), log: silent, csvPath });
+  assert.strictEqual((await call({ mode: 'preview' }, 'nobody')).statusCode, 401);
+  assert.strictEqual((await call({ mode: 'preview' }, 'member')).statusCode, 403);
+  assert.strictEqual((await call({ mode: 'send', confirmCount: 6 }, 'member')).statusCode, 403);
+});
+
+test('preview: counts, the list and progress; nothing sent or written', async () => {
+  const db = setup();
+  noResend();
+  const r = await parse(call({ mode: 'preview' }));
+  assert.strictEqual(r.http, 200);
+  assert.strictEqual(r.counts.toSend.total, EXPECTED_UIDS.length);
+  assert.deepStrictEqual(r.recipients.slice(0, 2), [
+    { email: 'apple1@example.com', variant: 'apple' },
+    { email: 'abc123@privaterelay.appleid.com', variant: 'apple' },
+  ]);
+  assert.strictEqual(r.recipients.length, EXPECTED_UIDS.length);
+  assert.deepStrictEqual(r.progress, { sent: 0, failed: 0, skipped: 0, pending: 6, total: 6 });
+  assert.strictEqual(r.campaign, null);
+  assert.deepStrictEqual(r.missingConfig, []);
   assert.strictEqual(db._writes.length, 0);
-  assert.deepStrictEqual(out.recipients.map((r) => r.uid), EXPECTED_UIDS);
-  const lines = fs.readFileSync(csvPath, 'utf8').trim().split('\n');
-  assert.strictEqual(lines[0], 'uid,email,variant');
-  assert.deepStrictEqual(lines.slice(1, 3), ['apple1,apple1@example.com,apple', 'apple2,abc123@privaterelay.appleid.com,apple']);
-  assert.strictEqual(lines.length, 1 + EXPECTED_UIDS.length);
 });
 
-test('apply: anything but the exact count cancels, with nothing sent or written', async () => {
+test('test: that variant to the signed-in admin only, with a sample name, nothing recorded', async () => {
+  const db = setup();
+  const calls = fakeResend();
+  const r = await parse(call({ mode: 'test', variant: 'password' }));
+  assert.strictEqual(r.http, 200);
+  assert.strictEqual(r.sentTo, ADMIN.email);
+  assert.strictEqual(calls.length, 1);
+  const p = calls[0].payload;
+  assert.strictEqual(calls[0].path, '/emails');
+  assert.strictEqual(p.to, ADMIN.email);
+  assert.strictEqual(p.subject, "[Test] The new MySetlists app: sign in once and you're set");
+  assert.ok(p.text.startsWith(`Hi ${notice.SAMPLE_FIRST_NAME},`));
+  assert.ok(p.html.includes('Forgot your password?'));
+  assert.strictEqual(db._writes.length, 0);
+  assert.strictEqual((await call({ mode: 'test', variant: 'google' })).statusCode, 400);
+});
+
+test('test and send refuse without the email settings; preview reports them', async () => {
+  setup();
   noResend();
-  const db = seededDb();
-  for (const answer of ['', 'yes', '5', ' 7 ']) {
-    const out = await script.run({ mode: 'apply' }, { db, auth: fakeAuth(), log: silent, prompt: async () => answer });
-    assert.strictEqual(out.cancelled, true);
+  const saved = process.env.UNSUBSCRIBE_SECRET;
+  delete process.env.UNSUBSCRIBE_SECRET;
+  try {
+    assert.strictEqual((await call({ mode: 'test', variant: 'apple' })).statusCode, 412);
+    assert.strictEqual((await call({ mode: 'send', confirmCount: 6 })).statusCode, 412);
+    assert.deepStrictEqual((await parse(call({ mode: 'preview' }))).missingConfig, ['UNSUBSCRIBE_SECRET']);
+  } finally { process.env.UNSUBSCRIBE_SECRET = saved; }
+});
+
+test('no mailing address in this email, and none needed to send it (decided 2026-12-12)', async () => {
+  setup();
+  const calls = fakeResend();
+  const saved = process.env.MAILING_ADDRESS;
+  try {
+    const withEnv = await parse(call({ mode: 'test', variant: 'apple' }));
+    assert.strictEqual(withEnv.http, 200);
+    const p = calls[0].payload;
+    assert.ok(!p.html.includes(saved) && !p.text.includes(saved), 'the address is left out even when MAILING_ADDRESS is set');
+    assert.ok(p.html.includes('Unsubscribe from announcements'));
+    delete process.env.MAILING_ADDRESS;
+    assert.deepStrictEqual((await parse(call({ mode: 'preview' }))).missingConfig, []);
+    assert.strictEqual((await call({ mode: 'test', variant: 'password' })).statusCode, 200);
+  } finally { process.env.MAILING_ADDRESS = saved; }
+});
+
+test('send: refused unless confirmCount is the current count, with nothing sent or written', async () => {
+  const db = setup();
+  noResend();
+  for (const confirmCount of [undefined, 0, 5, 7, '6x']) {
+    const r = await parse(call({ mode: 'send', confirmCount }));
+    assert.strictEqual(r.http, 409);
+    assert.strictEqual(r.countChanged, true);
+    assert.strictEqual(r.toSend, 6);
   }
   assert.strictEqual(db._writes.length, 0);
 });
 
-test('apply: the prompt names the count; each send is recorded; a rerun has 0 to send', async () => {
+test('send: resume before it has started is refused', async () => {
+  setup();
+  noResend();
+  assert.strictEqual((await call({ mode: 'send', resume: true })).statusCode, 409);
+});
+
+test('send: one batch, every account recorded sent with no address kept; a second send has nobody', async () => {
+  const db = setup();
   const calls = fakeResend();
-  const db = seededDb();
-  let asked = '';
-  const out = await script.run({ mode: 'apply' }, {
-    db, auth: fakeAuth(), log: silent, prompt: async (q) => { asked = q; return String(EXPECTED_UIDS.length); },
-  });
-  assert.ok(asked.includes(`Type ${EXPECTED_UIDS.length} `));
-  assert.strictEqual(out.sent, EXPECTED_UIDS.length);
-  assert.deepStrictEqual(out.failed, []);
-  assert.deepStrictEqual(calls.map((c) => c.path), Array(EXPECTED_UIDS.length).fill('/emails'));
-  assert.deepStrictEqual(calls.map((c) => c.opts.idempotencyKey), EXPECTED_UIDS.map((u) => `nativeSigninNotice-${u}`));
-  const rec = db._get('oneOffEmails/nativeSigninNotice/sent/apple1');
-  assert.strictEqual(rec.status, 'sent');
-  assert.strictEqual(rec.variant, 'apple');
-  assert.strictEqual(rec.resendId, 're_1');
-  assert.ok(rec.sentAt instanceof Date);
-  assert.strictEqual(rec.email, undefined, 'the record carries no address');
+  const r = await parse(call({ mode: 'send', confirmCount: 6 }));
+  assert.strictEqual(r.http, 200);
+  assert.strictEqual(r.remaining, 0);
+  assert.strictEqual(r.status, 'completed');
+  assert.deepStrictEqual(r.counts, { sent: 6, failed: 0, skipped: 0, pending: 0, total: 6 });
+  const batches = batchesOf(calls);
+  assert.strictEqual(batches.length, 1);
+  assert.match(batches[0].opts.idempotencyKey, /^nativeSigninNotice-[0-9a-f]{16}$/);
+  assert.deepStrictEqual(batches[0].payload.map((p) => p.to), [
+    'apple1@example.com', 'abc123@privaterelay.appleid.com', 'pw1@example.com',
+    'applegoogle@example.com', 'pwgoogle@example.com', 'applepw@example.com',
+  ]);
+  const first = batches[0].payload[0];
+  assert.strictEqual(first.from, 'Phillip <phillip@mysetlists.net>');
+  assert.strictEqual(first.reply_to, 'phillip.leonard@gmail.com');
+  assert.ok(first.text.startsWith('Hi Ann,'));
+  assert.ok(!first.html.includes(process.env.MAILING_ADDRESS));
+  const token = new URL(first.headers['List-Unsubscribe'].slice(1, -1)).searchParams.get('token');
+  assert.deepStrictEqual(verify(token), { kind: 'uid', id: 'apple1', scope: 'announcements', source: 'announcement:nativeSigninNotice' });
+  assert.ok(batches[0].payload[2].html.includes('Forgot your password?'));
+
+  const a = rec(db, 'apple1');
+  assert.strictEqual(a.status, 'sent');
+  assert.strictEqual(a.variant, 'apple');
+  assert.strictEqual(a.resendId, 're_1');
+  assert.strictEqual(a.attempts, 1);
+  assert.ok(a.sentAt instanceof Date);
+  assert.strictEqual(a.email, null, 'the address is cleared once sent');
+  assert.strictEqual(a.batchKey, null);
+  const campaign = db._get('oneOffEmails/nativeSigninNotice');
+  assert.strictEqual(campaign.status, 'completed');
+  assert.strictEqual(campaign.startedBy, ADMIN.email);
+  assert.strictEqual(campaign.leaseUntil, null);
 
   noResend();
-  const again = await script.run({ mode: 'dry-run' }, { db, auth: fakeAuth(), log: silent, csvPath: tmpCsv() });
-  assert.strictEqual(again.counts.toSend.total, 0);
-  assert.strictEqual(again.counts.skipped.alreadySent, EXPECTED_UIDS.length);
-  const applyAgain = await script.run({ mode: 'apply' }, { db, auth: fakeAuth(), log: silent, prompt: async () => { throw new Error('no prompt with nothing to send'); } });
-  assert.strictEqual(applyAgain.sent, 0);
+  const p = await parse(call({ mode: 'preview' }));
+  assert.strictEqual(p.counts.toSend.total, 0);
+  assert.strictEqual(p.counts.skipped.alreadySent, 6);
+  assert.deepStrictEqual(p.progress, { sent: 6, failed: 0, skipped: 0, pending: 0, total: 6 });
+  assert.strictEqual(p.campaign.status, 'completed');
+  const again = await parse(call({ mode: 'send', confirmCount: 0 }));
+  assert.strictEqual(again.http, 200);
+  assert.strictEqual(again.remaining, 0);
 });
 
-test('apply: a failure is logged and recorded, the rest still go, and a rerun retries only it', async () => {
+test('send: batches of BATCH_SIZE', async () => {
+  const many = Array.from({ length: mod.BATCH_SIZE * 2 + 3 }, (_, i) => user(`u${i}`, ['password']));
+  setup({ users: many });
+  const calls = fakeResend();
+  const r = await parse(call({ mode: 'send', confirmCount: many.length }));
+  assert.strictEqual(r.counts.sent, many.length);
+  assert.deepStrictEqual(batchesOf(calls).map((c) => c.payload.length), [mod.BATCH_SIZE, mod.BATCH_SIZE, 3]);
+  assert.strictEqual(new Set(batchesOf(calls).map((c) => c.opts.idempotencyKey)).size, 3);
+});
+
+test('send: a refused batch is recorded failed, a resume leaves it, and retryFailed sends it again', async () => {
+  const db = setup();
   const calls = fakeResend({ failFor: new Set(['pw1@example.com']) });
-  const db = seededDb();
-  const logs = [];
-  const out = await script.run({ mode: 'apply' }, { db, auth: fakeAuth(), log: (l) => logs.push(l), prompt: async () => String(EXPECTED_UIDS.length) });
-  assert.strictEqual(out.sent, EXPECTED_UIDS.length - 1);
-  assert.deepStrictEqual(out.failed.map((f) => f.uid), ['pw1']);
-  assert.ok(/Resend 422/.test(out.failed[0].error));
-  assert.strictEqual(calls.length, EXPECTED_UIDS.length, 'a 4xx is not retried');
-  assert.ok(logs.some((l) => l.includes('pw1') && l.includes('Resend 422')));
-  assert.strictEqual(db._get('oneOffEmails/nativeSigninNotice/sent/pw1').status, 'failed');
+  const r = await parse(call({ mode: 'send', confirmCount: 6 }));
+  assert.strictEqual(r.status, 'completed_with_errors');
+  assert.strictEqual(r.remaining, 0);
+  assert.deepStrictEqual(r.counts, { sent: 0, failed: 6, skipped: 0, pending: 0, total: 6 });
+  assert.strictEqual(calls.length, 1, 'a 4xx is not retried');
+  assert.match(rec(db, 'pw1').error, /Resend 422/);
+  assert.strictEqual(rec(db, 'pw1').email, null);
+
+  noResend();
+  const resumed = await parse(call({ mode: 'send', resume: true }));
+  assert.strictEqual(resumed.remaining, 0);
 
   const retryCalls = fakeResend();
-  const second = await script.run({ mode: 'apply' }, { db, auth: fakeAuth(), log: silent, prompt: async () => '1' });
-  assert.strictEqual(second.sent, 1);
-  assert.deepStrictEqual(retryCalls.map((c) => c.payload.to), ['pw1@example.com']);
-  const rec = db._get('oneOffEmails/nativeSigninNotice/sent/pw1');
-  assert.strictEqual(rec.status, 'sent');
-  assert.strictEqual(rec.attempts, 2);
+  const refused = await parse(call({ mode: 'send', retryFailed: true, confirmCount: 0 }));
+  assert.strictEqual(refused.http, 409);
+  const retried = await parse(call({ mode: 'send', retryFailed: true, confirmCount: 6 }));
+  assert.strictEqual(retried.status, 'completed');
+  assert.strictEqual(retried.counts.sent, 6);
+  assert.strictEqual(batchesOf(retryCalls).length, 1);
+  assert.strictEqual(rec(db, 'pw1').status, 'sent');
+  assert.strictEqual(rec(db, 'pw1').attempts, 2);
 });
 
-test('apply: a 429 is retried with the same idempotency key', async () => {
+test('send: a 429 is retried with the same idempotency key', async () => {
+  setup();
   const calls = fakeResend({ rateLimitFirst: true });
-  const db = seededDb();
-  const out = await script.run({ mode: 'apply' }, { db, auth: fakeAuth(), log: silent, prompt: async () => String(EXPECTED_UIDS.length) });
-  assert.strictEqual(out.sent, EXPECTED_UIDS.length);
-  assert.strictEqual(calls.length, EXPECTED_UIDS.length + 1);
+  const r = await parse(call({ mode: 'send', confirmCount: 6 }));
+  assert.strictEqual(r.counts.sent, 6);
+  assert.strictEqual(calls.length, 2);
   assert.strictEqual(calls[0].opts.idempotencyKey, calls[1].opts.idempotencyKey);
 });
 
-test('apply: a claim left "sending" by a run that died is re-posted under the same key', async () => {
-  const calls = fakeResend();
-  const db = seededDb();
-  for (const uid of EXPECTED_UIDS) {
-    if (uid !== 'apple2') db._put(`oneOffEmails/nativeSigninNotice/sent/${uid}`, { status: 'sent', variant: 'x' });
-  }
-  db._put('oneOffEmails/nativeSigninNotice/sent/apple2', { status: 'sending', variant: 'apple', attempts: 1 });
-  const out = await script.run({ mode: 'apply' }, { db, auth: fakeAuth(), log: silent, prompt: async () => '1' });
-  assert.strictEqual(out.sent, 1);
-  assert.deepStrictEqual(calls.map((c) => c.opts.idempotencyKey), ['nativeSigninNotice-apple2']);
-});
-
-test('apply: a uid another run marked sent meanwhile is skipped, not sent', async () => {
-  const calls = fakeResend();
-  const db = seededDb();
-  const auth = fakeAuth([user('apple1', ['apple.com'])]);
-  const out = await script.run({ mode: 'apply' }, {
-    db, auth, log: silent,
-    prompt: async () => { db._put('oneOffEmails/nativeSigninNotice/sent/apple1', { status: 'sent' }); return '1'; },
+test('send: a claim left "sending" by a call that died is re-posted first, under its key, as it was', async () => {
+  const db = setup();
+  for (const uid of EXPECTED_UIDS.slice(2)) db._put(`oneOffEmails/nativeSigninNotice/sent/${uid}`, { status: 'sent', variant: 'x' });
+  db._put('oneOffEmails/nativeSigninNotice', { status: 'sending', startedAt: new Date(), leaseUntil: null });
+  db._put('oneOffEmails/nativeSigninNotice/sent/apple1', {
+    status: 'sending', batchKey: 'nativeSigninNotice-deadbeefdeadbeef', email: 'apple1@example.com', variant: 'apple', firstName: 'Ann', attempts: 1,
   });
-  assert.strictEqual(out.sent, 0);
-  assert.strictEqual(out.skipped, 1);
-  assert.strictEqual(calls.length, 0);
-});
-
-test('test send: one email of that variant with a sample name, nothing recorded', async () => {
   const calls = fakeResend();
-  const out = await script.run({ mode: 'test', testTo: 'Me@Example.com', variant: 'password' }, { log: silent });
-  assert.strictEqual(out.resendId, 're_1');
-  assert.strictEqual(calls.length, 1);
-  const { payload, opts } = calls[0];
-  assert.strictEqual(payload.to, 'me@example.com');
-  assert.ok(payload.text.startsWith(`Hi ${notice.SAMPLE_FIRST_NAME},`));
-  assert.ok(payload.html.includes('Forgot your password?'));
-  assert.strictEqual(opts.idempotencyKey, undefined);
+  const r = await parse(call({ mode: 'send', resume: true }));
+  assert.strictEqual(r.remaining, 0);
+  const batches = batchesOf(calls);
+  assert.strictEqual(batches.length, 2);
+  assert.strictEqual(batches[0].opts.idempotencyKey, 'nativeSigninNotice-deadbeefdeadbeef');
+  assert.deepStrictEqual(batches[0].payload.map((p) => p.to), ['apple1@example.com']);
+  assert.ok(batches[0].payload[0].text.startsWith('Hi Ann,'));
+  assert.deepStrictEqual(batches[1].payload.map((p) => p.to), ['abc123@privaterelay.appleid.com']);
+  assert.notStrictEqual(batches[1].opts.idempotencyKey, batches[0].opts.idempotencyKey);
+  assert.strictEqual(rec(db, 'apple1').status, 'sent');
+  assert.strictEqual(rec(db, 'apple1').attempts, 1, 'a re-post is not a new attempt');
 });
 
-run('Native sign-in notice email').finally(() => __setTestTransport(null));
+test('send: another window holding the lease gets 409 busy, with nothing sent', async () => {
+  const db = setup();
+  db._put('oneOffEmails/nativeSigninNotice', { status: 'sending', startedAt: new Date(), leaseUntil: new Date(Date.now() + 60000) });
+  noResend();
+  const r = await parse(call({ mode: 'send', resume: true }));
+  assert.strictEqual(r.http, 409);
+  assert.strictEqual(r.busy, true);
+  assert.strictEqual(r.remaining, 6);
+});
+
+test('send: an error hands the lease back', async () => {
+  const db = setup();
+  __setTestTransport(() => { throw new Error('network down'); });
+  const r = await quiet(() => parse(call({ mode: 'send', confirmCount: 6 })));
+  assert.strictEqual(r.http, 500);
+  assert.strictEqual(db._get('oneOffEmails/nativeSigninNotice').leaseUntil, null);
+  assert.strictEqual(rec(db, 'apple1').status, 'sending', 'the claim stays, to be re-posted under its key');
+});
+
+run('Native sign-in notice email').finally(() => { __setTestTransport(null); __setTestFirebase({}); });

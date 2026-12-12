@@ -4,7 +4,7 @@ Each item below is safe to do only once every iOS build still in use contains th
 
 To do one: raise `minSupportedIosVersion` to at least the version in the "Safe from" column, wait until the admin version report shows nobody below it, then make the change in its own PR. Rule changes deploy from `main`.
 
-**Before raising it to a native (4.x) version**, which sends every Capacitor user to the native app: send the one-off "sign in once more" email to Apple and email/password accounts first (`scripts/send-native-signin-notice.js`, 5.60.62). Their sessions don't carry over (Q-01).
+**Before raising it to a native (4.x) version**, which sends every Capacitor user to the native app: send the one-off "sign in once more" email to Apple and email/password accounts first (Admin → Announcements, `netlify/functions/admin-native-signin-notice.js`, 5.60.63). Their sessions don't carry over (Q-01).
 
 | Cleanup | Why it waits | Safe from | Added in |
 |---|---|---|---|
