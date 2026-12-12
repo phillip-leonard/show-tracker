@@ -41,6 +41,9 @@ has been lost. Nothing is sent by merging this; Phillip runs it.
   so the greeting uses the same name rule.
 - `docs/ios-native/GATED-CLEANUPS.md`: send this before raising
   `minSupportedIosVersion` to a native version.
+
+---
+
 ## [5.60.61] — 2026-12-12
 
 Ships in **iOS 3.13.77** (Capacitor). Web only: the admin portal isn't in
