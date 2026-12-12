@@ -15,7 +15,7 @@
  *   S-04  friends lists: only the owner adds; either party removes
  *   S-02  friendRequests, ticketCache, pendingEmailTags, invites,
  *         adminAuditLog, and the server-only rateLimits / emailSends /
- *         passwordResetTokens
+ *         passwordResetTokens, oneOffEmails
  *   S-05  guestSessions, roadmapItems, feedback
  */
 
@@ -206,6 +206,20 @@ async function main() {
     await assertFails(as(ALICE).doc('passwordResetTokens/abc123').delete());
     await assertFails(anon().doc('passwordResetTokens/abc123').get());
     await assertFails(admin().doc('passwordResetTokens/abc123').get());
+  });
+
+  await test('one-off email send records have no client access, not even to your own (5.60.62)', async () => {
+    const own = `oneOffEmails/nativeSigninNotice/sent/${ALICE}`;
+    await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(own).set({ status: 'sent', variant: 'apple' }));
+    await assertFails(as(ALICE).doc(own).get());
+    await assertFails(as(ALICE).collection('oneOffEmails/nativeSigninNotice/sent').get());
+    await assertFails(as(ALICE).doc(own).set({ status: 'sent' }));
+    await assertFails(as(ALICE).doc(own).delete());
+    await assertFails(as(MALLORY).doc(`oneOffEmails/nativeSigninNotice/sent/${MALLORY}`).set({ status: 'sent' }));
+    await assertFails(as(ALICE).doc('oneOffEmails/nativeSigninNotice').get());
+    await assertFails(anon().doc(own).get());
+    await assertFails(admin().doc(own).get());
+    await assertFails(admin().doc(own).set({ status: 'failed' }));
   });
 
   // ── S-02: pending email tags ────────────────────────────────────────
