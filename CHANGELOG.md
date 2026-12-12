@@ -4,6 +4,42 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.63] — 2026-12-12
+
+Ships in **iOS 3.13.79** (Capacitor). Nothing in either app changes; the
+Capacitor number moves with the web one.
+
+**The "sign in once more" email is sent from the admin portal, not a script.**
+`UNSUBSCRIBE_SECRET` is a Netlify secret: it can be written but not read
+back, so the 5.60.62 script couldn't build working unsubscribe links on a
+Mac. A new secret isn't an option: the same one signs every unsubscribe,
+unfollow and friend-invite link already sent. The send now runs in Netlify,
+where the secret is.
+
+- Admin → Announcements has a new card: **See counts** (with the recipient
+  list as a CSV), **Send Apple test to me** / **Send email test to me**, and
+  **Send to N people**, which asks you to type N. A send that stops part-way
+  shows **Resume**; failures show **Retry failed**.
+- `netlify/functions/admin-native-signin-notice.js` (admin only): `preview`,
+  `test` (to the signed-in admin, `[Test]` subject, nothing recorded) and
+  `send`, which is refused unless `confirmCount` matches what it would send
+  right now. Each call works for 7 seconds and the card calls again until
+  nothing remains, like announcements.
+- Never twice, as before, but in batches: up to 50 per `/emails/batch`
+  request, one request a second. A batch is claimed in
+  `oneOffEmails/nativeSigninNotice/sent/{uid}` with its Idempotency-Key and
+  what's needed to rebuild the exact emails; a call that dies is re-posted
+  under the same key. The address is cleared once each send settles. A lease
+  stops two windows sending at once.
+- The wording moved to `netlify/functions/lib/nativeSigninNoticeEmail.js`
+  (nothing server-only, so the card previews both versions) and who gets it
+  to `netlify/functions/lib/nativeSigninNotice.js`, unchanged except that a
+  failed send is left out until you retry failures.
+- `scripts/send-native-signin-notice.js` is removed.
+- `MAILING_ADDRESS` is still required: every announcement's footer carries it.
+
+---
+
 ## [5.60.62] — 2026-12-12
 
 Ships in **iOS 3.13.78** (Capacitor). Nothing in either app changes; the
