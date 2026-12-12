@@ -200,6 +200,7 @@ const expectedText = (name, method, forgot) => [
   ...(forgot ? ['Forgot your password? Tap "Forgot password" on the sign-in screen and we\'ll email you a reset link.'] : []),
   WHATS_NEW,
   'Update in the App Store: https://apps.apple.com/us/app/mysetlists-concert-tracker/id6760633144',
+  'One last thing: shows are always better with friends. Share your invite link from the Friends tab so they can join you on MySetlists, then tag them in the shows you saw together.',
   'Thanks for being part of this. If anything looks off after you sign in, just reply to this email.',
   'Phillip\nMySetlists',
 ].join('\n\n');
@@ -236,6 +237,8 @@ test('email: shared layout, dark mode, the App Store link, every bullet, an unkn
   assert.ok(html.includes('<!--MYSETLISTS_UNSUBSCRIBE_FOOTER-->'));
   assert.ok(html.includes(`href="${notice.APP_STORE_URL}"`));
   assert.strictEqual((html.match(/<li /g) || []).length, 10);
+  assert.ok(html.indexOf('shows are always better with friends') > html.indexOf(notice.APP_STORE_URL), 'the friends paragraph comes after the App Store link');
+  assert.ok(html.indexOf('shows are always better with friends') < html.indexOf('Thanks for being part of this'), 'and before the thanks');
   assert.throws(() => notice.nativeSigninNoticeEmail({ variant: 'google' }), /Unknown variant/);
 });
 
