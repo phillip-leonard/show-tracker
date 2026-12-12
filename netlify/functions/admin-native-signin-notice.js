@@ -38,8 +38,14 @@
  * emails keep the other half. 429 and 5xx are retried with Retry-After or
  * backoff inside the time budget.
  *
- * Refuses a test or a send without RESEND_API_KEY, UNSUBSCRIBE_SECRET or
- * MAILING_ADDRESS.
+ * Refuses a test or a send without RESEND_API_KEY or UNSUBSCRIBE_SECRET.
+ *
+ * NO MAILING ADDRESS (decided 2026-12-12). Unlike announcements, this email
+ * leaves MAILING_ADDRESS out of the footer: it tells existing account
+ * holders how to get back into their account after an app change, which
+ * Phillip treats as a relationship message rather than a commercial one.
+ * It still carries the announcements unsubscribe link and respects
+ * announcement opt-outs. Every other announcement keeps the address.
  */
 
 const crypto = require('crypto');
@@ -65,7 +71,7 @@ const reply = (statusCode, body) => ({ statusCode, headers: CORS_HEADERS, body: 
 let sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function missingConfig() {
-  return ['RESEND_API_KEY', 'UNSUBSCRIBE_SECRET', 'MAILING_ADDRESS'].filter((k) => !String(process.env[k] || '').trim());
+  return ['RESEND_API_KEY', 'UNSUBSCRIBE_SECRET'].filter((k) => !String(process.env[k] || '').trim());
 }
 
 const toIso = (v) => v?.toDate?.()?.toISOString?.() || (v instanceof Date ? v.toISOString() : null);
@@ -137,7 +143,7 @@ function payloadFor({ email, uid, variant, firstName }) {
     source: notice.SOURCE,
     from: FROM_PHILLIP,
     replyTo: replyTo(),
-    mailingAddress: process.env.MAILING_ADDRESS.trim(),
+    // No mailingAddress: see NO MAILING ADDRESS above.
   });
 }
 

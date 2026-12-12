@@ -67,7 +67,8 @@ export default function NativeSigninNoticeCard({ busy, setBusy }) {
 
   const html = useMemo(() => {
     const email = nativeSigninNoticeEmail({ variant, firstName: SAMPLE_FIRST_NAME });
-    return injectUnsubscribeFooter(email.html, { url: '#', scope: 'announcements', mailingAddress: 'Your mailing address (from MAILING_ADDRESS)' });
+    // No mailing address in this email (admin-native-signin-notice.js).
+    return injectUnsubscribeFooter(email.html, { url: '#', scope: 'announcements' });
   }, [variant]);
 
   const fail = (e) => setMessage({ tone: 'error', text: e.message });

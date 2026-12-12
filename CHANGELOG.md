@@ -36,7 +36,11 @@ where the secret is.
   to `netlify/functions/lib/nativeSigninNotice.js`, unchanged except that a
   failed send is left out until you retry failures.
 - `scripts/send-native-signin-notice.js` is removed.
-- `MAILING_ADDRESS` is still required: every announcement's footer carries it.
+- No mailing address in this email (decided 2026-12-12): it tells existing
+  account holders how to get back into their account, so it's treated as a
+  relationship message, not a commercial one. It still has the announcements
+  unsubscribe link and respects opt-outs, and `MAILING_ADDRESS` isn't needed
+  to send it. Every other announcement keeps the address.
 
 ---
 

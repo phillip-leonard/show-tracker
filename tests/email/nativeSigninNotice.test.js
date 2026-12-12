@@ -286,12 +286,28 @@ test('test: that variant to the signed-in admin only, with a sample name, nothin
 test('test and send refuse without the email settings; preview reports them', async () => {
   setup();
   noResend();
-  const saved = process.env.MAILING_ADDRESS;
-  delete process.env.MAILING_ADDRESS;
+  const saved = process.env.UNSUBSCRIBE_SECRET;
+  delete process.env.UNSUBSCRIBE_SECRET;
   try {
     assert.strictEqual((await call({ mode: 'test', variant: 'apple' })).statusCode, 412);
     assert.strictEqual((await call({ mode: 'send', confirmCount: 6 })).statusCode, 412);
-    assert.deepStrictEqual((await parse(call({ mode: 'preview' }))).missingConfig, ['MAILING_ADDRESS']);
+    assert.deepStrictEqual((await parse(call({ mode: 'preview' }))).missingConfig, ['UNSUBSCRIBE_SECRET']);
+  } finally { process.env.UNSUBSCRIBE_SECRET = saved; }
+});
+
+test('no mailing address in this email, and none needed to send it (decided 2026-12-12)', async () => {
+  setup();
+  const calls = fakeResend();
+  const saved = process.env.MAILING_ADDRESS;
+  try {
+    const withEnv = await parse(call({ mode: 'test', variant: 'apple' }));
+    assert.strictEqual(withEnv.http, 200);
+    const p = calls[0].payload;
+    assert.ok(!p.html.includes(saved) && !p.text.includes(saved), 'the address is left out even when MAILING_ADDRESS is set');
+    assert.ok(p.html.includes('Unsubscribe from announcements'));
+    delete process.env.MAILING_ADDRESS;
+    assert.deepStrictEqual((await parse(call({ mode: 'preview' }))).missingConfig, []);
+    assert.strictEqual((await call({ mode: 'test', variant: 'password' })).statusCode, 200);
   } finally { process.env.MAILING_ADDRESS = saved; }
 });
 
@@ -332,7 +348,7 @@ test('send: one batch, every account recorded sent with no address kept; a secon
   assert.strictEqual(first.from, 'Phillip <phillip@mysetlists.net>');
   assert.strictEqual(first.reply_to, 'phillip.leonard@gmail.com');
   assert.ok(first.text.startsWith('Hi Ann,'));
-  assert.ok(first.html.includes(process.env.MAILING_ADDRESS));
+  assert.ok(!first.html.includes(process.env.MAILING_ADDRESS));
   const token = new URL(first.headers['List-Unsubscribe'].slice(1, -1)).searchParams.get('token');
   assert.deepStrictEqual(verify(token), { kind: 'uid', id: 'apple1', scope: 'announcements', source: 'announcement:nativeSigninNotice' });
   assert.ok(batches[0].payload[2].html.includes('Forgot your password?'));
