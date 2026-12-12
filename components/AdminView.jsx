@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { collection, doc, getDocs, query, where, updateDoc } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
-import { ChevronLeft, ChevronRight, User, Users, Search, Mail, Sparkles, Send, Eye, Plus, Upload, Download, Check, RefreshCw, AlertTriangle, Trash2, Calendar, MapPin, Music, MessageSquare, X, Trophy, Database, Wrench, ShieldCheck, Flag, MailX, BarChart3, Ticket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, User, Users, Search, Mail, Sparkles, Send, Eye, Plus, Upload, Download, Check, RefreshCw, AlertTriangle, Trash2, Calendar, MapPin, Music, MessageSquare, X, Trophy, Database, Wrench, ShieldCheck, Flag, MailX, BarChart3, Ticket, UserPlus } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import SetlistEditor from '@/components/SetlistEditor';
 import Tip from '@/components/ui/Tip';
@@ -17,6 +17,7 @@ import AnnouncementsTab from '@/components/admin/AnnouncementsTab';
 import UnsubscribesTab from '@/components/admin/UnsubscribesTab';
 import OnsaleTab from '@/components/admin/OnsaleTab';
 import UsersTab from '@/components/admin/UsersTab';
+import FriendshipsTab from '@/components/admin/FriendshipsTab';
 import StatsTab from '@/components/admin/StatsTab';
 import ArchiveDryRunCard from '@/components/admin/ArchiveDryRunCard';
 import WelcomeEmailCard from '@/components/admin/WelcomeEmailCard';
@@ -31,7 +32,7 @@ import { useDismissable } from '@/context/DismissStackContext';
 export default
 function AdminView() {
   const { shows, scanForMissingSetlists, setlistScanning, setlistScanProgress } = useApp();
-  const [adminTab, setAdminTab] = useState('users'); // 'users' | 'stats' | 'guestTrials' | 'conversions' | 'referrals' | 'bulkImport' | 'tools' | 'moderation' | 'announcements' | 'unsubscribes' | 'onsale'
+  const [adminTab, setAdminTab] = useState('users'); // 'users' | 'stats' | 'friendships' | 'guestTrials' | 'conversions' | 'referrals' | 'bulkImport' | 'tools' | 'moderation' | 'announcements' | 'unsubscribes' | 'onsale'
   // Set when an announcement's unsubscribe count is clicked, so the
   // Unsubscribes tab opens filtered to that announcement.
   const [unsubscribeSourceFilter, setUnsubscribeSourceFilter] = useState('');
@@ -680,6 +681,8 @@ function AdminView() {
     () => buildUserRows({ profiles: users, guestSessions, invites: allInvites, authDates }),
     [users, guestSessions, allInvites, authDates],
   );
+  // Which Friendships rows can open the user's admin view.
+  const userIdSet = useMemo(() => new Set(users.map((u) => u.id)), [users]);
 
   const guestTrialStats = useMemo(() => {
     const total = guestSessions.length;
@@ -1652,6 +1655,17 @@ function AdminView() {
               )}
             </button>
             <button
+              onClick={() => setAdminTab('friendships')}
+              className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                adminTab === 'friendships'
+                  ? 'bg-brand-subtle text-brand border border-brand/30'
+                  : 'bg-hover text-secondary hover:bg-hover border border-subtle'
+              }`}
+            >
+              <UserPlus className="w-4 h-4" />
+              Friendships
+            </button>
+            <button
               onClick={() => setAdminTab('bulkImport')}
               className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 adminTab === 'bulkImport'
@@ -1709,6 +1723,14 @@ function AdminView() {
 
           {/* Stats Tab */}
           {adminTab === 'stats' && <StatsTab profiles={users} loading={loading} />}
+
+          {/* Friendships (5.60.61): read-only, from admin-friendships */}
+          {adminTab === 'friendships' && (
+            <FriendshipsTab
+              openableIds={userIdSet}
+              onOpenUser={(uid) => { const u = users.find((x) => x.id === uid); if (u) handleSelectUser(u); }}
+            />
+          )}
 
           {/* Guest Trials Tab */}
           {adminTab === 'guestTrials' && (

@@ -8,7 +8,7 @@ All notable changes to mysetlists.net are documented here.
 
 Ships in **iOS 3.13.78** (Capacitor). Nothing in either app changes; the
 Capacitor number moves with the web one. 5.60.61 / 3.13.77 are taken by the
-admin friendships table (`feat/admin-friendships-table`).
+admin friendships table (#539).
 
 **A one-off "sign in once more" email for Apple and email users.** The native
 app keeps a Google session from the Capacitor app but not an Apple or email
@@ -41,6 +41,41 @@ has been lost. Nothing is sent by merging this; Phillip runs it.
   so the greeting uses the same name rule.
 - `docs/ios-native/GATED-CLEANUPS.md`: send this before raising
   `minSupportedIosVersion` to a native version.
+## [5.60.61] — 2026-12-12
+
+Ships in **iOS 3.13.77** (Capacitor). Web only: the admin portal isn't in
+either iOS app, so the Capacitor build changes in number alone and native is
+untouched.
+
+**Admin → Friendships.** A read-only tab listing every friend connection, one
+row per pair, with tiles that say whether the friend loop is working:
+friendships, pending requests, users with and without a friend (count and
+share of all accounts), average friends among users with one, and the five
+most connected.
+
+- The new admin-only `admin-friendships` function (`isAdmin`, 401 without a
+  token, 403 for anyone else) reads `users/*/friends`, `friendRequests` and
+  `userBlocks` with the Admin SDK and returns every pair in one response,
+  with each person's name and email (as the Users tab shows them) and avatar.
+  Nothing is written, and no rule changes: users still can't read anyone
+  else's friends list.
+- `lib/adminFriendships.js` (CommonJS, shared) turns the two documents of a
+  friendship into one row. Status is Friends, Pending (with the sender) or
+  One-sided, for an edge only one person holds. Records that shouldn't exist
+  are flagged on the row, never hidden or fixed: duplicate documents, a
+  document id that isn't the friend's uid, someone listing themselves, a
+  blocked pair still connected, a deleted account, more than one pending
+  request, a pending request between friends. Blocked pairs aren't rows: a
+  block deletes the friendship.
+- Search either person by name or email, sort on every column (Since, newest
+  first, by default), filter by status or "Issues", click a name for
+  "Friends of…", open a person in Users, and export the current view as CSV.
+- How a friendship started isn't stored anywhere, and a shows-together count
+  for every pair would read every show on each load, so neither is a column.
+- `scripts/count-friendships.js` prints the same counts from production,
+  read-only and without ids or names.
+
+---
 
 ## [5.60.60] — 2026-12-05
 
