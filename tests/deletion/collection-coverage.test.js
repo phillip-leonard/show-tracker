@@ -74,6 +74,7 @@ const NOT_USER_OWNED = {
   reports: 'Moderation records outlive the reporter and the reported. Tombstoned, not deleted.',
   emailSuppressions: 'Keyed by address, not account: a request not to be emailed. Deleting it on account deletion would start mailing that address again, so it must outlive the account (suppression lists are exactly what data-protection law lets you keep).',
   unsubscribeEvents: 'Append-only record of opt-out and opt-in requests — the evidence that an unsubscribe was honoured. Like adminAuditLog, it must outlive the user.',
+  oneOffEmails: 'Send records of one-off emails sent by scripts (5.60.62), keyed by uid with no address: the record that stops anyone being emailed twice, like announcements/{id}/recipients. Not user content.',
   announcements: 'Admin-authored announcements. The recipients subcollection is the per-address send record that stops anyone being emailed twice; it is not user content.',
 };
 

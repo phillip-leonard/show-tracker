@@ -4,6 +4,44 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.62] — 2026-12-12
+
+Ships in **iOS 3.13.78** (Capacitor). Nothing in either app changes; the
+Capacitor number moves with the web one. 5.60.61 / 3.13.77 are taken by the
+admin friendships table (`feat/admin-friendships-table`).
+
+**A one-off "sign in once more" email for Apple and email users.** The native
+app keeps a Google session from the Capacitor app but not an Apple or email
+one (Q-01), so those people land on the sign-in screen. This script emails
+them once, through Resend, to say: sign in the same way as before, nothing
+has been lost. Nothing is sent by merging this; Phillip runs it.
+
+- `scripts/send-native-signin-notice.js`: a dry run by default (counts, and
+  every recipient in `scripts/output/native-signin-notice-dryrun.csv`,
+  gitignored); `--test-to=<email> --variant=apple|password` sends one sample
+  and records nothing; `--apply` asks you to type the recipient count first.
+- Who (`scripts/lib/nativeSigninNotice.js`): every account with `apple.com`
+  or `password`, including ones also linked to Google (carry-over follows how
+  the phone was signed in, not the linked providers), not only iOS users (no
+  reliable signal says who used the app). Guests, disabled accounts, anyone
+  opted out of announcements and anyone already sent are left out. `apple`
+  variant when the account has Apple, else `password` (which keeps the
+  "Forgot password?" paragraph).
+- Sent from `Phillip <phillip@mysetlists.net>`, reply-to
+  `ANNOUNCEMENT_REPLY_TO` (else the admin address), in the shared layout with
+  dark mode, a plain-text part and the announcements unsubscribe footer.
+- Never twice: each send is claimed, then recorded at
+  `oneOffEmails/nativeSigninNotice/sent/{uid}` (variant, time, Resend id; no
+  address). A rerun skips everyone recorded `sent`; the Resend idempotency
+  key is fixed per account. One request a second, 429 and 5xx retried;
+  failures are logged and listed at the end, and a rerun retries them.
+- `oneOffEmails` is deny-all in `firestore.rules`, with emulator tests.
+  Deploy rules from `main`.
+- `firstNameOf` is now exported from `netlify/functions/lib/welcomeEmail.js`
+  so the greeting uses the same name rule.
+- `docs/ios-native/GATED-CLEANUPS.md`: send this before raising
+  `minSupportedIosVersion` to a native version.
+
 ## [5.60.60] — 2026-12-05
 
 Ships in **iOS 3.13.76** (Capacitor) and **native 4.0.83**. Renumbered from 5.60.54 / 3.13.70 / 4.0.76 (opened), then 5.60.58 / 3.13.74 / 4.0.81: main passed both before it merged.

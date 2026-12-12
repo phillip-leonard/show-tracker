@@ -241,7 +241,7 @@ async function welcomeEmailAfterAdd({ db, auth, uid, showId = null, readBandInde
 }
 
 module.exports = {
-  welcomeEmail, processWelcomeEmail, welcomeEmailAfterAdd, decideClaim, bandPageFor,
+  welcomeEmail, processWelcomeEmail, welcomeEmailAfterAdd, decideClaim, bandPageFor, firstNameOf,
   WELCOME_EMAIL_START, MAX_ATTEMPTS, BAND_LOOKUP_TIMEOUT_MS,
   SUBJECT, PREHEADER, LINKS, SAMPLE, SAMPLE_NO_BAND_PAGE, SAMPLES, showLink, bandLink,
 };

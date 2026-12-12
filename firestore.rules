@@ -1114,6 +1114,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // One-off emails sent by a script with the Admin SDK (5.60.62): the
+    // record of who got each one, so a rerun never emails anyone twice
+    // (oneOffEmails/nativeSigninNotice/sent/{uid}, from
+    // scripts/send-native-signin-notice.js). No client reads or writes.
+    match /oneOffEmails/{document=**} {
+      allow read, write: if false;
+    }
+
     // ── NEW: Year in Review (v5.23.0) ──────────────────────────────────────
     // One doc per user per year (docId `${uid}_${year}`). Owner always
     // reads/writes their own; anyone can read a doc the owner has marked
