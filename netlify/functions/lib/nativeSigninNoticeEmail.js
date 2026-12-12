@@ -33,6 +33,7 @@ const WHATS_NEW = [
 const INTRO = "MySetlists has been rebuilt from the ground up as a native iPhone app. It's faster and smoother, and the setlist is front and center on every show.";
 const signInLine = (method) => `One quick thing: when you update, the app will ask you to sign in again. Use the same way you signed in before (${method}), and all your shows, stats, friends and photos will be right where you left them. Nothing has been lost.`;
 const FORGOT = 'Forgot your password? Tap "Forgot password" on the sign-in screen and we\'ll email you a reset link.';
+const FRIENDS = 'One last thing: shows are always better with friends. Share your invite link from the Friends tab so they can join you on MySetlists, then tag them in the shows you saw together.';
 const THANKS = 'Thanks for being part of this. If anything looks off after you sign in, just reply to this email.';
 
 /**
@@ -53,6 +54,7 @@ function nativeSigninNoticeEmail({ variant, firstName = '' } = {}) {
     ...(withForgot ? [FORGOT] : []),
     ['What\'s new:', ...WHATS_NEW.map((line) => `• ${line}`)].join('\n'),
     `Update in the App Store: ${APP_STORE_URL}`,
+    FRIENDS,
     THANKS,
     'Phillip\nMySetlists',
   ].join('\n\n');
@@ -68,6 +70,7 @@ function nativeSigninNoticeEmail({ variant, firstName = '' } = {}) {
       ${WHATS_NEW.map((line) => `<li style="margin:0 0 4px">${escapeHtml(line)}</li>`).join('\n      ')}
     </ul>
     ${para(`Update in the App Store: <a href="${escapeHtml(APP_STORE_URL)}" class="ms-link" style="color:${GREEN_DARK};font-weight:600;text-decoration:underline;word-break:break-all">${escapeHtml(APP_STORE_URL)}</a>`)}
+    ${para(escapeHtml(FRIENDS))}
     ${para(escapeHtml(THANKS))}
     ${para('Phillip<br><span class="ms-muted" style="color:#6b7280">MySetlists</span>', '12px 0 0')}
   `, { darkMode: true });

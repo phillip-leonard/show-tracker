@@ -4,6 +4,20 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.64] — 2026-12-12
+
+Ships in **iOS 3.13.80** (Capacitor). Nothing in either app changes; the
+Capacitor number moves with the web one.
+
+**The "sign in once more" email asks people to bring their friends.** A new
+paragraph after the App Store link, before the thanks, in both versions:
+"One last thing: shows are always better with friends. Share your invite
+link from the Friends tab so they can join you on MySetlists, then tag them
+in the shows you saw together." (`netlify/functions/lib/nativeSigninNoticeEmail.js`;
+the exact-wording test covers it.) Nobody had been sent the email yet.
+
+---
+
 ## [5.60.63] — 2026-12-12
 
 Ships in **iOS 3.13.79** (Capacitor). Nothing in either app changes; the
