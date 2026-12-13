@@ -5,6 +5,7 @@ Replaces the 4.0.99 submission, which Phillip is cancelling in App Store Connect
 - `whats-new.txt`: the What's New text.
 - `6.9-inch/`: 1320 × 2868, the required iPhone size.
 - `6.5-inch/`: 1284 × 2778, in case App Store Connect asks for that slot.
+- `6.3-inch/`: 1206 × 2622, for the 6.3-inch iPhone slot.
 - Every PNG is opaque, because App Store Connect refuses screenshots with an alpha channel. Upload them in the order below.
 - Taken on the iPhone 18 Pro Max simulator against the emulators (demo account).
 
