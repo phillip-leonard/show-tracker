@@ -4,19 +4,20 @@
 // top of the Users tab. Every figure is a sum of the counters each
 // userProfiles doc already stores (showCount, songCount, ratedSongCount),
 // so leaving test users out is a filter on the profiles, not another
-// query. See computeTotals in lib/adminUsers.js.
+// query. See computeTotals in lib/adminUsers.js. Guests (anonymous-only
+// accounts, from Auth) are left out of every figure (5.60.67).
 
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import { computeTotals } from '@/lib/adminUsers';
 
-export default function StatsTab({ profiles, loading }) {
+export default function StatsTab({ profiles, guestIds, guestsKnown = true, loading }) {
   const [includeTestUsers, setIncludeTestUsers] = useState(false);
-  const totals = useMemo(() => computeTotals(profiles, { includeTestUsers }), [profiles, includeTestUsers]);
+  const totals = useMemo(() => computeTotals(profiles, { includeTestUsers, guestIds }), [profiles, includeTestUsers, guestIds]);
 
   const tiles = [
-    { label: 'Total Users', value: totals.totalUsers, color: 'from-amber to-amber' },
+    { label: 'Registered Users', value: totals.totalUsers, color: 'from-amber to-amber' },
     { label: 'Total Shows', value: totals.totalShows, color: 'from-brand to-amber' },
     { label: 'Total Songs', value: totals.totalSongs, color: 'from-brand to-brand' },
     { label: 'Songs Rated', value: totals.totalRated, color: 'from-amber to-danger' },
@@ -26,7 +27,7 @@ export default function StatsTab({ profiles, loading }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-secondary">
-          Full accounts only. {includeTestUsers ? 'Including' : 'Excluding'} {totals.testUsers.toLocaleString()} test {totals.testUsers === 1 ? 'user' : 'users'}.
+          Registered accounts only{guestsKnown ? ` (${totals.guests.toLocaleString()} ${totals.guests === 1 ? 'guest' : 'guests'} not counted)` : ' (guests not yet loaded from Auth, so counted)'}. {includeTestUsers ? 'Including' : 'Excluding'} {totals.testUsers.toLocaleString()} test {totals.testUsers === 1 ? 'user' : 'users'}.
         </p>
         <label className="inline-flex items-center gap-2 text-sm text-secondary cursor-pointer select-none">
           <input

@@ -18,6 +18,7 @@
  */
 
 const { withAppCheck } = require('./lib/appCheck');
+const { isGuest, isDue, lastActiveMs } = require('./lib/guestPurge');
 const { withCors } = require('./lib/cors');
 // The one admin check: custom claim or verified allowlisted address (5.59.12).
 const { isAdmin } = require('./lib/firebaseAdmin');
@@ -86,6 +87,13 @@ exports.handler = async function(event) {
           email: u.email || null,
           createdAt: toIso(u.metadata.creationTime),
           lastSignInAt: toIso(u.metadata.lastSignInTime),
+          // Registered or guest (5.60.67). A guest is an account with no
+          // provider at all, the one rule (isAnonymousAuthUser); the
+          // last-active time and the 30-day purge are lib/guestPurge.js's.
+          providers: (u.providerData || []).map((p) => p.providerId),
+          guest: isGuest(u),
+          lastActiveAt: toIso(lastActiveMs(u)),
+          purgeDue: isDue(u),
         });
       }
       pageToken = page.pageToken;

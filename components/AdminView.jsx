@@ -93,7 +93,8 @@ function AdminView() {
   // Signup dates from Firebase Auth (uid -> ISO string), via
   // admin-list-auth-users. userProfiles.createdAt is missing on most
   // accounts made since 5.36.2, so Auth is the date the Users tab trusts.
-  const [authDates, setAuthDates] = useState({});
+  // uid → admin-list-auth-users entry (createdAt, guest, lastActiveAt, purgeDue).
+  const [authUsers, setAuthUsers] = useState({});
   // Addresses from Auth (uid -> email), same request. Profiles stopped
   // carrying `email` in 5.59.7 (S-01); merged into `users` whichever of
   // the two loads finishes last.
@@ -186,7 +187,7 @@ function AdminView() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to load signup dates');
-      setAuthDates(Object.fromEntries((json.users || []).map(u => [u.uid, u.createdAt])));
+      setAuthUsers(Object.fromEntries((json.users || []).map(u => [u.uid, u])));
       const emails = Object.fromEntries((json.users || []).filter(u => u.email).map(u => [u.uid, u.email]));
       authEmailsRef.current = emails;
       setUsers(prev => prev.map(u => (u.email ? u : { ...u, email: emails[u.id] || '' })));
@@ -678,8 +679,13 @@ function AdminView() {
 
   // One row per account and unconverted guest trial for the Users tab.
   const userRows = useMemo(
-    () => buildUserRows({ profiles: users, guestSessions, invites: allInvites, authDates }),
-    [users, guestSessions, allInvites, authDates],
+    () => buildUserRows({ profiles: users, guestSessions, invites: allInvites, authUsers }),
+    [users, guestSessions, allInvites, authUsers],
+  );
+  // Guests are the anonymous-only accounts Auth reported (5.60.67).
+  const guestIds = useMemo(
+    () => new Set(Object.values(authUsers).filter(u => u.guest === true).map(u => u.uid)),
+    [authUsers],
   );
   // Which Friendships rows can open the user's admin view.
   const userIdSet = useMemo(() => new Set(users.map((u) => u.id)), [users]);
@@ -1027,7 +1033,7 @@ function AdminView() {
               { label: 'Shows', value: selectedUser.showCount || 0 },
               { label: 'Songs', value: selectedUser.songCount || 0 },
               { label: 'Venues', value: selectedUser.venueCount || 0 },
-              { label: 'Joined', value: (authDates[selectedUser.id] ? new Date(authDates[selectedUser.id]) : selectedUser.createdAt)?.toLocaleDateString?.() || 'Unknown', isDate: true },
+              { label: 'Joined', value: (authUsers[selectedUser.id]?.createdAt ? new Date(authUsers[selectedUser.id].createdAt) : selectedUser.createdAt)?.toLocaleDateString?.() || 'Unknown', isDate: true },
             ].map(stat => (
               <div key={stat.label} className="bg-hover backdrop-blur-xl rounded-2xl p-4 border border-subtle">
                 <div className="text-2xl font-bold text-brand">
@@ -1722,7 +1728,7 @@ function AdminView() {
           )}
 
           {/* Stats Tab */}
-          {adminTab === 'stats' && <StatsTab profiles={users} loading={loading} />}
+          {adminTab === 'stats' && <StatsTab profiles={users} guestIds={guestIds} guestsKnown={authDatesStatus === 'ok'} loading={loading} />}
 
           {/* Friendships (5.60.61): read-only, from admin-friendships */}
           {adminTab === 'friendships' && (
