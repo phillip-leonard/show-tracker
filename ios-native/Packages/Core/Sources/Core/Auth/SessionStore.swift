@@ -57,7 +57,7 @@ public final class SessionStore {
     public let api: APIClient
     public let appVersion: String
 
-    public init(api: APIClient = APIClient(tokens: FirebaseIDTokens()), appVersion: String = AppInfo.current.version) {
+    public init(api: APIClient = APIClient(tokens: FirebaseIDTokens(), appCheck: FirebaseAppCheckTokens()), appVersion: String = AppInfo.current.version) {
         self.api = api
         self.appVersion = appVersion
     }

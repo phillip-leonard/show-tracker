@@ -42,6 +42,7 @@ struct SetlistTransactionEmulatorTests {
         options.apiKey = "AIzaSyFakeKeyForTheLocalEmulatorOnly000"
         options.projectID = project
         options.bundleID = "com.mysetlists.app"
+        AppCheckSetup.disable() // the emulators don't check App Check
         FirebaseApp.configure(name: name, options: options)
         let app = FirebaseApp.app(name: name)!
         let auth = hostPort("FIREBASE_AUTH_EMULATOR_HOST", 9099)
