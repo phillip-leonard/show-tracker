@@ -4,6 +4,39 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.66] — 2026-12-12
+
+Ships in **iOS 3.13.82** (Capacitor). Nothing in either app changes; the
+Capacitor number moves with the web one.
+
+**Guest accounts nobody came back to are deleted after 30 days.** A guest
+(the native app's anonymous account, nothing linked) who never signs up
+used to stay forever, with their shows, follows and push tokens.
+
+- **Daily job:** `guest-purge` (scheduled, 04:10 UTC) starts
+  `guest-purge-background`, which runs `lib/guestPurge.js`: guests with only
+  the anonymous provider, inactive 30 days by Auth's last refresh, sign-in
+  or creation (a guest signs in only once, so the refresh time is what
+  moves), and not marked `convertedFromGuest`. Each goes through
+  `purgeUserData`, the account-deletion purge, then the Auth user.
+- **Safety:** a dry run unless `GUEST_PURGE_APPLY=true` (not set); at most
+  200 a run (`GUEST_PURGE_CAP`), the longest inactive first; each account is
+  read again, disabled, and read a third time before it goes, so one that
+  links Google, Apple or a password meanwhile is skipped and re-enabled; one
+  log line of counts per run (found, deleted, skipped by reason, failed),
+  plus an `adminAuditLog` entry when anything was deleted.
+- **Backlog:** `node scripts/purge-guests.js` (dry run, lists what it would
+  delete) and `--apply`, with the same helper.
+- **Feedback outlives the account, without the link.** `feedback` is now a
+  tombstone in `lib/userDataPurge.js`: `submitterUid` becomes `deleted-user`
+  and `submitterEmail` is cleared. That applies to every deletion, not just
+  guests: until now a deleted account's feedback kept its uid, and the web's
+  copy its address.
+- `purgeUserData(…, { guest: true })` skips the roadmap-vote scan (the rules
+  refuse guests a vote, and the scan reads every roadmap item per account).
+
+---
+
 ## [5.60.65] — 2026-12-12
 
 Ships in **iOS 3.13.81** (Capacitor). Nothing in the Capacitor app changes

@@ -142,12 +142,14 @@ const UNWRAPPED = {
   'onsale-scan': 'scheduled',
   'scan-missing-setlists-scheduled': 'scheduled',
   'public-artist-snapshot': 'scheduled',
+  'guest-purge': 'scheduled',
   // Background functions: started by a scheduled job or an admin function.
   'followed-band-notifications-background': 'background',
   'onsale-scan-background': 'background',
   'parse-presale-email-background': 'background',
   'admin-resync-setlists-background': 'background',
   'public-artist-snapshot-background': 'background',
+  'guest-purge-background': 'background (one-shot nonce from guest-purge)',
   // Called by other services.
   'inbound-email': 'Resend inbound webhook',
   'unsubscribe': 'email links and List-Unsubscribe-Post from mail providers',

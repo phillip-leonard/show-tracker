@@ -78,7 +78,7 @@ const NOT_USER_OWNED = {
   announcements: 'Admin-authored announcements. The recipients subcollection is the per-address send record that stops anyone being emailed twice; it is not user content.',
 };
 
-const SEARCH_DIRS = ['lib', 'netlify/functions', 'context', 'hooks'];
+const SEARCH_DIRS = ['lib', 'netlify/functions', 'context', 'hooks', 'components'];
 const PATTERNS = [
   /collection\(\s*db\s*,\s*['"]([A-Za-z][A-Za-z0-9_]*)['"]/g,
   /db\.collection\(\s*['"]([A-Za-z][A-Za-z0-9_]*)['"]/g,
