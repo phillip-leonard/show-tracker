@@ -134,6 +134,10 @@ const TOMBSTONES = [
   { collection: 'festivals', field: 'createdBy', to: null },
   { collection: 'venues', field: 'verifiedOwnerUid', to: null },
   { collection: 'roadmapItems', field: 'submitterUid', to: TOMBSTONE_UID, alsoNull: ['submitterEmail'] },
+  // Feedback is kept (it's what the person told us), without who sent it
+  // (5.60.66). Until then a deleted account's feedback kept its uid, and the
+  // web's copy its address too.
+  { collection: 'feedback', field: 'submitterUid', to: TOMBSTONE_UID, alsoNull: ['submitterEmail'] },
   {
     collection: 'guestSessions',
     field: 'convertedUserId',
@@ -196,7 +200,11 @@ function collectStoragePaths(spec, data) {
  * @param {object}  deps          { db, auth, bucket }  bucket may be null to
  *                                skip Storage (the emulator has none).
  * @param {string}  uid
- * @param {object}  [opts]        { deleteAuthUser = true }
+ * @param {object}  [opts]        { deleteAuthUser = true, guest = false }
+ *                                guest: the account is anonymous-only
+ *                                (lib/guestPurge.js), so the roadmap vote
+ *                                scan is skipped: the rules refuse guests
+ *                                a vote, and the scan reads every item.
  * @returns {object} a per-collection report, suitable for logging and for the
  *                   completeness test to assert against.
  */
@@ -227,7 +235,7 @@ async function runStep(report, label, fn) {
 
 async function purgeUserData({ db, auth, bucket }, uid, opts = {}) {
   const { FieldValue } = require('firebase-admin/firestore');
-  const { deleteAuthUser = true } = opts;
+  const { deleteAuthUser = true, guest = false } = opts;
   const report = {
     uid,
     deleted: {},
@@ -308,7 +316,7 @@ async function purgeUserData({ db, auth, bucket }, uid, opts = {}) {
   // 6. Roadmap votes. The doc id is the uid and there is no uid field, so this
   //    cannot be queried — enumerate the items. Each removed vote decrements
   //    the denormalized count, or the roadmap shows phantom votes forever.
-  await runStep(report, 'roadmapVotes', async () => {
+  if (!guest) await runStep(report, 'roadmapVotes', async () => {
     let votes = 0;
     const items = await db.collection('roadmapItems').get();
     for (const item of items.docs) {
