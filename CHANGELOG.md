@@ -4,6 +4,27 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.69] — 2026-12-13
+
+Ships in **iOS 3.13.85** (Capacitor). Website only; the Capacitor app doesn't
+run App Check and the native app is unchanged.
+
+**App Check on the website can use reCAPTCHA v3.** The Google Cloud console's
+reCAPTCHA Enterprise page can ask for an organization, which a personal Google
+account doesn't have. A score-based reCAPTCHA v3 key from
+google.com/recaptcha/admin works the same way for App Check.
+
+- `lib/appCheckClient.js` reads `NEXT_PUBLIC_RECAPTCHA_V3_SITE_KEY` as well as
+  `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` (`recaptchaChoice`): with the v3
+  key it starts App Check with `ReCaptchaV3Provider`, with the Enterprise key
+  `ReCaptchaEnterpriseProvider` as before. Enterprise wins if both are set;
+  with neither, nothing starts, as before.
+- The v3 key is registered in Firebase console → App Check → Apps → web app
+  → **reCAPTCHA**, with the key's secret. The secret goes only there.
+- Still log-only; nothing is enforced.
+
+---
+
 ## [5.60.68] — 2026-12-12
 
 Ships in **iOS 3.13.84** (Capacitor). Wording only; nothing in either app
