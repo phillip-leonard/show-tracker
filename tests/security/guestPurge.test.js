@@ -203,4 +203,12 @@ test('the backlog script is a dry run unless --apply, and never shortens the win
   assert.throws(() => parseArgs(['--force']), /Unknown argument/);
 });
 
+test('Admin → Users gets guest, last active and purge-due from the same helper (5.60.67)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'netlify/functions/admin-list-auth-users.js'), 'utf8');
+  assert.match(src, /require\('\.\/lib\/guestPurge'\)/);
+  assert.match(src, /guest: isGuest\(u\)/);
+  assert.match(src, /purgeDue: isDue\(u\)/);
+  assert.match(src, /lastActiveAt: toIso\(lastActiveMs\(u\)\)/);
+});
+
 run('Guest purge (lib/guestPurge.js)');

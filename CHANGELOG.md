@@ -4,6 +4,30 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.67] — 2026-12-12
+
+Ships in **iOS 3.13.83** (Capacitor). Admin-only; nothing in either app
+changes.
+
+**Admin → Users: Registered | Guests | All.**
+
+- Registered by default; the choice is kept for the browser session only.
+- A guest is the native app's anonymous account, decided only by Auth:
+  no provider at all. `admin-list-auth-users` now returns `providers`,
+  `guest`, `lastActiveAt` and `purgeDue`, from the same helpers as the
+  daily purge (`lib/guestPurge.js`).
+- Guest rows say "Guest", with the account's id, when it was made, when it
+  was last active, and "Due for purge" once it has been inactive 30 days.
+  Guests Auth has that never wrote a profile are listed too.
+- The count matches the other filters: "Registered: 84 · Guests: 312".
+- A Last active column, sortable; search finds a guest by id.
+- The website's guest trials (no account at all) are no longer rows here;
+  they stay in the Guest Trials tab.
+- **Stats** counts registered accounts only and says how many guests it
+  left out. Until Auth answers, every profile counts as registered.
+
+---
+
 ## [5.60.66] — 2026-12-12
 
 Ships in **iOS 3.13.82** (Capacitor). Nothing in either app changes; the

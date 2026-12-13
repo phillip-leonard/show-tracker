@@ -1,17 +1,23 @@
 // components/admin/UsersTab.jsx
 //
-// Admin → Users (v5.44.0). Everyone who signed up in a date range, full
-// accounts and guest trials together, with account-type and test-user
-// filters and sortable columns. All filtering and sorting is client-side
-// over what AdminView already loaded; the rows and the rules for every
-// column live in lib/adminUsers.js.
+// Admin → Users (v5.44.0). Everyone who signed up in a date range, with
+// account-type and test-user filters and sortable columns. All filtering
+// and sorting is client-side over what AdminView already loaded; the rows
+// and the rules for every column live in lib/adminUsers.js.
+//
+// Registered | Guests | All (5.60.67): Registered by default, the choice
+// kept for this browser session only. A guest is the native app's
+// anonymous account (no provider at all, from Auth); a guest row shows when
+// it was made, when it was last active, and whether the daily purge will
+// delete it (30 days inactive, lib/guestPurge.js). The website's guest
+// trials have their own tab.
 
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import { ChevronRight, ChevronUp, ChevronDown, Search, Trash2, AlertTriangle, FlaskConical } from 'lucide-react';
 import Tip from '@/components/ui/Tip';
-import { presetRange, matchPreset, filterRows, sortRows } from '@/lib/adminUsers';
+import { presetRange, matchPreset, filterRows, sortRows, countByType } from '@/lib/adminUsers';
 
 const PRESETS = [
   { key: '7d', label: '7 days' },
@@ -20,10 +26,20 @@ const PRESETS = [
   { key: 'all', label: 'All time' },
 ];
 const ACCOUNT_TYPES = [
+  { key: 'registered', label: 'Registered' },
+  { key: 'guest', label: 'Guests' },
   { key: 'all', label: 'All' },
-  { key: 'full', label: 'Full accounts' },
-  { key: 'trial', label: 'Trial (guest)' },
 ];
+const ACCOUNT_TYPE_KEY = 'mysetlists.admin.usersAccountType';
+
+/** The filter as last set in this browser session; Registered otherwise. */
+function initialAccountType() {
+  try {
+    const saved = window.sessionStorage.getItem(ACCOUNT_TYPE_KEY);
+    if (ACCOUNT_TYPES.some((t) => t.key === saved)) return saved;
+  } catch { /* storage unavailable */ }
+  return 'registered';
+}
 const TEST_FILTERS = [
   { key: 'real', label: 'Real users' },
   { key: 'test', label: 'Test users' },
@@ -31,6 +47,7 @@ const TEST_FILTERS = [
 ];
 const SORTS = [
   { key: 'signupDate', label: 'Signup date', desc: 'Newest first', asc: 'Oldest first' },
+  { key: 'lastActive', label: 'Last active', desc: 'Most recent first', asc: 'Longest ago first' },
   { key: 'showCount', label: 'Shows', desc: 'Most first', asc: 'Fewest first' },
   { key: 'invitesSent', label: 'Invites sent', desc: 'Most first', asc: 'Fewest first' },
   { key: 'invitedBy', label: 'Invited by', desc: 'Invited first', asc: 'Not invited first' },
@@ -72,7 +89,11 @@ export default function UsersTab({
   togglingIds,
 }) {
   const [range, setRange] = useState(() => presetRange('30d'));
-  const [accountType, setAccountType] = useState('all');
+  const [accountType, setAccountTypeState] = useState(initialAccountType);
+  const setAccountType = (key) => {
+    setAccountTypeState(key);
+    try { window.sessionStorage.setItem(ACCOUNT_TYPE_KEY, key); } catch { /* storage unavailable */ }
+  };
   const [testFilter, setTestFilter] = useState('real');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState({ key: 'signupDate', dir: 'desc' });
@@ -83,10 +104,10 @@ export default function UsersTab({
     () => sortRows(filterRows(rows, { ...range, accountType, testFilter, search }), sort),
     [rows, range, accountType, testFilter, search, sort],
   );
-  const counts = useMemo(() => ({
-    full: visible.filter((r) => r.kind === 'full').length,
-    trial: visible.filter((r) => r.kind === 'trial').length,
-  }), [visible]);
+  const counts = useMemo(
+    () => countByType(rows, { ...range, testFilter, search }),
+    [rows, range, testFilter, search],
+  );
 
   const clickSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));
 
@@ -139,7 +160,7 @@ export default function UsersTab({
             <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search by name or email..."
+              placeholder="Search by name, email or guest id..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-2 bg-base border border-subtle rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand text-primary placeholder-muted"
@@ -168,11 +189,13 @@ export default function UsersTab({
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="text-2xl font-bold text-primary">
           {loading ? '…' : visible.length.toLocaleString()}
-          <span className="text-sm font-medium text-secondary ml-2">{visible.length === 1 ? 'user' : 'users'}</span>
+          <span className="text-sm font-medium text-secondary ml-2">
+            {accountType === 'guest' ? (visible.length === 1 ? 'guest' : 'guests') : (visible.length === 1 ? 'user' : 'users')}
+          </span>
         </div>
         {!loading && (
           <div className="text-xs text-muted">
-            {counts.full.toLocaleString()} full · {counts.trial.toLocaleString()} trial
+            Registered: {counts.registered.toLocaleString()} · Guests: {authDatesStatus === 'ok' ? counts.guests.toLocaleString() : '…'}
           </div>
         )}
       </div>
@@ -180,7 +203,7 @@ export default function UsersTab({
       {authDatesStatus === 'error' && (
         <div className="flex items-start gap-2 bg-amber/10 border border-amber/30 text-amber rounded-xl px-4 py-3 text-sm">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>Couldn&rsquo;t load signup dates from Firebase Auth. Using profile dates where they exist; accounts without one show as Unknown and are left out of date ranges.</span>
+          <span>Couldn&rsquo;t load accounts from Firebase Auth, so guests can&rsquo;t be told apart and every profile is listed as registered. Signup dates come from profiles where they exist; accounts without one show as Unknown and are left out of date ranges.</span>
         </div>
       )}
 
@@ -192,6 +215,7 @@ export default function UsersTab({
               <tr className="bg-hover border-b border-subtle">
                 <th className={`${th} text-left`}>User</th>
                 <SortHeader k="signupDate" label="Signed up" />
+                <SortHeader k="lastActive" label="Last active" />
                 <th className={`${th} text-left`}>Type</th>
                 <SortHeader k="showCount" label="Shows" align="text-center" />
                 <SortHeader k="invitesSent" label="Invites sent" align="text-center" />
@@ -203,7 +227,9 @@ export default function UsersTab({
             </thead>
             <tbody className="divide-y divide-white/5">
               {visible.map((r) => {
-                const full = r.kind === 'full';
+                const guest = r.kind === 'guest';
+                // A guest with no profile has nothing to open or delete here.
+                const full = !!r.profile;
                 const toggling = togglingIds.has(r.id);
                 return (
                   <tr
@@ -212,27 +238,39 @@ export default function UsersTab({
                     onClick={full ? () => onSelectUser(r.profile) : undefined}
                   >
                     <td className="px-4 py-3 max-w-[240px]">
-                      {full ? (
+                      {guest ? (
                         <>
-                          <div className="font-medium text-primary truncate">{r.name || 'Anonymous'}</div>
-                          <div className="text-xs text-muted truncate">{r.email || '—'}</div>
+                          <div className="font-medium text-secondary truncate">{r.name || 'Guest'}</div>
+                          <div className="text-xs text-muted font-mono truncate">{r.id.slice(0, 10)}</div>
                         </>
                       ) : (
                         <>
-                          <div className="font-medium text-secondary">Guest</div>
-                          <div className="text-xs text-muted font-mono truncate">{r.session.id.slice(0, 8)}</div>
+                          <div className="font-medium text-primary truncate">{r.name || 'Anonymous'}</div>
+                          <div className="text-xs text-muted truncate">{r.email || '—'}</div>
                         </>
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm whitespace-nowrap">
                       {fmt(r.signupDate) || <span className="text-muted italic">Unknown</span>}
                     </td>
+                    <td className="px-4 py-3 text-sm whitespace-nowrap">
+                      {fmt(r.lastActive) || <span className="text-muted">—</span>}
+                    </td>
                     <td className="px-4 py-3">
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${
-                        full ? 'bg-brand-subtle text-brand' : 'bg-amber/20 text-amber'
-                      }`}>
-                        {full ? 'Full' : 'Trial'}
-                      </span>
+                      <div className="flex flex-col items-start gap-1">
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${
+                          guest ? 'bg-amber/20 text-amber' : 'bg-brand-subtle text-brand'
+                        }`}>
+                          {guest ? 'Guest' : 'Registered'}
+                        </span>
+                        {r.purgeDue && (
+                          <Tip text="Inactive 30+ days: the daily guest purge deletes this account">
+                            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap bg-danger/10 text-danger">
+                              Due for purge
+                            </span>
+                          </Tip>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className="bg-brand-subtle text-brand px-2.5 py-0.5 rounded-full text-sm font-semibold">{r.showCount}</span>
