@@ -33,7 +33,7 @@ export default function PrivacyPolicy() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="bg-hover backdrop-blur-xl border border-subtle rounded-3xl p-8 sm:p-12">
           <h1 className="text-3xl font-bold mb-2">Privacy Policy</h1>
-          <p className="text-secondary mb-8">Last Updated: November 7, 2026</p>
+          <p className="text-secondary mb-8">Last Updated: December 12, 2026</p>
 
           <div className="prose-legal space-y-8 text-secondary leading-relaxed">
             <p>
@@ -101,6 +101,8 @@ export default function PrivacyPolicy() {
             <section>
               <h2 className="text-xl font-semibold text-primary mb-4">Data Retention</h2>
               <p>We retain your personal information for as long as your account is active or as needed to provide the Service. If you delete your account, we will delete or anonymize your personal information within a reasonable timeframe, except where we are required to retain it for legal or legitimate business purposes.</p>
+              <p className="mt-3"><strong className="text-primary">Guest accounts:</strong> If you choose "Continue as guest" in the iPhone app, we create a guest account that has no email address or sign-in. A guest account that goes 30 days without being used is deleted, along with everything in it: shows, setlists, notes and ratings. To keep what you've added, create an account or sign in before then.</p>
+              <p className="mt-3"><strong className="text-primary">Feedback:</strong> When any account is deleted, whether by you, as an unused guest account, or otherwise, we keep the feedback it sent us, but we remove the account identifier and email address from it, so it is no longer linked to who sent it.</p>
             </section>
 
             <section>

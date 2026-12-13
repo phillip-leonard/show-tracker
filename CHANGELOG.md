@@ -4,6 +4,22 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.68] — 2026-12-12
+
+Ships in **iOS 3.13.84** (Capacitor). Wording only; nothing in either app
+changes.
+
+**Privacy policy: guest accounts and feedback after deletion.**
+
+- Data Retention now says that a guest account ("Continue as guest" in the
+  iPhone app) is deleted with everything in it after 30 days without use,
+  as the daily purge has done since 5.60.66.
+- It also says that feedback from any deleted account is kept without the
+  account identifier or email address.
+- "Last Updated" is now December 12, 2026.
+
+---
+
 ## [5.60.67] — 2026-12-12
 
 Ships in **iOS 3.13.83** (Capacitor). Admin-only; nothing in either app
