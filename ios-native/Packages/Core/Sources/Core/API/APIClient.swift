@@ -12,6 +12,10 @@ public protocol IDTokenProvider: Sendable {
 /// A 401 on a request that carried a token is retried once with a freshly
 /// minted token: right after a guest links a credential, or after a long
 /// sleep, the cached token can be stale.
+///
+/// Every request also carries the install's App Check token in
+/// `X-Firebase-AppCheck` when there is one (`AppCheckTokenProvider`). The
+/// functions only log a missing one until enforcement is turned on.
 public struct APIClient: Sendable {
     public static let productionBaseURL = URL(string: "https://mysetlists.net")!
 
@@ -20,6 +24,7 @@ public struct APIClient: Sendable {
     let baseURL: URL
     let session: URLSession
     let tokens: IDTokenProvider?
+    let appCheck: AppCheckTokenProvider?
 
     /// The functions this build calls: mysetlists.net, or in a Debug build
     /// launched with `MYSETLISTS_API_BASE=<url>`, that address (functions run
@@ -34,10 +39,12 @@ public struct APIClient: Sendable {
         return productionBaseURL
     }
 
-    public init(baseURL: URL = baseURLForThisBuild, session: URLSession = .shared, tokens: IDTokenProvider?) {
+    public init(baseURL: URL = baseURLForThisBuild, session: URLSession = .shared, tokens: IDTokenProvider?,
+                appCheck: AppCheckTokenProvider? = nil) {
         self.baseURL = baseURL
         self.session = session
         self.tokens = tokens
+        self.appCheck = appCheck
     }
 
     /// POST `body` to `/.netlify/functions/<function>` and decode the answer.
@@ -146,6 +153,9 @@ public struct APIClient: Sendable {
         // browser, but some functions check the origin they serve.
         request.setValue(APIClient.productionBaseURL.absoluteString, forHTTPHeaderField: "Origin")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let appCheckToken = await appCheck?.appCheckToken() {
+            request.setValue(appCheckToken, forHTTPHeaderField: "X-Firebase-AppCheck")
+        }
         request.timeoutInterval = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
 
         let data: Data

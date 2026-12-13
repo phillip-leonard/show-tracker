@@ -7,6 +7,9 @@
   Deliberately NO keychain-access-groups (docs/ios-native/DECISIONS.md): without
   it the default access group is 66N4YR3VP9.com.mysetlists.app, the one the
   Capacitor app's Firebase Auth session is stored under (Q-01).
+
+  App Attest (production) is for Firebase App Check (native 4.0.108). Release builds on a device attest
+  with it (AppCheckSetup in Core).
 -->
 <plist version="1.0">
 <dict>
@@ -16,6 +19,8 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<key>com.apple.developer.devicecheck.appattest-environment</key>
+	<string>production</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:mysetlists.net</string>

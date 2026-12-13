@@ -30,6 +30,7 @@ struct AuthEmulatorTests {
             options.apiKey = "AIzaSyFakeKeyForTheLocalEmulatorOnly000"
             options.projectID = "demo-native-auth"
             options.bundleID = "com.mysetlists.app"
+            AppCheckSetup.disable() // the emulators don't check App Check
             FirebaseApp.configure(options: options)
         }
         Auth.auth().useEmulator(withHost: String(parts[0]), port: Int(parts[1]) ?? 9099)

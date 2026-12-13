@@ -35,12 +35,18 @@ import Testing
         func idToken(forceRefresh: Bool) async throws -> String? { forceRefresh ? token.map { "\($0)-fresh" } : token }
     }
 
-    func client(token: String? = "tok", answers: [Stub.Answer]) -> APIClient {
+    struct AppCheckTokens: AppCheckTokenProvider {
+        let token: String?
+        func appCheckToken() async -> String? { token }
+    }
+
+    func client(token: String? = "tok", appCheck: String? = nil, answers: [Stub.Answer]) -> APIClient {
         Stub.answers = answers
         Stub.requests = []
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [Stub.self]
-        return APIClient(baseURL: URL(string: "https://example.test")!, session: URLSession(configuration: config), tokens: Tokens(token: token))
+        return APIClient(baseURL: URL(string: "https://example.test")!, session: URLSession(configuration: config),
+                         tokens: Tokens(token: token), appCheck: appCheck.map { AppCheckTokens(token: $0) })
     }
 
     static func ok(_ body: String) -> Stub.Answer { .init(status: 200, body: body, headers: [:], error: nil) }
@@ -55,6 +61,22 @@ import Testing
         #expect(req.httpMethod == "POST")
         #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
         #expect(req.value(forHTTPHeaderField: "Content-Type") == "application/json")
+    }
+
+    @Test func everyRequestCarriesTheAppCheckToken() async throws {
+        let api = client(appCheck: "ac-tok", answers: [Self.ok("{}"), Self.ok("{}"), Self.ok("{}")])
+        _ = try await api.post("recompute-my-stats", RecomputeStatsRequest(), as: JSONValue.self)
+        _ = try await api.get("setlist-source", query: ["slug": "phish"], as: JSONValue.self)
+        _ = try await api.get(path: "/api/artist", query: ["slug": "phish"], as: JSONValue.self)
+        #expect(Stub.requests.map { $0.value(forHTTPHeaderField: "X-Firebase-AppCheck") } == ["ac-tok", "ac-tok", "ac-tok"])
+    }
+
+    @Test func noAppCheckTokenStillSendsTheRequest() async throws {
+        // Log-only on the server: a request without a token still goes.
+        let api = client(answers: [Self.ok(#"{"ok":true}"#)])
+        let r = try await api.post("recompute-my-stats", RecomputeStatsRequest(), as: OKResponse.self)
+        #expect(r.ok == true)
+        #expect(Stub.requests.first?.value(forHTTPHeaderField: "X-Firebase-AppCheck") == nil)
     }
 
     @Test func aStale401IsRetriedOnceWithAFreshToken() async throws {

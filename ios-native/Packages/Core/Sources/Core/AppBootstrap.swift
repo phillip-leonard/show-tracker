@@ -14,6 +14,9 @@ public enum AppBootstrap {
     @MainActor
     public static func configureFirebase() {
         guard FirebaseApp.app() == nil else { return }
+        // App Check first: the provider has to be chosen before Firebase
+        // starts, or Auth, Firestore and Storage begin without tokens.
+        AppCheckSetup.install()
         FirebaseApp.configure()
 
         // Offline persistence is on in the native app (the web keeps it off):

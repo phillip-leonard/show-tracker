@@ -72,6 +72,21 @@ Two test targets run from that one command:
 
 A Release build uploads its dSYM to Crashlytics (the "Upload dSYM to Crashlytics" build phase). For a local Release build or archive that shouldn't upload, pass `SKIP_CRASHLYTICS_UPLOAD=YES`.
 
+## App Check (4.0.108)
+
+`AppCheckSetup` (Core) picks the provider before `FirebaseApp.configure()`:
+App Attest in release builds on a device, the debug provider in Debug builds
+and on the simulator, and none against the local emulators. `APIClient` sends
+the token as `X-Firebase-AppCheck` on every function call; the functions only
+log a missing one until enforcement is turned on (Phillip's runbook step).
+
+To run a Debug build or the tests against production Firebase without
+"App Check failed" noise, set `FIRAAppCheckDebugToken` in your own scheme's
+launch environment (Edit Scheme → Run → Arguments, unshared) to a token you
+registered in the Firebase console (App Check → Apps → the iOS app → Manage
+debug tokens). Without one, the SDK prints a fresh token to the console the
+first time; register that. Never commit a debug token.
+
 ## Things that are deliberate
 
 - **iPhone and iPad** (`TARGETED_DEVICE_FAMILY = 1,2`). The Capacitor app supports iPad, and an update can't drop a device family. Layout follows measured width (CLAUDE.md).
