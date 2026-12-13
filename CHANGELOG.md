@@ -4,6 +4,28 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.70] — 2026-12-13
+
+Ships in **iOS 3.13.86** (Capacitor). Website only; the Capacitor app doesn't
+run App Check and the native app is unchanged.
+
+**App Check on the website is reCAPTCHA Enterprise (Fraud Defense) only
+again.** 5.60.69 added a reCAPTCHA v3 path, but Firebase no longer accepts
+reCAPTCHA Classic registrations ("reCAPTCHA Classic is deprecated, please use
+Google Cloud Fraud Defense instead"), so that path could never attest.
+
+- `lib/appCheckClient.js` is back to `ReCaptchaEnterpriseProvider` with
+  `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY`; `recaptchaChoice` and
+  `NEXT_PUBLIC_RECAPTCHA_V3_SITE_KEY` are gone.
+- Its notes now say how it's set up: a score-based key in the
+  `show-tracker-d7a4d` Cloud project (Security → Fraud Defense), registered in
+  App Check → show-tracker → Fraud Defense by its site key, never its secret;
+  and that the token exchange should be checked in a real browser, since an
+  automated one can be scored as a bot and get a 403.
+- Production has used this setup since today: the exchange returns 200.
+
+---
+
 ## [5.60.69] — 2026-12-13
 
 Ships in **iOS 3.13.85** (Capacitor). Website only; the Capacitor app doesn't
