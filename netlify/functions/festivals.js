@@ -16,6 +16,7 @@
  * (docs/ios-native/GATED-CLEANUPS.md).
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, verifyUser, isAnonymous, isAdmin } = require('./lib/firebaseAdmin');
 const { corsHeaders: baseCors } = require('./lib/cors');
 const { ACTIONS, Refusal } = require('./lib/festivalActions');
@@ -53,3 +54,6 @@ exports.handler = async function (event) {
     return reply(500, { error: 'Something went wrong. Please try again.' });
   }
 };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('festivals', exports.handler);

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Search, X, ChevronDown, ChevronLeft, ChevronRight, Check, Download, Plus, Users, ListPlus, AlertCircle } from 'lucide-react';
 import Tip from '@/components/ui/Tip';
 import { Card, Button, Input, EmptyState, Modal, Spinner } from '@/components/ui';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import {
   hasSearchTarget, setlistToShowData, fetchAllSetlistPages, groupShowsByVenue, MAX_ADD_ALL_PAGES,
 } from '@/lib/setlistSearch';
@@ -63,7 +63,7 @@ function SearchView({ onImport, onImportMany, bulkAddProgress, existingShows = [
 
     try {
       const params = new URLSearchParams({ artistName: artistName.trim() });
-      const response = await fetch(apiUrl(`/.netlify/functions/search-artists?${params.toString()}`));
+      const response = await apiFetch(`/.netlify/functions/search-artists?${params.toString()}`);
 
       if (!response.ok) {
         throw new Error('Failed to search artists');
@@ -119,7 +119,7 @@ function SearchView({ onImport, onImportMany, bulkAddProgress, existingShows = [
     setResults([]);
     try {
       const params = new URLSearchParams({ artistName: artistName.trim() });
-      const response = await fetch(apiUrl(`/.netlify/functions/search-artist-shows?${params}`));
+      const response = await apiFetch(`/.netlify/functions/search-artist-shows?${params}`);
       if (!response.ok) throw new Error('Failed to search artist shows');
       const data = await response.json();
       if (!data.groups || data.groups.length === 0) {
@@ -158,7 +158,7 @@ function SearchView({ onImport, onImportMany, bulkAddProgress, existingShows = [
     if (query.year) params.set('year', query.year);
     if (query.venueName) params.set('venueName', query.venueName);
     if (query.cityName) params.set('cityName', query.cityName);
-    return fetch(apiUrl(`/.netlify/functions/search-setlists?${params.toString()}`));
+    return apiFetch(`/.netlify/functions/search-setlists?${params.toString()}`);
   };
 
   const searchSetlists = async (pageNum = 1, artistOverride = null, options = {}) => {

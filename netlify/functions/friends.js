@@ -104,6 +104,7 @@
  * Auth header: Authorization: Bearer {idToken}
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth, verifyUser, isAnonymous, isAdmin, isAnonymousAuthUser } = require('./lib/firebaseAdmin');
 const { authorizeEmail } = require('./lib/emailAuthorization');
 const { deliverAuthorized } = require('./lib/notificationDelivery');
@@ -778,3 +779,6 @@ exports.ACTIONS = ACTIONS;
 exports.LOOKUPS_PER_DAY = LOOKUPS_PER_DAY;
 exports.REQUESTS_PER_DAY = REQUESTS_PER_DAY;
 exports.suggestionDocId = suggestionDocId;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('friends', exports.handler);

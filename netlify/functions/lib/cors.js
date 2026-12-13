@@ -40,12 +40,14 @@ function isAllowedOrigin(origin) {
 /**
  * corsHeaders(event, { methods, headers, contentType })
  *   methods     — 'GET, OPTIONS' by default
- *   headers     — allowed request headers; Authorization is always included
+ *   headers     — allowed request headers; Authorization and
+ *                 X-Firebase-AppCheck (lib/appCheck.js) are always included
  *   contentType — the response Content-Type (null to leave it out)
  */
 function corsHeaders(event, { methods = 'GET, POST, OPTIONS', headers = 'Content-Type', contentType = 'application/json' } = {}) {
   const allow = new Set(String(headers).split(',').map((s) => s.trim()).filter(Boolean));
   allow.add('Authorization');
+  allow.add('X-Firebase-AppCheck');
   const h = {
     'Access-Control-Allow-Headers': [...allow].join(', '),
     'Access-Control-Allow-Methods': methods,
@@ -78,6 +80,9 @@ function withCors(handler) {
     const allowHeadersKey = Object.keys(headers).find((k) => k.toLowerCase() === 'access-control-allow-headers');
     if (allowHeadersKey && !/authorization/i.test(String(headers[allowHeadersKey]))) {
       headers[allowHeadersKey] = `${headers[allowHeadersKey]}, Authorization`;
+    }
+    if (allowHeadersKey && !/x-firebase-appcheck/i.test(String(headers[allowHeadersKey]))) {
+      headers[allowHeadersKey] = `${headers[allowHeadersKey]}, X-Firebase-AppCheck`;
     }
     const varyKey = Object.keys(headers).find((k) => k.toLowerCase() === 'vary');
     const vary = varyKey ? String(headers[varyKey]) : '';

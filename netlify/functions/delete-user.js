@@ -12,6 +12,7 @@
  * Auth header: Authorization: Bearer {idToken}   (admin account only)
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { purgeUserData } = require('./lib/userDataPurge');
 
@@ -144,4 +145,4 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('delete-user', module.exports.handler));

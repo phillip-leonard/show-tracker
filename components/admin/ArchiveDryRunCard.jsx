@@ -16,7 +16,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw, AlertTriangle, Database } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 const RUN_ID = 'gd-dry-1';
 const POLL_MS = 15000;
@@ -26,7 +26,7 @@ const GIVE_UP_MS = 17 * 60 * 1000;
 
 async function callResync(path, body) {
   const token = await auth.currentUser.getIdToken();
-  return fetch(apiUrl(path), {
+  return apiFetch(path, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

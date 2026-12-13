@@ -18,6 +18,7 @@
 //     from the request and never their email address (older builds fell
 //     back to the part before the @, which then appeared on a public page)
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
@@ -119,4 +120,4 @@ exports.publicShow = publicShow;
 exports.LIMITS = { DAILY_LIMIT, TOTAL_LIMIT, MAX_SHOWS, MAX_SONGS };
 
 // CORS allowlist on every response (lib/cors.js).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('create-shared-collection', module.exports.handler));

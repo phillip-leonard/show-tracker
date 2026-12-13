@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, MapPin, Calendar, Music, RefreshCw, Clock, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button, Card, Badge, Input } from '@/components/ui';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { artistColor } from '@/lib/utils';
 import { useDismissable } from '@/context/DismissStackContext';
 import { formatDate, fromSetlistfmDate } from '@/lib/showDate';
@@ -77,7 +77,7 @@ export default function TourInfoModal({ artistName, mbid, onClose }) {
     setError(null);
 
     try {
-      const res = await fetch(`${apiUrl('/.netlify/functions/get-artist-tours')}?mbid=${encodeURIComponent(mbid)}`);
+      const res = await apiFetch(`/.netlify/functions/get-artist-tours?mbid=${encodeURIComponent(mbid)}`);
       if (!res.ok) throw new Error('Failed to fetch tour data');
       const data = await res.json();
       setTourData(data);
@@ -109,7 +109,7 @@ export default function TourInfoModal({ artistName, mbid, onClose }) {
     setSongError(null);
 
     try {
-      const res = await fetch(`${apiUrl('/.netlify/functions/get-artist-song-stats')}?mbid=${encodeURIComponent(mbid)}`);
+      const res = await apiFetch(`/.netlify/functions/get-artist-song-stats?mbid=${encodeURIComponent(mbid)}`);
       if (!res.ok) throw new Error('Failed to fetch song stats');
       const data = await res.json();
       setSongStats(data);

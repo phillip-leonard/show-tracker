@@ -20,6 +20,7 @@
  * (docs/ios-native/GATED-CLEANUPS.md).
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth, verifyUser, isAnonymous, isAdmin } = require('./lib/firebaseAdmin');
 const { corsHeaders: baseCors } = require('./lib/cors');
 const { takeDailyQuota } = require('./lib/rateLimit');
@@ -80,3 +81,6 @@ exports.handler = async function (event) {
 };
 
 exports.PER_DAY = PER_DAY;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('meetups', exports.handler);

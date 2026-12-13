@@ -24,6 +24,7 @@
  * to the file reaches this function on the next deploy.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const LINEUPS = require('../../data/festival-lineups.json');
 const { getDb, verifyUser, isAdminClaims } = require('./lib/firebaseAdmin');
@@ -142,4 +143,4 @@ exports.loadFestivals = loadFestivals;
 exports.writeLineups = writeLineups;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-seed-festival-lineups', module.exports.handler));

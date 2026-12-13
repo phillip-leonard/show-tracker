@@ -41,7 +41,7 @@ import { computeYearRecap, showsInYear } from '@/lib/yearRecap';
 import { recapSharePayload, recapDisplay, shortDate, plural } from '@/lib/yearRecapDisplay';
 import { loadYearRarity } from '@/lib/yearRecapRarity';
 import { getYearInReview, setYearInReviewPrivacy } from '@/lib/yearInReview';
-import { apiUrl, authedFetch } from '@/lib/api';
+import { apiFetch, authedFetch } from '@/lib/api';
 import { recapHref } from '@/lib/recapLaunch';
 import { showHref, yearInReviewHref } from '@/lib/showRouting';
 
@@ -166,7 +166,7 @@ function PrivacyRow({ uid, year }) {
 // shows aren't on the server, so year-recap can't see them).
 async function loadArchiveInBrowser(slug) {
   try {
-    const res = await fetch(apiUrl(`/api/artist-shows?slug=${encodeURIComponent(slug)}`));
+    const res = await apiFetch(`/api/artist-shows?slug=${encodeURIComponent(slug)}`);
     if (!res.ok) return null;
     const json = await res.json();
     return json && json.ok !== false && Array.isArray(json.shows) ? json : null;

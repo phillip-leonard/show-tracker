@@ -11,7 +11,7 @@
 import React, { useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input, Spinner } from '@/components/ui';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 export default function ArtistPicker({ onSelect }) {
   const [query, setQuery] = useState('');
@@ -26,7 +26,7 @@ export default function ArtistPicker({ onSelect }) {
     setOptions([]);
     try {
       const params = new URLSearchParams({ artistName: query.trim() });
-      const res = await fetch(apiUrl(`/.netlify/functions/search-artists?${params.toString()}`));
+      const res = await apiFetch(`/.netlify/functions/search-artists?${params.toString()}`);
       if (!res.ok) throw new Error('Failed to search artists');
       const data = await res.json();
       if (!data.artist || data.artist.length === 0) {

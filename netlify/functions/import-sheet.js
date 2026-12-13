@@ -33,6 +33,7 @@
  * network's setlist.fm proxy limit, as the web's lookups do.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { corsHeaders: baseCors } = require('./lib/cors');
 const { requireAccount } = require('./lib/requestAuth');
 const { getDb } = require('./lib/firebaseAdmin');
@@ -255,3 +256,6 @@ exports.handler = async function (event) {
 
 exports.DAILY = DAILY;
 exports.__setTestDeps = __setTestDeps;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('import-sheet', exports.handler);

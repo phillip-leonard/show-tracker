@@ -12,6 +12,7 @@
 // Signed-in only; 200 recomputes per user per UTC day (rateLimit.js), far
 // above real use since the app debounces.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb } = require('./lib/firebaseAdmin');
 const { requireUser } = require('./lib/requestAuth');
@@ -50,4 +51,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('recompute-my-stats', module.exports.handler));

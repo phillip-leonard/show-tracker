@@ -23,6 +23,7 @@
 // after Cancel, doesn't ask setlist.fm twice. Only what the matching reads
 // is kept: each setlist's artist mbid, date, venue and city.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { findArtist, hasShowList, openBlobStore, loadArtistShows, availability } = require('./lib/publicArtistSnapshot');
 const { getSetlistfmJson } = require('./lib/publicArtistSources');
 const { matchNights } = require('./lib/heardImport');
@@ -127,3 +128,6 @@ exports.handler = async function (event) {
 };
 
 exports.trimPage = trimPage;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('heard-import', exports.handler);

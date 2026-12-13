@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { toIsoDate } from '@/lib/showDate';
 
 export default function CommunityRating({ artist, date, enabled = true }) {
@@ -20,7 +20,7 @@ export default function CommunityRating({ artist, date, enabled = true }) {
     if (!enabled || !artist || !iso) return undefined;
     let cancelled = false;
     const params = new URLSearchParams({ artist, date: iso });
-    fetch(apiUrl(`/.netlify/functions/community-rating?${params.toString()}`))
+    apiFetch(`/.netlify/functions/community-rating?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => { if (!cancelled && body?.rating) setRating(body.rating); })
       .catch(() => {});

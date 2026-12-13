@@ -4,6 +4,39 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.65] — 2026-12-12
+
+Ships in **iOS 3.13.81** (Capacitor). Nothing in the Capacitor app changes
+(App Check doesn't start there); the number moves with the web one. The
+native app's half is native 4.0.108.
+
+**Firebase App Check, sending tokens everywhere, enforcing nothing.** Anyone
+with the public Firebase config could script guest accounts and call
+Firestore and the functions as them. This is the first step to accepting
+requests only from the real app and site.
+
+- **Website:** `lib/appCheckClient.js` starts App Check with reCAPTCHA
+  Enterprise (auto-refresh) in `lib/firebase.js`, before Auth and Firestore,
+  on mysetlists.net only: not in the Capacitor app, not on deploy previews,
+  and on localhost only with a debug token from `.env.local`. Without
+  `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` nothing starts. `next.config.js`
+  fails a Netlify build that has `NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN`.
+- **Every call to a function sends the token** (`X-Firebase-AppCheck`):
+  `apiFetch()` in `lib/api.js`, which `authedFetch()` now uses too; the 76
+  bare `fetch(apiUrl(…))` calls go through it.
+- **The functions check it, log-only** (`netlify/functions/lib/appCheck.js`,
+  `withAppCheck`): a missing or invalid token is logged with the function and
+  platform, and the request goes through. `APP_CHECK_ENFORCE_FUNCTIONS=true`
+  turns that into a 401 `app_check_failed`; it is off. Every function an app
+  calls is wrapped; scheduled and background jobs, the inbound-email webhook,
+  email-link endpoints and the crawler pages aren't, each listed with its
+  reason in `tests/security/appCheck.test.js`, which fails on a new function
+  that is neither.
+- Nothing is enforced in the Firebase console. Capacitor 3.13.x can't send
+  tokens, so enforcement waits until `minSupportedIosVersion` passes it.
+
+---
+
 ## [5.60.64] — 2026-12-12
 
 Ships in **iOS 3.13.80** (Capacitor). Nothing in either app changes; the

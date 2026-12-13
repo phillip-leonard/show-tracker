@@ -2,6 +2,13 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
 
+// An App Check debug token in a NEXT_PUBLIC_ variable is built into the
+// bundle, where anyone can read it and use it against production Firebase.
+// It belongs in .env.local only (lib/appCheckClient.js), never in Netlify.
+if (process.env.NETLIFY === 'true' && process.env.NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN) {
+  throw new Error('NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN must not be set in Netlify: it would be public in the bundle.');
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',

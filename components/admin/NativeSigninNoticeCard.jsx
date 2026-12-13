@@ -16,13 +16,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Send, Eye, Mail, RefreshCw, AlertTriangle, Check, Download, KeyRound } from 'lucide-react';
 import { Card, Button, Input, Modal } from '@/components/ui';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { injectUnsubscribeFooter } from '@/netlify/functions/lib/emailLayout';
 import { nativeSigninNoticeEmail, SAMPLE_FIRST_NAME } from '@/netlify/functions/lib/nativeSigninNoticeEmail';
 
 async function callNotice(body) {
   const idToken = await auth.currentUser.getIdToken();
-  const res = await fetch(apiUrl('/.netlify/functions/admin-native-signin-notice'), {
+  const res = await apiFetch('/.netlify/functions/admin-native-signin-notice', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify(body),

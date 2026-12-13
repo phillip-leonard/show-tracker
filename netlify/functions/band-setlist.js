@@ -69,6 +69,7 @@
  * elgoose.net needs no key at all.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 // A stored show date in any format -> ISO, the app's own rule (lib/showDate.js, 5.60.5).
 const { toIsoDate } = require('../../lib/showDate');
@@ -675,4 +676,4 @@ exports.toIsoDate = toIsoDate;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
 // Per-IP daily limit on the shared setlists quota (lib/proxyLimit.js, 5.59.8).
-module.exports.handler = withCors(withProxyLimit('setlists', module.exports.handler));
+module.exports.handler = withCors(withAppCheck('band-setlist', withProxyLimit('setlists', module.exports.handler)));

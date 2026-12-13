@@ -30,6 +30,7 @@
  * List-Unsubscribe headers are unchanged.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
 const { corsHeaders, ALLOWED_ORIGINS } = require('./lib/cors');
@@ -94,3 +95,6 @@ exports.takeRateLimit = takeRateLimit;
 exports.claimSend = claimSend;
 exports.RATE_LIMIT_PER_HOUR = RATE_LIMIT_PER_HOUR;
 exports.ALLOWED_ORIGINS = ALLOWED_ORIGINS;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('send-email', exports.handler);

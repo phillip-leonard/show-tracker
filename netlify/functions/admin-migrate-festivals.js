@@ -48,6 +48,7 @@
  * (5.58.0), which postdate the migration.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 // The one admin check: custom claim or verified allowlisted address (5.59.12).
 const { isAdmin } = require('./lib/firebaseAdmin');
@@ -363,4 +364,4 @@ exports.normalizeFestivalName = normalizeFestivalName;
 exports.festivalsMatch = festivalsMatch;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-migrate-festivals', module.exports.handler));

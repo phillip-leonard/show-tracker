@@ -48,6 +48,7 @@
  * announcement opt-outs. Every other announcement keeps the address.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const crypto = require('crypto');
 const { withCors } = require('./lib/cors');
 const { getDb, getAdminAuth, verifyUser, isAdmin, ADMIN_EMAILS } = require('./lib/firebaseAdmin');
@@ -342,4 +343,4 @@ exports.TIME_BUDGET_MS = TIME_BUDGET_MS;
 exports.BATCH_SIZE = BATCH_SIZE;
 
 // CORS allowlist on every response (lib/cors.js).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-native-signin-notice', module.exports.handler));

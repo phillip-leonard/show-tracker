@@ -16,11 +16,11 @@
 import React, { useState } from 'react';
 import { Search, ListMusic } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 async function callSeeder(commit) {
   const token = await auth.currentUser.getIdToken();
-  const res = await fetch(apiUrl('/.netlify/functions/admin-seed-festival-lineups'), {
+  const res = await apiFetch('/.netlify/functions/admin-seed-festival-lineups', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ commit }),

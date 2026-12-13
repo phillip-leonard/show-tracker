@@ -45,6 +45,7 @@
  * rather than a second email to everyone. Preview reports `alreadySent`.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const crypto = require('crypto');
 const { getDb, getAdminAuth, verifyUser, isAdminClaims } = require('./lib/firebaseAdmin');
@@ -431,4 +432,4 @@ exports.__setSleep = (fn) => { sleep = fn; };
 exports.TIME_BUDGET_MS = TIME_BUDGET_MS;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-send-announcement', module.exports.handler));

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { ArrowLeft, Mail } from 'lucide-react';
 
 // Since 5.60.0 the reset email is ours: send-password-reset mails a
@@ -11,7 +11,7 @@ import { ArrowLeft, Mail } from 'lucide-react';
 async function requestReset(email) {
   let res;
   try {
-    res = await fetch(apiUrl('/.netlify/functions/send-password-reset'), {
+    res = await apiFetch('/.netlify/functions/send-password-reset', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),

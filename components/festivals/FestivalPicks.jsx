@@ -27,7 +27,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Heart, ListMusic, Pencil, ExternalLink } from 'lucide-react';
 import { Button, Card, Modal, Spinner, Textarea } from '@/components/ui';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { festivalPicks, becauseText, MAX_SEED_READS } from '@/lib/recommendations';
 import { loadAffinityDocs } from '@/lib/discover';
 import useMyBands from '@/hooks/useMyBands';
@@ -79,7 +79,7 @@ export default function FestivalPicks({ festival, onSaveMyLineup }) {
       setFetching(true);
       try {
         const token = await auth.currentUser?.getIdToken();
-        const res = await fetch(apiUrl('/.netlify/functions/festival-lineup'), {
+        const res = await apiFetch('/.netlify/functions/festival-lineup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ festivalId: canonicalId }),

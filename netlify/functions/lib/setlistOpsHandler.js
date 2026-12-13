@@ -16,6 +16,7 @@
 // per-IP setlist.fm limit (lib/proxyLimit.js).
 
 const { withCors } = require('./cors');
+const { withAppCheck } = require('./appCheck');
 const { withProxyLimit, internalProxyHeader } = require('./proxyLimit');
 const { getDb } = require('./firebaseAdmin');
 const { requireUser } = require('./requestAuth');
@@ -90,7 +91,7 @@ function setlistOpHandler(op) {
       return reply(500, { error: 'server_error' });
     }
   };
-  return withCors(FETCHES.has(op) ? withProxyLimit('setlists', handler) : handler);
+  return withCors(withAppCheck(op, FETCHES.has(op) ? withProxyLimit('setlists', handler) : handler));
 }
 
 module.exports = { setlistOpHandler, serverSetlistDeps, setlistDeps, __setTestDeps, SETLIST_OPS_DAILY_LIMIT };

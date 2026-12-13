@@ -13,6 +13,7 @@
 // Cached for 24 hours per setlist, shared by everyone who logged that show
 // (lib/setlistCache.js).
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { withProxyLimit } = require('./lib/proxyLimit');
 const { missingSetlistfmKey } = require('./lib/setlistfmKey');
@@ -68,4 +69,4 @@ exports.handler = async function (event) {
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
 // Per-IP daily limit on the shared setlists quota (lib/proxyLimit.js, 5.59.8).
-module.exports.handler = withCors(withProxyLimit('setlists', module.exports.handler));
+module.exports.handler = withCors(withAppCheck('setlistfm-links', withProxyLimit('setlists', module.exports.handler)));

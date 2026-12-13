@@ -32,6 +32,7 @@
  * `account_required`.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
 const { corsHeaders } = require('./lib/cors');
@@ -160,3 +161,6 @@ exports.handler = async function (event) {
 exports.PER_DAY = PER_DAY;
 exports.LIKES_PER_DAY = LIKES_PER_DAY;
 exports.sendNotice = sendNotice;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('engagement-notify', exports.handler);

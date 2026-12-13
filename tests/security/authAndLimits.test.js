@@ -132,7 +132,7 @@ test('withCors: replaces a handler\'s own Allow-Origin and keeps its other heade
   const ok = await h({ headers: { origin: 'capacitor://localhost' } });
   assert.strictEqual(ok.headers['Access-Control-Allow-Origin'], 'capacitor://localhost');
   assert.strictEqual(ok.headers['Content-Type'], 'application/json');
-  assert.strictEqual(ok.headers['Access-Control-Allow-Headers'], 'Content-Type, Authorization');
+  assert.strictEqual(ok.headers['Access-Control-Allow-Headers'], 'Content-Type, Authorization, X-Firebase-AppCheck');
   assert.strictEqual(ok.headers.Vary, 'Origin');
   const bad = await h({ headers: { origin: 'https://evil.example' } });
   assert.strictEqual(bad.headers['Access-Control-Allow-Origin'], undefined);

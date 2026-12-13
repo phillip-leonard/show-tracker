@@ -29,7 +29,7 @@ import { Search, Check, AlertCircle, Music, MapPin, CalendarDays } from 'lucide-
 import { Modal, Button, Input, Spinner, Badge } from '@/components/ui';
 import { SetlistfmCredit } from '@/components/shows/SetlistfmAttribution';
 import { useApp } from '@/context/AppContext';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { festivalWhenLabel, festivalYear, isYearOnly } from '@/lib/festivalDates';
 
@@ -83,7 +83,7 @@ export default function FestivalLineupModal({ open, onClose, festival, onImport 
       if (!festival?.startDate && festivalYear(festival)) params.set('year', String(festivalYear(festival)));
       if (searchMode === 'artist') params.set('artist', artistQuery.trim());
 
-      const res = await fetch(`${apiUrl('/.netlify/functions/search-festival-lineup')}?${params}`);
+      const res = await apiFetch(`/.netlify/functions/search-festival-lineup?${params}`);
       if (!res.ok) throw new Error('Search failed. Please try again.');
       const data = await res.json();
       setResults(data.results || []);

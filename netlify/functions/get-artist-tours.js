@@ -33,6 +33,7 @@
 // startDate/endDate/avgSongCount/shows, plus totalShows/artistName/mbid/
 // fetchedAt — and only adds fields.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 // setlist.fm's DD-MM-YYYY -> ISO, the app's own rule (lib/showDate.js, 5.60.5).
 const { fromSetlistfmDate } = require('../../lib/showDate');
@@ -331,4 +332,4 @@ exports.handler = async function (event) {
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
 // Per-IP daily limit on the shared setlists quota (lib/proxyLimit.js, 5.59.8).
-module.exports.handler = withCors(withProxyLimit('setlists', module.exports.handler));
+module.exports.handler = withCors(withAppCheck('get-artist-tours', withProxyLimit('setlists', module.exports.handler)));

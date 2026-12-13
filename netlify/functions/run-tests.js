@@ -1,3 +1,4 @@
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 'use strict';
 
@@ -259,4 +260,4 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('run-tests', module.exports.handler));

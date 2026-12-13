@@ -9,6 +9,7 @@
 
 let testDb = null;
 let testAuth = null;
+let testAppCheck = null;
 
 function initFirebase() {
   const { getApps, initializeApp, cert } = require('firebase-admin/app');
@@ -30,6 +31,20 @@ function getAdminAuth() {
   if (testAuth) return testAuth;
   initFirebase();
   return require('firebase-admin/auth').getAuth();
+}
+
+// App Check (5.60.65, lib/appCheck.js). isAppCheckConfigured is false in the
+// unit tests (no credentials) unless a test double is set, so the log-only
+// check stays out of their way.
+function getAdminAppCheck() {
+  if (testAppCheck) return testAppCheck;
+  initFirebase();
+  return require('firebase-admin/app-check').getAppCheck();
+}
+
+function isAppCheckConfigured() {
+  if (testAppCheck) return true;
+  return !!(process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PROJECT_ID);
 }
 
 // The admin allowlist. Since 5.59.12 this is the only copy in the
@@ -136,9 +151,10 @@ function hasAdminClaim(decoded) {
   return !!decoded && decoded.admin === true;
 }
 
-function __setTestFirebase({ db = null, auth = null } = {}) {
+function __setTestFirebase({ db = null, auth = null, appCheck = null } = {}) {
   testDb = db;
   testAuth = auth;
+  testAppCheck = appCheck;
 }
 
-module.exports = { getDb, getAdminAuth, verifyUser, isAdmin, isAdminClaims, hasAdminClaim, isAnonymous, isAnonymousAuthUser, listAnonymousUids, bearerToken, ADMIN_EMAILS, __setTestFirebase };
+module.exports = { getDb, getAdminAuth, getAdminAppCheck, isAppCheckConfigured, verifyUser, isAdmin, isAdminClaims, hasAdminClaim, isAnonymous, isAnonymousAuthUser, listAnonymousUids, bearerToken, ADMIN_EMAILS, __setTestFirebase };

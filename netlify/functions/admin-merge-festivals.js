@@ -76,6 +76,7 @@
  * and reports zero repointed, zero deleted.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const {
   festivalsMatch,
@@ -581,4 +582,4 @@ exports.clusterFestivals = clusterFestivals;
 exports.differencesFrom = differencesFrom;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-merge-festivals', module.exports.handler));

@@ -17,6 +17,7 @@
 //   - 50 stores per network per day (lib/proxyLimit.js `heardshare`, 429)
 // The key is a hash of band and code, never chosen by the caller.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { checkProxyLimit } = require('./lib/proxyLimit');
 const { findArtist, hasShowList } = require('./lib/publicArtistSnapshot');
@@ -82,4 +83,4 @@ exports.readShareBody = readShareBody;
 exports.MAX_BODY = MAX_BODY;
 
 // CORS allowlist on every response (lib/cors.js).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('heard-share', module.exports.handler));

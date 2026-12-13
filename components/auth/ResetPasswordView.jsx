@@ -16,7 +16,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, KeyRound, Link2Off } from 'lucide-react';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { validatePassword } from '@/lib/passwordRules';
 import PasswordInput from './PasswordInput';
 import ForgotPasswordForm from './ForgotPasswordForm';
@@ -88,7 +88,7 @@ export default function ResetPasswordView() {
 
     setLoading(true);
     try {
-      const res = await fetch(apiUrl('/.netlify/functions/complete-password-reset'), {
+      const res = await apiFetch('/.netlify/functions/complete-password-reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, newPassword: password }),

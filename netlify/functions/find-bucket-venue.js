@@ -23,6 +23,7 @@
  * refused by requireAccount) and a per-user daily limit.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
@@ -100,6 +101,6 @@ async function handle(event, { db = null, apiKey = process.env.TICKETMASTER_API_
   }
 }
 
-exports.handler = withCors((event) => handle(event));
+exports.handler = withCors(withAppCheck('find-bucket-venue', (event) => handle(event)));
 exports.handle = handle;
 exports.pickEvent = pickEvent;
