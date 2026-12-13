@@ -37,6 +37,7 @@
 // the client needs to render the picker AND to build a show document
 // identical to a normal setlist.fm import, without a second round trip.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 // setlist.fm's DD-MM-YYYY -> ISO, the app's own rule (lib/showDate.js, 5.60.5).
 const { fromSetlistfmDate } = require('../../lib/showDate');
@@ -417,6 +418,6 @@ exports.handler = async function (event) {
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
 // Per-IP daily limit on the shared setlists quota (lib/proxyLimit.js, 5.59.8).
-module.exports.handler = withCors(withProxyLimit('setlists', module.exports.handler));
+module.exports.handler = withCors(withAppCheck('get-tour-shows', withProxyLimit('setlists', module.exports.handler)));
 module.exports.tourPage = tourPage;
 module.exports.MAX_PAGES = MAX_PAGES;

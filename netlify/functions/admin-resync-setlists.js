@@ -86,6 +86,7 @@
  * so a truncated run still returns its report.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { internalProxyHeader } = require('./lib/proxyLimit');
 const { withCors } = require('./lib/cors');
 const https = require('https');
@@ -947,4 +948,4 @@ exports.isSourceOnly = isSourceOnly;
 exports._writeMerged = writeMerged;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-resync-setlists', module.exports.handler));

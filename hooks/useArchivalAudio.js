@@ -8,7 +8,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { toIsoDate } from '@/lib/showDate';
 
 // The function takes only YYYY-MM-DD (lib/cacheGuard.js isoDay) and
@@ -30,7 +30,7 @@ export default function useArchivalAudio(artistName, rawDate) {
     setState(s => ({ ...s, loading: true }));
 
     const params = new URLSearchParams({ artist: artistName, date });
-    fetch(apiUrl(`/.netlify/functions/archival-audio-lookup?${params}`))
+    apiFetch(`/.netlify/functions/archival-audio-lookup?${params}`)
       .then(res => res.json())
       .then(data => {
         if (cancelled) return;

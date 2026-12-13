@@ -27,6 +27,7 @@
  * tests/setlists/setlistSource.test.js.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { corsHeaders } = require('./lib/cors');
 const { readSetlistSourceRequest, setlistSourceAnswer } = require('../../lib/setlistSourceAnswer');
 
@@ -47,3 +48,6 @@ exports.handler = async function (event) {
 
   return reply(200, setlistSourceAnswer(req), { 'Cache-Control': CACHE });
 };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('setlist-source', exports.handler);

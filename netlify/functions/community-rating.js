@@ -15,6 +15,7 @@
  * a volunteer-run archive.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { corsHeaders } = require('./lib/cors');
 const { checkProxyLimit } = require('./lib/proxyLimit');
 const { cacheName, isoDay } = require('./lib/cacheGuard');
@@ -72,3 +73,6 @@ exports.handler = async function (event) {
 };
 
 exports.__setFetch = (fn) => { fetchImpl = fn; };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('community-rating', exports.handler);

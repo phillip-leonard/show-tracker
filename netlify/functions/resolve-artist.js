@@ -7,6 +7,7 @@
  * follows, so a signed-in client can't fill artists/ with whatever it likes.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb, verifyUser } = require('./lib/firebaseAdmin');
 const { artistKey, ledgerId } = require('./lib/followedBandAlerts');
@@ -64,4 +65,4 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('resolve-artist', module.exports.handler));

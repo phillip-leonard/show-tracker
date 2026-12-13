@@ -18,14 +18,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Send, Eye, Mail, RefreshCw, AlertTriangle, Check, Users } from 'lucide-react';
 import { Card, Button, Input, Textarea, Badge, Modal, Spinner, EmptyState } from '@/components/ui';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { wrapEmail, injectUnsubscribeFooter } from '@/netlify/functions/lib/emailLayout';
 import { recapEmail, RECAP_AUDIENCE, RECAP_YEAR } from '@/netlify/functions/lib/yearRecapEmail';
 import NativeSigninNoticeCard from '@/components/admin/NativeSigninNoticeCard';
 
 async function callAnnouncements(body) {
   const idToken = await auth.currentUser.getIdToken();
-  const res = await fetch(apiUrl('/.netlify/functions/admin-send-announcement'), {
+  const res = await apiFetch('/.netlify/functions/admin-send-announcement', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify(body),

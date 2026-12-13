@@ -60,6 +60,7 @@
  * in the queue three times.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 // The one admin check: custom claim or verified allowlisted address (5.59.12).
 const { isAdmin } = require('./lib/firebaseAdmin');
@@ -372,6 +373,6 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('moderate-report', module.exports.handler));
 
 exports.__setTestBucket = (bucket) => { testBucket = bucket; };

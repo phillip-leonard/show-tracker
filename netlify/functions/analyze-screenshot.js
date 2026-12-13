@@ -11,6 +11,7 @@
  *              422 nothing readable · 502 couldn't reach the model
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { handleScan, readScreenshotImage } = require('./lib/aiScan');
 const { corsHeaders } = require('./lib/cors');
 
@@ -47,3 +48,6 @@ exports.handler = async function (event) {
     noShowsMessage: 'No shows were found in this screenshot. Try one that shows your past events.',
   });
 };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('analyze-screenshot', exports.handler);

@@ -26,6 +26,7 @@
  * script trying.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth } = require('./lib/firebaseAdmin');
 const { corsHeaders } = require('./lib/cors');
 const { takeHourlyQuota, clientIp, ipHash } = require('./lib/rateLimit');
@@ -133,3 +134,6 @@ exports.handler = async function (event) {
 };
 
 exports.PER_IP_PER_HOUR = PER_IP_PER_HOUR;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('complete-password-reset', exports.handler);

@@ -5,7 +5,7 @@ import { Button, Card, Badge, Input, Modal } from '@/components/ui';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { updateProfile, signOut } from 'firebase/auth';
 import { db, auth } from '@/lib/firebase';
-import { apiUrl, authedFetch } from '@/lib/api';
+import { apiFetch, authedFetch } from '@/lib/api';
 import { applyShareActivity } from '@/lib/activityFeed';
 import { artistColor, parseDate } from '@/lib/utils';
 import { claimHandle, handleFormatError, normalizeHandle, saveDisplayName } from '@/lib/handles';
@@ -103,7 +103,7 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
       const loadEmailPrefs = async () => {
         try {
           const token = await auth.currentUser.getIdToken();
-          const res = await fetch(apiUrl('/api/email-preferences'), { headers: { Authorization: `Bearer ${token}` } });
+          const res = await apiFetch('/api/email-preferences', { headers: { Authorization: `Bearer ${token}` } });
           if (!res.ok) return;
           const prefs = await res.json();
           setEmailOptOut(prefs.emailOptOut === true);
@@ -229,7 +229,7 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
     setEmailPrefsError('');
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/api/email-preferences'), {
+      const res = await apiFetch('/api/email-preferences', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ [field]: optOut }),
@@ -354,7 +354,7 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
       if (apple?.skipped) console.warn('[delete-account] Apple token not revoked:', apple.skipped);
 
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/api/delete-account'), {
+      const res = await apiFetch('/api/delete-account', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({

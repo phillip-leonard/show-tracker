@@ -35,6 +35,7 @@
  * A guest's own token is refused (403 account_required): link first.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb, getAdminAuth, ADMIN_EMAILS } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
@@ -128,6 +129,6 @@ exports.handler = async function (event) {
   }
 };
 
-exports.handler = withCors(exports.handler);
+exports.handler = withCors(withAppCheck('account-linked', exports.handler));
 exports.runAccountLinked = runAccountLinked;
 exports.__setTestBandIndexReader = (fn) => { bandIndexReader = fn || ((event) => () => loadIndex(openBlobStore(event))); };

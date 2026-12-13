@@ -11,6 +11,7 @@
  *              422 nothing readable · 502 couldn't reach the model
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { handleScan, readTicketImages } = require('./lib/aiScan');
 const { corsHeaders } = require('./lib/cors');
 
@@ -48,3 +49,6 @@ exports.handler = async function (event) {
     noShowsMessage: 'No shows detected in the ticket images. Try different or clearer images.',
   });
 };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('analyze-tickets', exports.handler);

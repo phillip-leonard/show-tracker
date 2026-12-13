@@ -33,7 +33,7 @@ import { Music, Heart, Search as SearchIcon, Star, RefreshCw, AlertCircle } from
 import { Card, EmptyState, Spinner, Badge } from '@/components/ui';
 import ArtistPicker from '@/components/wishlist/ArtistPicker';
 import { useApp } from '@/context/AppContext';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { normalizeSongTitle, parseDate, humanizeGapDuration } from '@/lib/utils';
 import { artistKeyFor, loadWishlist, addWishlistSong, removeWishlistSong, listWishlistedArtists } from '@/lib/wishlist';
 import { artistSlugFromName, songSlugFromTitle } from '@/lib/songIndex';
@@ -252,7 +252,7 @@ export default function WishlistView() {
       }
 
       try {
-        const res = await fetch(apiUrl(`/.netlify/functions/get-artist-song-stats?mbid=${encodeURIComponent(artist.mbid)}`));
+        const res = await apiFetch(`/.netlify/functions/get-artist-song-stats?mbid=${encodeURIComponent(artist.mbid)}`);
         if (!res.ok) throw new Error('Failed to fetch catalog from setlist.fm');
         const data = await res.json();
         if (cancelled) return;

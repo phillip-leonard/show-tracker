@@ -21,6 +21,7 @@
 // netlify.toml rewrites the public paths to /.netlify/functions/artist-api/band,
 // .../song, .../shows and .../index; the visitor's query string passes through untouched.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { openBlobStore, loadIndex, loadArtist, loadArtistShows } = require('./lib/publicArtistSnapshot');
 const { artistJson, artistSongJson, artistShowsJson, artistsIndexJson, jsonResponse } = require('./lib/publicArtistPages');
@@ -73,4 +74,4 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('artist-api', module.exports.handler));

@@ -2,6 +2,7 @@
 // Public endpoint — no auth required.
 // Returns a shared collection by ID for public viewing.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const CORS_HEADERS = {
   'Content-Type': 'application/json',
@@ -84,4 +85,4 @@ exports.handler = async (event) => {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('get-shared-collection', module.exports.handler));

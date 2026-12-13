@@ -45,6 +45,7 @@
  * the way admin-resync-setlists.js bundles config/internet-archive.json.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const SEED = require('../../data/festival-seed.json');
 const { planSeed, formatPlanReport, normalizeConfidence } = require('./lib/festivalSeed');
@@ -207,4 +208,4 @@ exports.loadCatalog = loadCatalog;
 exports.writeCreates = writeCreates;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-seed-festivals', module.exports.handler));

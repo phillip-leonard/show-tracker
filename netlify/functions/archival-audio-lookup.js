@@ -34,6 +34,7 @@
 // firebase-admin (which bypasses Firestore security rules entirely), so no
 // rules change is needed, same as artistEnrichCache.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { checkProxyLimit } = require('./lib/proxyLimit');
 const { cacheName, isoDay, cacheable } = require('./lib/cacheGuard');
@@ -277,4 +278,4 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('archival-audio-lookup', module.exports.handler));

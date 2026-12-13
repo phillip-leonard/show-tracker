@@ -18,7 +18,7 @@
 import React, { useState } from 'react';
 import { Search, Database } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 const LEVELS = [
   ['verified', 'Verified'],
@@ -28,7 +28,7 @@ const LEVELS = [
 
 async function callSeeder(commit, confidence) {
   const token = await auth.currentUser.getIdToken();
-  const res = await fetch(apiUrl('/.netlify/functions/admin-seed-festivals'), {
+  const res = await apiFetch('/.netlify/functions/admin-seed-festivals', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ commit, confidence }),

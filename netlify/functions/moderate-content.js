@@ -66,6 +66,7 @@
  *     written here.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { isAnonymous, isAdmin } = require('./lib/firebaseAdmin');
 const { notifyEngagement, MESSAGES } = require('./lib/engagementNotifications');
 const { withCors } = require('./lib/cors');
@@ -597,6 +598,6 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('moderate-content', module.exports.handler));
 
 exports.__setTestBucket = (bucket) => { testBucket = bucket; };

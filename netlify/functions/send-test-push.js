@@ -17,6 +17,7 @@
  * deleted, as the jobs do.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, verifyUser, hasAdminClaim } = require('./lib/firebaseAdmin');
 const { corsHeaders } = require('./lib/cors');
 const { takeDailyQuota } = require('./lib/rateLimit');
@@ -86,3 +87,6 @@ exports.handler = async function (event) {
 exports.__setTestSend = __setTestSend;
 exports.testLink = testLink;
 exports.PER_DAY = PER_DAY;
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('send-test-push', exports.handler);

@@ -25,6 +25,7 @@
  * Accounts only, like friends and reviews.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { requireAccount } = require('./lib/requestAuth');
 const { getDb } = require('./lib/firebaseAdmin');
@@ -111,4 +112,4 @@ exports.handler = async function (event) {
 
 exports.PER_DAY = PER_DAY;
 exports.__setTestDeps = __setTestDeps;
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('year-recap', module.exports.handler));

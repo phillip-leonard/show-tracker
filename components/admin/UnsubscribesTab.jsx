@@ -16,7 +16,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw, AlertTriangle, MailX } from 'lucide-react';
 import { Card, Button, Input, Select, Tabs, Badge, Spinner, EmptyState, StatTile, SearchField } from '@/components/ui';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { today as localToday } from '@/lib/showDate';
 
 const METHOD_LABELS = { link: 'Link', 'one-click': 'Gmail one-click', profile: 'Profile', legacy: 'Legacy' };
@@ -75,7 +75,7 @@ export default function UnsubscribesTab({ initialSource = '' }) {
     setLoading(true); setError(null);
     try {
       const idToken = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/admin-list-unsubscribes'), {
+      const res = await apiFetch('/.netlify/functions/admin-list-unsubscribes', {
         headers: { Authorization: `Bearer ${idToken}` },
       });
       const body = await res.json().catch(() => ({}));

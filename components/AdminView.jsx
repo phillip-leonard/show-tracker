@@ -11,7 +11,7 @@ import Tip from '@/components/ui/Tip';
 import { formatDate, parseDate, artistColor, avgSongRating, parseCSV, parseImportDate, autoDetectMapping } from '@/lib/utils';
 import { today as localToday } from '@/lib/showDate';
 import { IMPORT_FIELDS } from '@/lib/constants';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import ModerationQueue from '@/components/admin/ModerationQueue';
 import AnnouncementsTab from '@/components/admin/AnnouncementsTab';
 import UnsubscribesTab from '@/components/admin/UnsubscribesTab';
@@ -180,7 +180,7 @@ function AdminView() {
     setAuthDatesStatus('loading');
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/admin-list-auth-users'), {
+      const res = await apiFetch('/.netlify/functions/admin-list-auth-users', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
       });
@@ -219,7 +219,7 @@ function AdminView() {
     setDeleteError(null);
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/delete-user'), {
+      const res = await apiFetch('/.netlify/functions/delete-user', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ targetUid: deleteConfirmUser.id }),
@@ -311,7 +311,7 @@ function AdminView() {
     setFestMergeResult(null);
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/admin-merge-festivals'), {
+      const res = await apiFetch('/.netlify/functions/admin-merge-festivals', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'merge', ...request }),
@@ -499,7 +499,7 @@ function AdminView() {
         tour: r.raw.tour || '',
       }));
 
-      const res = await fetch(apiUrl('/.netlify/functions/admin-bulk-import'), {
+      const res = await apiFetch('/.netlify/functions/admin-bulk-import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ targetUid: bulkImportTargetUser.id, shows }),
@@ -638,7 +638,7 @@ function AdminView() {
     setCacheLoading(true);
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/cache-stats'), {
+      const res = await apiFetch('/.netlify/functions/cache-stats', {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('Failed to load cache stats');
@@ -659,7 +659,7 @@ function AdminView() {
       const body = by === 'artist' ? { by: 'artist', name }
         : by === 'key' ? { key }
         : { by: 'all' };
-      const res = await fetch(apiUrl('/.netlify/functions/clear-cache'), {
+      const res = await apiFetch('/.netlify/functions/clear-cache', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -723,7 +723,7 @@ function AdminView() {
     try {
       const sessionIds = filteredGuestSessions.map(s => s.id);
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/admin-delete-guest-trials'), {
+      const res = await apiFetch('/.netlify/functions/admin-delete-guest-trials', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionIds }),
@@ -1054,7 +1054,7 @@ function AdminView() {
                   setUserPopulatedIds(new Set());
                   try {
                     const token = await auth.currentUser.getIdToken();
-                    const res = await fetch(apiUrl('/.netlify/functions/admin-find-missing-setlists'), {
+                    const res = await apiFetch('/.netlify/functions/admin-find-missing-setlists', {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                       body: JSON.stringify({ userId: selectedUser.id, autoPopulate: false }),
@@ -1110,7 +1110,7 @@ function AdminView() {
                         let count = 0;
                         for (const r of matches) {
                           try {
-                            const res = await fetch(apiUrl('/.netlify/functions/admin-populate-setlist'), {
+                            const res = await apiFetch('/.netlify/functions/admin-populate-setlist', {
                               method: 'POST',
                               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                               body: JSON.stringify({ userId: r.userId, showId: r.showId, source: 'setlist_fm', artist: r.artist, date: r.date }),
@@ -1143,7 +1143,7 @@ function AdminView() {
                                 setUserPopulatingIds(prev => new Set([...prev, r.showId]));
                                 try {
                                   const token = await auth.currentUser.getIdToken();
-                                  const res = await fetch(apiUrl('/.netlify/functions/admin-populate-setlist'), {
+                                  const res = await apiFetch('/.netlify/functions/admin-populate-setlist', {
                                     method: 'POST',
                                     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                                     body: JSON.stringify({ userId: r.userId, showId: r.showId, source: 'setlist_fm', artist: r.artist, date: r.date }),
@@ -1203,7 +1203,7 @@ function AdminView() {
                   setResyncResult(null);
                   try {
                     const token = await auth.currentUser.getIdToken();
-                    const res = await fetch(apiUrl('/.netlify/functions/admin-resync-setlists'), {
+                    const res = await apiFetch('/.netlify/functions/admin-resync-setlists', {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                       // dryRun omitted — the endpoint defaults to true, and
@@ -1301,7 +1301,7 @@ function AdminView() {
                       setResyncResult(null);
                       try {
                         const token = await auth.currentUser.getIdToken();
-                        const res = await fetch(apiUrl('/.netlify/functions/admin-resync-setlists'), {
+                        const res = await apiFetch('/.netlify/functions/admin-resync-setlists', {
                           method: 'POST',
                           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                           body: JSON.stringify({ userId: selectedUser.id, source: 'elgoose', dryRun: false }),
@@ -2504,7 +2504,7 @@ function AdminView() {
                   setPopulatedIds(new Set());
                   try {
                     const token = await auth.currentUser.getIdToken();
-                    const res = await fetch(apiUrl('/.netlify/functions/admin-find-missing-setlists'), {
+                    const res = await apiFetch('/.netlify/functions/admin-find-missing-setlists', {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                       body: JSON.stringify({ autoPopulate: false, limit: 20 }),
@@ -2617,7 +2617,7 @@ function AdminView() {
                           let count = 0;
                           for (const r of matchedResults) {
                             try {
-                              const res = await fetch(apiUrl('/.netlify/functions/admin-find-missing-setlists'), {
+                              const res = await apiFetch('/.netlify/functions/admin-find-missing-setlists', {
                                 method: 'POST',
                                 headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ userId: r.userId, autoPopulate: true, limit: 1 }),
@@ -2695,7 +2695,7 @@ function AdminView() {
                                           setPopulatingIds(prev => new Set([...prev, key]));
                                           try {
                                             const token = await auth.currentUser.getIdToken();
-                                            const res = await fetch(apiUrl('/.netlify/functions/admin-populate-setlist'), {
+                                            const res = await apiFetch('/.netlify/functions/admin-populate-setlist', {
                                               method: 'POST',
                                               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                                               body: JSON.stringify({
@@ -2765,7 +2765,7 @@ function AdminView() {
                   setDupeCleanupResult(null);
                   try {
                     const token = await auth.currentUser.getIdToken();
-                    const res = await fetch(apiUrl('/.netlify/functions/admin-cleanup-duplicates'), {
+                    const res = await apiFetch('/.netlify/functions/admin-cleanup-duplicates', {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                       body: JSON.stringify({ dryRun: true }),
@@ -2790,7 +2790,7 @@ function AdminView() {
                   setDupeCleanupResult(null);
                   try {
                     const token = await auth.currentUser.getIdToken();
-                    const res = await fetch(apiUrl('/.netlify/functions/admin-cleanup-duplicates'), {
+                    const res = await apiFetch('/.netlify/functions/admin-cleanup-duplicates', {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                       body: JSON.stringify({ dryRun: false }),
@@ -2857,7 +2857,7 @@ function AdminView() {
               setFestMigrationResult(null);
               try {
                 const token = await auth.currentUser.getIdToken();
-                const res = await fetch(apiUrl('/.netlify/functions/admin-migrate-festivals'), {
+                const res = await apiFetch('/.netlify/functions/admin-migrate-festivals', {
                   method: 'POST',
                   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                   body: JSON.stringify({ dryRun: true }),
@@ -2881,7 +2881,7 @@ function AdminView() {
               setFestMigrationResult(null);
               try {
                 const token = await auth.currentUser.getIdToken();
-                const res = await fetch(apiUrl('/.netlify/functions/admin-migrate-festivals'), {
+                const res = await apiFetch('/.netlify/functions/admin-migrate-festivals', {
                   method: 'POST',
                   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                   body: JSON.stringify({ dryRun: false }),
@@ -2988,7 +2988,7 @@ function AdminView() {
               setFestMergeSurvivors({});
               try {
                 const token = await auth.currentUser.getIdToken();
-                const res = await fetch(apiUrl('/.netlify/functions/admin-merge-festivals'), {
+                const res = await apiFetch('/.netlify/functions/admin-merge-festivals', {
                   method: 'POST',
                   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                   body: JSON.stringify({ action: 'scan' }),

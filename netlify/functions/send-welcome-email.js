@@ -25,6 +25,7 @@
  * skipped send never shows up as an error in the app.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth, verifyUser, isAdminClaims, ADMIN_EMAILS } = require('./lib/firebaseAdmin');
 const { processWelcomeEmail, bandPageFor } = require('./lib/welcomeEmail');
 const { welcomeEmail, SAMPLES } = require('./lib/welcomeEmailTemplate');
@@ -117,3 +118,6 @@ exports.handler = async function (event) {
 };
 
 exports.__setTestBandIndexReader = (fn) => { bandIndexReader = fn || ((event) => () => loadIndex(openBlobStore(event))); };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('send-welcome-email', exports.handler);

@@ -29,6 +29,7 @@
  * Returns { reportCount, hidden }.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { isAnonymous } = require('./lib/firebaseAdmin');
 const { withCors } = require('./lib/cors');
 const https = require('https');
@@ -311,4 +312,4 @@ exports.handler = async function (event) {
 };
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('report-content', module.exports.handler));

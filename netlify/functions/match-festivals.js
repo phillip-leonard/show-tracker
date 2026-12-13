@@ -11,6 +11,7 @@
 // leaving out festivals the caller already joined. Signed in;
 // MATCH_DAILY_LIMIT per user per UTC day (the form asks as the user types).
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
@@ -53,4 +54,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('match-festivals', module.exports.handler));

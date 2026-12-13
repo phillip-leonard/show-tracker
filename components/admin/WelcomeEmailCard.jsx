@@ -15,7 +15,7 @@
 import { useMemo, useState } from 'react';
 import { Mail, Eye, Send } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { welcomeEmail, WELCOME_SAMPLES } from '@/lib/emailTemplates';
 import { Modal, Tabs } from '@/components/ui';
 
@@ -67,7 +67,7 @@ export default function WelcomeEmailCard({ profile }) {
     setTestState('sending');
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/send-welcome-email'), {
+      const res = await apiFetch('/.netlify/functions/send-welcome-email', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ test: true, variant }),

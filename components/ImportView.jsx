@@ -20,7 +20,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Upload, AlertTriangle, Camera, Loader2, Scissors, FileWarning } from 'lucide-react';
 import { formatDate, resizeImageForUpload } from '@/lib/utils';
 import { csvTable, workbookTable } from '@/lib/sheetFile';
-import { apiUrl, authedFetch, apiErrorMessage } from '@/lib/api';
+import { apiFetch, authedFetch, apiErrorMessage } from '@/lib/api';
 import GuestScanPrompt from '@/components/GuestScanPrompt';
 import {
   IMPORT_COLUMNS, detectColumns, headerSignature, inferDateOrder, buildRows, planShows,
@@ -244,7 +244,7 @@ function ImportView({ onImport, existingShows = [], onNavigate, guestMode = fals
   const runChecks = useCallback(async () => {
     if (checkingNow.current) return;
     checkingNow.current = true;
-    if (!matchCtx.current) matchCtx.current = createMatchContext({ apiUrl });
+    if (!matchCtx.current) matchCtx.current = createMatchContext({ fetchImpl: apiFetch });
     stopChecking.current = false;
     setChecking({ running: true, stopped: false });
     const queue = [...new Map(toCheck.map((s) => [s.key, s])).values()];
@@ -267,7 +267,7 @@ function ImportView({ onImport, existingShows = [], onNavigate, guestMode = fals
   const startImport = async () => {
     stopChecking.current = true;
     stopImport.current = false;
-    if (!matchCtx.current) matchCtx.current = createMatchContext({ apiUrl });
+    if (!matchCtx.current) matchCtx.current = createMatchContext({ fetchImpl: apiFetch });
     const total = shows.filter(isPicked).length;
     setStep('importing');
     setProgress({ done: 0, total, label: 'Saving shows' });

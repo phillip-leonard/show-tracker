@@ -23,7 +23,7 @@ import { Music, Check, AlertTriangle } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useApp } from '@/context/AppContext';
 import { useDismissable } from '@/context/DismissStackContext';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { buildExistingShowIndex, existingShowStatus } from '@/lib/tourBrowse';
 import { artistNameKeyLoose } from '@/lib/setlistSources';
 
@@ -62,7 +62,7 @@ export default function HeardSaveModal() {
     if (!active || isLoading || stage !== 'idle') return;
     const [slug, code] = pendingHeard.split('.');
     setStage('loading');
-    fetch(`${apiUrl('/api/artist-shows')}?slug=${encodeURIComponent(slug)}&code=${encodeURIComponent(code)}`)
+    apiFetch(`/api/artist-shows?slug=${encodeURIComponent(slug)}&code=${encodeURIComponent(code)}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((json) => {
         setBand(json.artist);

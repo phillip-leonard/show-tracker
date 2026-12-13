@@ -15,7 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Share2, Link2, Sparkles, Copy } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { apiUrl, apiErrorMessage } from '@/lib/api';
+import { apiFetch, apiErrorMessage } from '@/lib/api';
 import { isNativePlatform } from '@/lib/platform';
 import { Button } from '@/components/ui';
 
@@ -34,7 +34,7 @@ export async function postPoster(body) {
   const user = auth.currentUser;
   if (!user) throw new Error('signed out');
   const token = await user.getIdToken();
-  const res = await fetch(apiUrl('/api/my-poster'), {
+  const res = await apiFetch('/api/my-poster', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),

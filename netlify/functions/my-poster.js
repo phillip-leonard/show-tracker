@@ -29,6 +29,7 @@
 // `eligible` is MIN_SHOWS_WITH_SETLIST shows with a setlist; image and
 // share with `artist` refuse a band that isn't (400 not_eligible).
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const heard = require('./lib/heardRecord');
 const { render } = require('./lib/posterImage');
@@ -172,4 +173,4 @@ async function handleRecap(event, body, decoded) {
 }
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('my-poster', module.exports.handler));

@@ -33,6 +33,7 @@
  * buildTransactionalEmail).
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { getDb, getAdminAuth } = require('./lib/firebaseAdmin');
 const { corsHeaders } = require('./lib/cors');
 const { takeHourlyQuota, clientIp, ipHash } = require('./lib/rateLimit');
@@ -165,3 +166,6 @@ exports.PER_IP_PER_HOUR = PER_IP_PER_HOUR;
 exports.PER_EMAIL_PER_HOUR = PER_EMAIL_PER_HOUR;
 exports.MIN_RESPONSE_MS = MIN_RESPONSE_MS;
 exports.__setSleep = (fn) => { sleep = fn; };
+
+// App Check, log-only until APP_CHECK_ENFORCE_FUNCTIONS (lib/appCheck.js, 5.60.65).
+exports.handler = withAppCheck('send-password-reset', exports.handler);

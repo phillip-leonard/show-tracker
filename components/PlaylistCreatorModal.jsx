@@ -14,7 +14,7 @@ import {
   getPlayableSongs, buildSearchQuery, buildAppleMusicSearchQuery,
   findBestMatch, buildPlaylistName, buildPlaylistDescription, delay,
 } from '@/lib/playlistCreator';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { isNativePlatform } from '@/lib/native-auth';
 import { PLAYLIST_CREATION_ENABLED } from '@/lib/constants';
 import { useDismissable } from '@/context/DismissStackContext';
@@ -262,7 +262,7 @@ function PlaylistCreatorModalInner({ show, onClose }) {
       await appleMusic.loadMusicKit();
 
       // Get developer token from server
-      const tokenRes = await fetch(apiUrl('/.netlify/functions/apple-music-token'));
+      const tokenRes = await apiFetch('/.netlify/functions/apple-music-token');
       if (!tokenRes.ok) {
         const errBody = await tokenRes.json().catch(() => ({}));
         throw new Error(errBody.error || 'Failed to get Apple Music developer token');

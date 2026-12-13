@@ -20,6 +20,7 @@
  * Auth header: Authorization: Bearer {idToken}   401 without, 403 unless isAdmin.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb, getAdminAuth, verifyUser, isAdmin, isAnonymousAuthUser } = require('./lib/firebaseAdmin');
 const { buildFriendships } = require('../../lib/adminFriendships');
@@ -111,4 +112,4 @@ exports.handler = async function (event) {
 exports.loadFriendships = loadFriendships;
 
 // CORS allowlist on every response (lib/cors.js).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('admin-friendships', module.exports.handler));

@@ -29,6 +29,7 @@
 //         picksFrom: 'festival' | 'mine' | null }
 //   401 not signed in · 403 not attending · 404 no such festival
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb, verifyUser, isAdminClaims, isAnonymous } = require('./lib/firebaseAdmin');
 const { httpsGetJson } = require('./lib/ticketmasterEvents');
@@ -141,4 +142,4 @@ exports.handler = async function (event) {
 exports.handle = handle;
 
 // CORS allowlist on every response (lib/cors.js) — no more `*` (5.59.6).
-module.exports.handler = withCors(module.exports.handler);
+module.exports.handler = withCors(withAppCheck('festival-lineup', module.exports.handler));

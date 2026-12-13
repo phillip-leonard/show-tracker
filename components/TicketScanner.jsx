@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Camera, X, RefreshCw, Search, Check, Download, Plus, ChevronDown } from 'lucide-react';
 import { resizeImageForUpload } from '@/lib/utils';
-import { apiUrl, authedFetch, apiErrorMessage } from '@/lib/api';
+import { apiFetch, authedFetch, apiErrorMessage } from '@/lib/api';
 import { isNativePlatform } from '@/lib/native-auth';
 import { Card, Button } from '@/components/ui';
 import {
@@ -173,7 +173,7 @@ function TicketScanner({ onImport, importedIds, existingShows }) {
 
         try {
           const artistParams = new URLSearchParams({ artistName: show.artist });
-          const artistRes = await fetch(apiUrl(`/.netlify/functions/search-artists?${artistParams.toString()}`));
+          const artistRes = await apiFetch(`/.netlify/functions/search-artists?${artistParams.toString()}`);
           let artistMbid = null;
 
           if (artistRes.ok) {
@@ -195,7 +195,7 @@ function TicketScanner({ onImport, importedIds, existingShows }) {
             if (yearMatch) params.set('year', yearMatch[1]);
           }
 
-          const setlistRes = await fetch(apiUrl(`/.netlify/functions/search-setlists?${params.toString()}`));
+          const setlistRes = await apiFetch(`/.netlify/functions/search-setlists?${params.toString()}`);
 
           if (setlistRes.ok) {
             const setlistData = await setlistRes.json();

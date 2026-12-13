@@ -16,7 +16,7 @@ import { isAdminUser } from '@/lib/adminAccess';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { setSignedInHint, clearSignedInHint } from '@/lib/signedInHint';
 import { anniversaryIdsForShow } from '@/lib/anniversaryRead';
-import { apiUrl, apiErrorMessage, authedFetch } from '@/lib/api';
+import { apiFetch, apiErrorMessage, authedFetch } from '@/lib/api';
 import { loadAlertSettings } from '@/lib/alertSettings';
 import { showHref, upcomingShowHref } from '@/lib/showRouting';
 import {
@@ -1389,7 +1389,8 @@ export function AppProvider({ children }) {
     if (!user || guestMode) return;
     if (!isFirstShowTransition(prevCount, addedShows.length)) return;
     requestWelcomeEmail(user, addedShows[0]?.id, {
-      url: apiUrl('/.netlify/functions/send-welcome-email'),
+      url: '/.netlify/functions/send-welcome-email',
+      fetch: apiFetch,
     });
   };
 
@@ -2509,7 +2510,7 @@ export function AppProvider({ children }) {
     for (let page = 1; page <= 3; page++) {
       try {
         const params = new URLSearchParams({ artistName: show.artist, year, p: String(page) });
-        const res = await fetch(apiUrl(`/.netlify/functions/search-setlists?${params.toString()}`));
+        const res = await apiFetch(`/.netlify/functions/search-setlists?${params.toString()}`);
         if (!res.ok) return null;
         const data = await res.json();
         const found = findSetlistForDate(data.setlist || [], show.date, show.venue || '');
@@ -3040,7 +3041,7 @@ export function AppProvider({ children }) {
         // Add — fetch mbid from setlist.fm
         let mbid = null;
         try {
-          const res = await fetch(`${apiUrl('/.netlify/functions/get-artist-info')}?artistName=${encodeURIComponent(artistName)}`);
+          const res = await apiFetch(`/.netlify/functions/get-artist-info?artistName=${encodeURIComponent(artistName)}`);
           if (res.ok) {
             const data = await res.json();
             mbid = data.mbid || null;
@@ -3055,7 +3056,7 @@ export function AppProvider({ children }) {
         // Finds the band on Ticketmaster for on-sale alerts. Not waited for,
         // and the scan backfills anything this misses.
         user.getIdToken()
-          .then((idToken) => fetch(apiUrl('/.netlify/functions/resolve-artist'), {
+          .then((idToken) => apiFetch('/.netlify/functions/resolve-artist', {
             method: 'POST',
             headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ artistName: artistName.trim() }),
@@ -3178,7 +3179,7 @@ export function AppProvider({ children }) {
         const token = await user.getIdToken();
         // The server builds the snapshot from this account's own shows
         // (5.59.12); nothing about them is sent from here.
-        const res = await fetch(apiUrl('/.netlify/functions/create-shared-collection'), {
+        const res = await apiFetch('/.netlify/functions/create-shared-collection', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: '{}',

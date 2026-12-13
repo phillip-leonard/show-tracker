@@ -133,7 +133,7 @@ test('every proxy that spends a shared key is wrapped', () => {
   for (const [service, files] of Object.entries(expected)) {
     for (const f of files) {
       const src = fs.readFileSync(path.join(FN, `${f}.js`), 'utf8');
-      assert.ok(src.includes(`withCors(withProxyLimit('${service}', module.exports.handler))`), `${f} is not limited`);
+      assert.ok(src.includes(`withCors(withAppCheck('${f}', withProxyLimit('${service}', module.exports.handler)))`), `${f} is not limited`);
     }
   }
   // Any public function that reads the setlist.fm key must be on the list,
@@ -224,7 +224,7 @@ test('B-01: no client code fetches a function by a relative URL', () => {
         // A fetch whose first argument is a string literal starting with
         // /.netlify/ or /api/ never reaches Netlify from capacitor://localhost.
         if (/fetch\(\s*[`'"]\/(\.netlify|api)\//.test(src)) offenders.push(path.relative(ROOT, p));
-        if (/^\s*[`'"]\/\.netlify\/functions\/[^`'"]*[`'"],?\s*$/m.test(src) && !/apiUrl\(|authedFetch\(/.test(src)) {
+        if (/^\s*[`'"]\/\.netlify\/functions\/[^`'"]*[`'"],?\s*$/m.test(src) && !/apiUrl\(|apiFetch\(|authedFetch\(/.test(src)) {
           offenders.push(path.relative(ROOT, p));
         }
       }

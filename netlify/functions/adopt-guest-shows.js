@@ -34,6 +34,7 @@
  * Idempotent: a retried commit finds the moved shows as duplicates.
  */
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb, getAdminAuth, isAnonymous } = require('./lib/firebaseAdmin');
 const { requireAccount } = require('./lib/requestAuth');
@@ -376,7 +377,7 @@ exports.handler = async function (event) {
   }
 };
 
-exports.handler = withCors(exports.handler);
+exports.handler = withCors(withAppCheck('adopt-guest-shows', exports.handler));
 exports.planAdoption = planAdoption;
 exports.planUpcoming = planUpcoming;
 exports.mergeFollowedBands = mergeFollowedBands;

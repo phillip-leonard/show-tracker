@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { Modal, Button, Input, Spinner, Badge, Card } from '@/components/ui';
 import { useApp } from '@/context/AppContext';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { tourHref, tourKeyFor } from '@/lib/runIndex';
 import {
@@ -160,7 +160,7 @@ export default function TourBrowseModal({
     setError('');
     setTours([]);
     try {
-      const res = await fetch(`${apiUrl('/.netlify/functions/get-artist-tours')}?mbid=${encodeURIComponent(forArtist.mbid)}`);
+      const res = await apiFetch(`/.netlify/functions/get-artist-tours?mbid=${encodeURIComponent(forArtist.mbid)}`);
       if (!res.ok) throw new Error(await messageFor(res));
       const data = await readJson(res);
       if (seq !== requestSeq.current) return null;
@@ -197,7 +197,7 @@ export default function TourBrowseModal({
     setStep('shows');
     try {
       const params = new URLSearchParams({ mbid: forArtist.mbid, tourName: forTour.name });
-      const res = await fetch(`${apiUrl('/.netlify/functions/get-tour-shows')}?${params}`);
+      const res = await apiFetch(`/.netlify/functions/get-tour-shows?${params}`);
       if (!res.ok) throw new Error(await messageFor(res));
       const data = await readJson(res);
       if (seq !== requestSeq.current) return;
@@ -228,7 +228,7 @@ export default function TourBrowseModal({
   // Anything ambiguous falls through to the artist picker with the
   // options listed — never a guess.
   const searchArtists = async (name) => {
-    const res = await fetch(`${apiUrl('/.netlify/functions/search-artists')}?artistName=${encodeURIComponent(name)}`);
+    const res = await apiFetch(`/.netlify/functions/search-artists?artistName=${encodeURIComponent(name)}`);
     if (!res.ok) throw new Error('Artist search failed. Try again.');
     const data = await readJson(res);
     return data.artist || [];

@@ -17,7 +17,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, Download, RefreshC
 import { Card, Button, Tabs, Badge, Spinner, EmptyState, StatTile, SearchField, Avatar } from '@/components/ui';
 import Tip from '@/components/ui/Tip';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { today as localToday } from '@/lib/showDate';
 import { filterFriendships, sortFriendships, friendshipsCsv, STATUS_LABELS, ISSUE_LABELS } from '@/lib/adminFriendships';
 
@@ -64,7 +64,7 @@ export default function FriendshipsTab({ onOpenUser, openableIds }) {
     setLoading(true); setError(null);
     try {
       const idToken = await auth.currentUser.getIdToken();
-      const res = await fetch(apiUrl('/.netlify/functions/admin-friendships'), {
+      const res = await apiFetch('/.netlify/functions/admin-friendships', {
         headers: { Authorization: `Bearer ${idToken}` },
       });
       const body = await res.json().catch(() => ({}));

@@ -120,7 +120,7 @@ test('a request accepted through friends.js is friends on the next load', async 
   assert.strictEqual(summary.friendships, 2);
 });
 
-test('the tab reaches it through apiUrl and the function checks isAdmin', () => {
+test('the tab reaches it through apiFetch and the function checks isAdmin', () => {
   const root = path.join(__dirname, '../..');
   const src = fs.readFileSync(path.join(root, 'netlify/functions/admin-friendships.js'), 'utf8');
   assert.ok(/isAdmin\(decoded\)/.test(src));
@@ -128,7 +128,7 @@ test('the tab reaches it through apiUrl and the function checks isAdmin', () => 
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/emails\.set\(/g, '');
   assert.ok(!/\.(set|update|delete|add|create)\(|batch\(|runTransaction/.test(code), 'no writes in the function');
   const tab = fs.readFileSync(path.join(root, 'components/admin/FriendshipsTab.jsx'), 'utf8');
-  assert.ok(tab.includes("apiUrl('/.netlify/functions/admin-friendships')"));
+  assert.ok(tab.includes("apiFetch('/.netlify/functions/admin-friendships'"));
   assert.ok(!/firebase\/firestore/.test(tab), 'the tab never reads Firestore itself');
 });
 

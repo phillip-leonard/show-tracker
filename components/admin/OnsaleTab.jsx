@@ -11,7 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, Play } from 'lucide-react';
 import { Card, Button, Badge, Spinner, EmptyState } from '@/components/ui';
 import { auth } from '@/lib/firebase';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 const STALE_MS = 45 * 24 * 60 * 60 * 1000;
 
@@ -21,7 +21,7 @@ function fmt(ms) {
 
 async function api(method, body) {
   const idToken = await auth.currentUser.getIdToken();
-  const res = await fetch(apiUrl('/.netlify/functions/admin-onsale'), {
+  const res = await apiFetch('/.netlify/functions/admin-onsale', {
     method,
     headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),

@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { ChevronDown, ExternalLink, BookOpen, Globe, Music } from 'lucide-react';
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { PLAYLIST_CREATION_ENABLED } from '@/lib/constants';
 
 const STREAMING_SERVICE_URL = /spotify\.com|music\.apple\.com/i;
@@ -60,13 +60,13 @@ function EntityInfoPanel({ name, type, city, extraContent }) {
     const wikiPromise = (async () => {
       const queryName = !isArtist && city ? `${name}, ${city}` : name;
       const params = new URLSearchParams({ name: queryName, type });
-      const res = await fetch(apiUrl(`/.netlify/functions/get-entity-info?${params}`));
+      const res = await apiFetch(`/.netlify/functions/get-entity-info?${params}`);
       if (!res.ok) throw new Error('fetch failed');
       let json = await res.json();
 
       if (!json.found && !isArtist && city) {
         const retryParams = new URLSearchParams({ name, type });
-        const retryRes = await fetch(apiUrl(`/.netlify/functions/get-entity-info?${retryParams}`));
+        const retryRes = await apiFetch(`/.netlify/functions/get-entity-info?${retryParams}`);
         if (retryRes.ok) json = await retryRes.json();
       }
       return json;
@@ -77,7 +77,7 @@ function EntityInfoPanel({ name, type, city, extraContent }) {
       setEnrichLoading(true);
       try {
         const params = new URLSearchParams({ name });
-        const res = await fetch(apiUrl(`/.netlify/functions/enrich-artist?${params}`));
+        const res = await apiFetch(`/.netlify/functions/enrich-artist?${params}`);
         if (!res.ok) return null;
         return await res.json();
       } catch {

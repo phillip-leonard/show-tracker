@@ -37,6 +37,7 @@
 // accepted tag) writes their "added" entry (lib/activityLog.js), so native
 // users' shows reach their friends too. A batch writes none.
 
+const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { withProxyLimit } = require('./lib/proxyLimit');
 const { getDb, getAdminAuth } = require('./lib/firebaseAdmin');
@@ -133,4 +134,4 @@ module.exports.__setTestWelcomeEmail = (fn) => { sendWelcome = fn || defaultSend
 
 // Per-IP setlist.fm limit inside the CORS allowlist (lib/cors.js), so a
 // 429 still carries CORS headers.
-module.exports.handler = withCors(withProxyLimit('setlists', module.exports.handler));
+module.exports.handler = withCors(withAppCheck('normalize-show', withProxyLimit('setlists', module.exports.handler)));
