@@ -4,6 +4,59 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.71] — 2026-12-16
+
+Ships in **iOS 3.13.87** (Capacitor). Server and website; the native app is
+unchanged and needs no new build.
+
+**Anniversary reminders: one a day, and a festival once a year.** A user with
+several shows on one month and day used to get an email and a push for each,
+and a three-day festival reached them on three days. Now:
+
+- **One per day.** At most one anniversary email and one push per user per
+  day, covering everything on that date. Shows on the same night (a show and
+  an aftershow) are each an item.
+- **One per festival.** A festival with two or more of the user's shows is one
+  item, once a year, on the earliest day they attended, and never on its other
+  days. A festival with one show is a normal show. Nothing new is stored: the
+  rule follows from the show dates, across month and year boundaries.
+- **One rule.** `lib/anniversaryDigest.js` (`buildAnniversaryDigest`,
+  CommonJS) builds the day's list; the email, the push and the inbox all read
+  it.
+- **Never twice.** `anniversarySends/{uid}_{localDate}` holds an `email` and a
+  `push` record, each claimed in a transaction before sending (as the welcome
+  email does) and recorded as sent, skipped or failed. A rerun or two runs at
+  once send nothing more; a failed channel is retried, three attempts in all,
+  without touching the other. Server-only in the rules, and in the account
+  deletion map.
+- **The user's own day.** `alertSettings/{uid}.timezone` where it's set (the
+  only zone stored), the UTC date otherwise. The job still runs at 13:00 UTC.
+- **Copy, no emoji.** Push title and email subject: "5 years ago tonight:
+  Goose at Red Rocks Amphitheatre", "4 years ago: Bonnaroo 2022" ("You caught
+  12 sets over 3 days."), or "3 shows on this day" ("Goose (2021), Phish (2019)
+  and 1 more"; "anniversaries" when a festival is among them). The email uses
+  the shared wrapper with dark mode; a festival lists its days and bands rather
+  than a row per show. Unsubscribe links and List-Unsubscribe headers as before.
+- **Taps.** One show opens the show, one festival the festival
+  (`/festivals/?festival=`), several the Shows tab (no app has an "on this
+  day" list yet).
+- **The inbox** keeps one entry per item with the old id,
+  `anniversary_{uid}_{showId}_{year}`; a festival's hangs on its first show, so
+  the shipped native app opens and clears it with no change. It carries
+  `festivalId` for a later build.
+- **Admin → Emails → Anniversary email and push**: preview and a test send to
+  yourself (email and, with the admin claim, push to your own devices) for one
+  show, one festival, several shows, and a festival plus a show. Built from your
+  own shows where you have the right ones, so a test push opens a real screen
+  (`admin-anniversary-preview`).
+- `scripts/count-anniversary-sends.js`: read-only counts of how often the old
+  job sent more than once a day, and how often from a festival's later days.
+
+"Relive this night" on the Shows tab is unchanged and can still offer a show
+from a festival's second or third day.
+
+---
+
 ## [5.60.70] — 2026-12-13
 
 Ships in **iOS 3.13.86** (Capacitor). Website only; the Capacitor app doesn't
