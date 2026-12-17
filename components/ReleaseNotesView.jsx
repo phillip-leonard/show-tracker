@@ -16,6 +16,17 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.71',
+      date: 'December 16, 2026',
+      title: 'One Anniversary Reminder a Day',
+      changes: [
+        'When more than one of your shows has its anniversary on the same day, you now get one email and one notification that covers them all, instead of one for each show',
+        'A festival you went to for several days is remembered once a year, on the first day you were there, with every day and every band you saw in one email',
+        'Tap the notification to open the show or festival, or your Shows list when there are several',
+        'If you set a time zone for on-sale alerts, anniversary reminders now arrive on your own calendar day',
+      ]
+    },
+    {
       version: '5.60.45',
       date: 'December 1, 2026',
       title: 'Your Year in Review, Redesigned',

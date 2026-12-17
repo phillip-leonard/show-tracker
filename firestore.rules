@@ -1096,6 +1096,12 @@ service cloud.firestore {
     match /emailSends/{docId} {
       allow read, write: if false;
     }
+    // One user's anniversary email and push for one local day (5.60.71):
+    // anniversarySends/{uid}_{date}, the claim that keeps a rerun from
+    // sending twice (netlify/functions/lib/anniversaryAlerts.js). Server-only.
+    match /anniversarySends/{docId} {
+      allow read, write: if false;
+    }
     // Password reset links (5.60.0): the SHA-256 of each token, its uid,
     // address and expiry. Only send-password-reset and
     // complete-password-reset touch it, through the Admin SDK.

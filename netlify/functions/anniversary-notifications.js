@@ -1,12 +1,13 @@
 // netlify/functions/anniversary-notifications.js
 //
-// Daily scheduled function: finds shows whose date falls on today's
-// month-day in a past year, and creates an anniversary notification
-// (Firestore doc, optional push, optional email) for the owning user,
-// respecting their userProfiles/{uid}.notificationPrefs.anniversaries
-// setting (default: enabled, both push and email). What it sends, and why
-// nobody is told twice, is in lib/anniversaryAlerts.js; this file only
-// connects it to Firestore, Resend and FCM (every device: lib/pushDelivery.js).
+// Daily scheduled function: for each user with shows on today's month and
+// day in an earlier year (their local day, 5.60.71), one inbox entry per
+// item and at most one email and one push for the whole day, respecting
+// userProfiles/{uid}.notificationPrefs.anniversaries (default: enabled,
+// both push and email). What it sends, the festival rule, and why nobody
+// is told twice, are in lib/anniversaryAlerts.js and lib/anniversaryDigest.js;
+// this file only connects them to Firestore, Resend and FCM (every
+// device: lib/pushDelivery.js).
 //
 // No cron/scheduled-job infrastructure existed in this repo before this —
 // see components/ReleaseNotesView.jsx's v5.16.0 note re: digest emails
@@ -23,8 +24,7 @@
 // user base grows enough that a full daily scan gets expensive.
 
 const { sendNotificationEmail } = require('./lib/outgoingEmail');
-const { utcIsoDate } = require('./lib/anniversaryMatch');
-const { findAnniversaries, deliverAnniversaries } = require('./lib/anniversaryAlerts');
+const { planDigests, deliverDigests, readFestivals } = require('./lib/anniversaryAlerts');
 const { loadPushTokens, fcmMessage } = require('./lib/pushDelivery');
 
 function initFirebase() {
@@ -37,48 +37,62 @@ function initFirebase() {
   initializeApp({ credential: cert({ privateKey, clientEmail, projectId }), projectId });
 }
 
+/** uid → time zone, from the on-sale alert settings: the only zone a user stores. */
+async function loadTimeZones(db) {
+  const zones = new Map();
+  const snap = await db.collection('alertSettings').get();
+  snap.forEach((d) => {
+    const tz = d.data()?.timezone;
+    if (typeof tz === 'string' && tz) zones.set(d.id, tz);
+  });
+  return zones;
+}
+
+/** attendance id → the joined festival, for the festivals on one user's list today. */
 exports.handler = async function () {
   initFirebase();
   const { getFirestore, FieldValue } = require('firebase-admin/firestore');
   const db = getFirestore();
-
-  // UTC on purpose; see lib/anniversaryMatch.js for why that is right at
-  // this job's hour.
-  const todayISO = utcIsoDate();
-  const year = Number(todayISO.slice(0, 4));
+  const now = new Date();
 
   const showsSnap = await db.collectionGroup('shows').get();
   const shows = [];
   showsSnap.forEach((docSnap) => {
-    const uid = docSnap.ref.parent.parent?.id;
-    if (uid) shows.push({ uid, showId: docSnap.id, show: docSnap.data() });
+    // users/{uid}/shows only; other collections named "shows" aren't a user's.
+    const owner = docSnap.ref.parent.parent;
+    if (owner && owner.parent?.id === 'users') shows.push({ uid: owner.id, showId: docSnap.id, show: docSnap.data() });
   });
-  const matches = findAnniversaries(shows, todayISO);
 
-  if (matches.length === 0) {
-    return { statusCode: 200, body: JSON.stringify({ processed: 0, notified: 0 }) };
+  const plans = await planDigests({
+    shows,
+    timeZones: await loadTimeZones(db),
+    now,
+    readFestivals: (uid, ids) => readFestivals(db, uid, ids),
+  });
+  if (plans.length === 0) {
+    return { statusCode: 200, body: JSON.stringify({ users: 0 }) };
   }
 
-  const uids = Array.from(new Set(matches.map((m) => m.uid)));
   const profiles = new Map();
-  await Promise.all(uids.map(async (uid) => {
+  await Promise.all(plans.map(async ({ uid }) => {
     const snap = await db.collection('userProfiles').doc(uid).get();
     profiles.set(uid, snap.exists ? snap.data() : {});
   }));
 
-  const totals = await deliverAnniversaries({
+  const totals = await deliverDigests({
     db,
-    matches,
+    plans,
     profiles,
     tokens: await loadPushTokens(db, profiles),
-    year,
     createdAt: FieldValue.serverTimestamp(),
+    now,
     // Opt-out check, signed unsubscribe footer and List-Unsubscribe headers
     // all live in lib/outgoingEmail.js, shared with every other send path.
     sendEmail: (msg) => sendNotificationEmail({ db, ...msg }),
     sendPush: (token, msg) => require('firebase-admin/messaging').getMessaging().send(fcmMessage(token, msg)),
   });
-  console.log('[anniversary] run finished', JSON.stringify({ processed: matches.length, ...totals }));
+  const items = plans.reduce((n, p) => n + p.items.length, 0);
+  console.log('[anniversary] run finished', JSON.stringify({ planned: plans.length, items, ...totals }));
 
-  return { statusCode: 200, body: JSON.stringify({ processed: matches.length, notified: totals.created, ...totals }) };
+  return { statusCode: 200, body: JSON.stringify({ planned: plans.length, items, ...totals }) };
 };

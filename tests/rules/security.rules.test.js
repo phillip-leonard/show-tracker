@@ -15,6 +15,7 @@
  *   S-04  friends lists: only the owner adds; either party removes
  *   S-02  friendRequests, ticketCache, pendingEmailTags, invites,
  *         adminAuditLog, and the server-only rateLimits / emailSends /
+ *         anniversarySends /
  *         passwordResetTokens, oneOffEmails
  *   S-05  guestSessions, roadmapItems, feedback
  */
@@ -195,6 +196,9 @@ async function main() {
     await assertFails(as(ALICE).doc(`rateLimits/ai_user_${ALICE}_2026-11-13`).set({ count: 0 }));
     await assertFails(as(ALICE).doc('emailSends/tag_x').set({ uid: ALICE }));
     await assertFails(as(ALICE).doc('emailSends/tag_x').get());
+    // The anniversary send record (5.60.71): your own day's included.
+    await assertFails(as(ALICE).doc(`anniversarySends/${ALICE}_2026-06-16`).get());
+    await assertFails(as(ALICE).doc(`anniversarySends/${ALICE}_2026-06-16`).set({ uid: ALICE }));
   });
 
   await test('password reset tokens have no client access, not even to your own (5.60.0)', async () => {
