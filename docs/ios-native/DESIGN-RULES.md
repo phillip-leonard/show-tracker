@@ -21,6 +21,7 @@ Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, 
 ## Navigation titles
 
 - **Tab roots** (Shows, Friends, Stats, Me, Search) use a large title, the system's, which collapses on scroll.
+- **Tab roots carry the logo** in the middle of the bar: `.brandNavLogo()` (`BrandLogo`, DesignSystem), between the leading and trailing buttons. It stays there while the large title collapses, standing in for the inline title. Nowhere else: not on pushed screens, sheets, sign-in or launch.
 - **Every pushed screen** uses `.navigationBarTitleDisplayMode(.inline)`.
 - **Detail pages** (a show, band, song, venue, run, tour) have a header in the page and an empty bar that shows the title once the header scrolls away (`.scrollingTitle`, `.scrollingTitleAnchor()`).
 - **Sheets** are inline.

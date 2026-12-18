@@ -41,6 +41,7 @@ struct SearchHome: View {
         }
         .brandScreen()
         .navigationTitle("Search")
+        .brandNavLogo()
         // Always shown: left automatic, iOS 26 tucked the field under the
         // large title until you pulled the list down, so the Search tab
         // opened with nothing to type in.

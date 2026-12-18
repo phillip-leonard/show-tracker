@@ -567,3 +567,10 @@ Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DE
   - Advanced search has Filter & sort plus one "…" menu (save, saved and recent searches, clear filters) in a single toolbar group.
   - The totals tiles in the Me header open what Stats' tiles open: shows, songs and venues.
 
+## The logo on the tab roots (2026-12-17, native 4.0.110)
+
+- **What:** the web's mobile-header lockup (`components/brand/Pick.jsx` and `Wordmark.jsx`, as on a Capacitor tab root): the pick with three setlist lines and "my" + amber "setlists", at the web's size (pick box 26.4pt, wordmark 14.3pt extrabold, 6pt gap). `BrandLogo` copies the web's vector path and draws the wordmark as text in Plus Jakarta Sans. The native app never had a logo before this; the empty middle of the bar on the tab roots was its place in the Capacitor app.
+- **Where:** the root of Shows, Friends, Stats, Me and Search, through one modifier, `.brandNavLogo()` (a `.principal` toolbar item). Guests too. Not on detail screens, sheets, the sign-in screen or the launch screen.
+- **Scroll (Phillip's call, option a):** the logo stays in the bar the whole time. The large title is unchanged at the top and scrolls away under the bar; once it has, the logo stands in for the inline title, which the bar no longer shows. iOS 18 and iOS 26 behave the same, except for the bar's background.
+- **Plain image:** not tappable (the Capacitor header's logo linked home). VoiceOver reads one image, "MySetlists". It grows with Dynamic Type up to 1.2× and no further, and a long press at accessibility sizes shows the large content viewer.
+
