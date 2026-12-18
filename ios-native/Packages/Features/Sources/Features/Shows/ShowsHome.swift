@@ -65,6 +65,7 @@ struct ShowsHome: View {
             }
         }
         .navigationTitle("Shows")
+        .brandNavLogo()
         .searchable(text: segment == .past ? $filter.text : $upcomingQuery,
                     prompt: segment == .past ? ListSearch.pastPrompt : ListSearch.upcomingPrompt)
         .refreshable { await store.refresh() }

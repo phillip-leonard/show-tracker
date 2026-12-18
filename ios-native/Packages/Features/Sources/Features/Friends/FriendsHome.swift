@@ -20,6 +20,7 @@ struct FriendsHome: View {
             }
         }
         .navigationTitle("Friends")
+        .brandNavLogo()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { NotificationsButton() }
         }

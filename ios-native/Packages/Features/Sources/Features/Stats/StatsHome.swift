@@ -23,6 +23,7 @@ struct StatsHome: View {
     var body: some View {
         content
             .navigationTitle("Stats")
+            .brandNavLogo()
             .sheet(isPresented: $upgrading) { GuestUpgradeView() }
             .sheet(isPresented: $adding) { AddShowSheet() }
     }

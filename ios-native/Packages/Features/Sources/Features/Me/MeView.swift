@@ -67,6 +67,7 @@ struct MeView: View {
             }
         }
         .navigationTitle("Me")
+        .brandNavLogo()
         .safeAreaInset(edge: .top, spacing: 0) { UpdateBanner() }
         .sheet(isPresented: $showUpgrade) { GuestUpgradeView() }
         .sheet(isPresented: $showDelete) { DeleteAccountView() }
