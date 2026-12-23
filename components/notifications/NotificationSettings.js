@@ -20,6 +20,11 @@ import Button from '@/components/ui/Button';
 // "Enable Notifications".
 const ALERT_PREFS = [
   {
+    key: 'morningAfter',
+    title: 'Morning after a show',
+    description: 'The setlist, what was new to you and a card to share, once, the day after a show',
+  },
+  {
     key: 'anniversaries',
     title: 'Anniversary reminders',
     description: '"X years ago today you saw..." — on the exact date, once a year per show',
@@ -60,7 +65,7 @@ function AlertPrefs({ preferences, onChange, pushReady, userId }) {
   return ALERT_PREFS.map(({ key, title, description, inApp }) => {
     const pref = preferences[key] || {};
     const enabled = pref.enabled !== false;
-    const channels = alertChannels(pref);
+    const channels = alertChannels(pref, key);
     return (
       <div key={key} className="mt-5 pt-5 border-t border-subtle">
         <label className="flex items-start gap-3 cursor-pointer group">
@@ -79,9 +84,9 @@ function AlertPrefs({ preferences, onChange, pushReady, userId }) {
         {enabled && (
           <div className="mt-2 pl-7 flex flex-wrap gap-x-6">
             {pushReady && (
-              <ChannelToggle label="Push" checked={channels.push} onChange={(on) => onChange(key, withChannel(pref, 'push', on))} />
+              <ChannelToggle label="Push" checked={channels.push} onChange={(on) => onChange(key, withChannel(pref, 'push', on, key))} />
             )}
-            <ChannelToggle label="Email" checked={channels.email} onChange={(on) => onChange(key, withChannel(pref, 'email', on))} />
+            <ChannelToggle label="Email" checked={channels.email} onChange={(on) => onChange(key, withChannel(pref, 'email', on, key))} />
             {inApp && (
               <ChannelToggle label="In the app" checked={pref.inApp !== false} onChange={(on) => onChange(key, { ...pref, inApp: on })} />
             )}
@@ -129,7 +134,7 @@ function PushAlertsCard({ userId, state, onState, offerEnabled }) {
           {state === 'prompt' && (
             <>
               <p className="text-secondary text-xs mt-1">
-                Get a push when a band you follow announces a tour, plays a venue on your bucket list or has a show going on sale near you, and on the anniversary of a show you saw. Nothing else.
+                Get a push when a band you follow announces a tour, plays a venue on your bucket list or has a show going on sale near you, the morning after a show, and on its anniversary. Nothing else.
               </p>
               <div className="mt-3">
                 <Button size="sm" icon={Bell} onClick={turnOn} loading={busy}>Turn on push alerts</Button>
@@ -171,6 +176,7 @@ export default function NotificationSettings({ userId }) {
     communityUpdates: false,
     engagementNotifications: true,
     emailFrequency: 'off', // 'off' | 'immediate' — daily/weekly digest needs a scheduled job that doesn't exist yet
+    morningAfter: { enabled: true, push: true, email: false, method: 'push' },
     anniversaries: { enabled: true, method: 'both' }, // method: 'push' | 'email' | 'both'
     venueBucketList: { enabled: true, method: 'both' }, // method: 'push' | 'email' | 'both'
     followedBands: { enabled: true, method: 'both' }, // method: 'push' | 'email' | 'both'
@@ -189,6 +195,7 @@ export default function NotificationSettings({ userId }) {
             setPreferences(prev => ({
               ...prev,
               ...profile.data().notificationPrefs,
+              morningAfter: { ...prev.morningAfter, ...profile.data().notificationPrefs.morningAfter },
               anniversaries: { ...prev.anniversaries, ...profile.data().notificationPrefs.anniversaries },
               venueBucketList: { ...prev.venueBucketList, ...profile.data().notificationPrefs.venueBucketList },
               followedBands: { ...prev.followedBands, ...profile.data().notificationPrefs.followedBands },

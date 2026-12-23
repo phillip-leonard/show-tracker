@@ -16,6 +16,17 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.73',
+      date: 'December 22, 2026',
+      title: 'The Morning After',
+      changes: [
+        'The morning after a show, one notification tells you the setlist is in and how many songs were new to you. If the show is still in your upcoming list, it asks whether you made it',
+        'For a week after a show, a card at the top of it has the songs played, what was new to you, bust-outs and jam-chart versions where the source lists them, and how many times you’ve seen the band',
+        'Share that card as an image. Your ratings, notes and friends are never on it',
+        'Turn it off, or add an email, in Profile under Notifications: “Morning after a show”',
+      ]
+    },
+    {
       version: '5.60.72',
       date: 'December 22, 2026',
       title: 'A More Accurate Homepage',

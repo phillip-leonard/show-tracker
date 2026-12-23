@@ -224,9 +224,9 @@ public struct ProfileSettings: Sendable {
 
     // MARK: Copies of your data
 
-    /// No data export in v1 (Stage 2, C-1): a copy is requested from
-    /// support. A draft the person sends themselves, so it comes from their
-    /// own address; the account details help support find it.
+    /// The way to a copy for a guest, or anyone `DataExport` doesn't work
+    /// for. A draft the person sends themselves, so it comes from their own
+    /// address; the account details help support find it.
     public static func dataRequestEmail(email: String?, uid: String?) -> URL {
         var components = URLComponents()
         components.scheme = "mailto"

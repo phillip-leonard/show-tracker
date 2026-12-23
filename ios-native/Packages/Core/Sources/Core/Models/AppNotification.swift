@@ -25,6 +25,10 @@ public struct AppNotification: Decodable, Identifiable, Hashable, Sendable {
     public var fromUid: String?
     public var fromName: String?
 
+    // The morning after (5.60.73): `showId`, or one of these
+    public var upcomingShowId: String?
+    public var festivalId: String?
+
     // Band alerts
     public var venueKey: String?
     public var url: String?
@@ -58,7 +62,7 @@ public struct AppNotification: Decodable, Identifiable, Hashable, Sendable {
     public var kind: NotificationKind { NotificationKind(rawValue: type) ?? .other }
 
     enum CodingKeys: String, CodingKey {
-        case type, message, read, createdAt, concertKey, showId, artist, venue, date, fromUid, fromName,
+        case type, message, read, createdAt, concertKey, showId, upcomingShowId, festivalId, artist, venue, date, fromUid, fromName,
              venueKey, url, dates, dateCount, eventDate, city, windows, presaleCode, codeSource, signupUrl, portalUrl,
              itemId, itemTitle
     }
@@ -71,6 +75,8 @@ public struct AppNotification: Decodable, Identifiable, Hashable, Sendable {
         createdAt = try c.moment(.createdAt)
         concertKey = try c.optionalText(.concertKey)
         showId = try c.optionalText(.showId)
+        upcomingShowId = try c.optionalText(.upcomingShowId)
+        festivalId = try c.optionalText(.festivalId)
         artist = try c.optionalText(.artist)
         venue = try c.optionalText(.venue)
         date = try c.optionalText(.date)
@@ -100,6 +106,7 @@ public enum NotificationKind: String, Sendable, CaseIterable {
     case photoLike = "photo_like"
     case meetupJoin = "meetup_join"
     case anniversary
+    case morningAfter = "morning_after"
     case followedBandTour = "followed_band_tour"
     case venueBucketListMatch = "venue_bucket_list_match"
     case onsaleAlert = "onsale_alert"
@@ -123,6 +130,7 @@ public enum NotificationKind: String, Sendable, CaseIterable {
         case .photoLike: "photo"
         case .meetupJoin: "person.3"
         case .anniversary: "party.popper"
+        case .morningAfter: "sunrise"
         case .followedBandTour: "calendar.badge.plus"
         case .venueBucketListMatch: "mappin.and.ellipse"
         case .onsaleAlert: "ticket"

@@ -52,6 +52,8 @@ struct ShowDetailView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     @Environment(NotificationsStore.self) private var inbox
+    /// Shows whose recap card was closed, on this phone.
+    @AppStorage(ShowRecapCard.dismissedKey) private var closedRecaps = ""
     let show: Show
     let onDelete: () -> Void
 
@@ -79,6 +81,11 @@ struct ShowDetailView: View {
     @State private var bandSongs: (band: PublicBand, slugs: BandSongSlugs)?
 
     private var isGuest: Bool { session.user?.isAnonymous == true }
+
+    /// The week after the show, until it's closed (native 4.2.3).
+    private var showsRecap: Bool {
+        ShowCardFacts.recapDue(show, today: ShowDate.today()) && !ShowRecapCard.isClosed(show.id, in: closedRecaps)
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -113,11 +120,17 @@ struct ShowDetailView: View {
                         Task { await follow.toggle(show.artist, session: session) }
                     }
                 }
+                if showsRecap {
+                    ShowRecapCard(show: show, recap: ShowCardFacts.recap(show, in: store.shows, newForYou: store.newForYou), canShare: !isGuest) {
+                        withAnimation { closedRecaps = ShowRecapCard.closing(show.id, in: closedRecaps) }
+                    }
+                }
                 // The setlist first, right under the header (4.0.101), then
                 // the numbers and your rating.
                 SetlistSection(show: show, source: source, undo: $undo, reviewStoredProposal: { review = .stored },
                                bandSongs: bandSongs, resync: resyncButton)
-                ShowTiles(show: show, newForYou: store.newForYou[show.id])
+                // The recap card has the counts while it's up; no number twice.
+                ShowTiles(show: show, newForYou: store.newForYou[show.id], recapShown: showsRecap)
                 ShowRatingButtons(show: show)
                 if let communityRating { CommunityRatingLink(rating: communityRating) }
                 if let listening {
@@ -464,19 +477,20 @@ struct ShowHeaderChips: View {
 struct ShowTiles: View {
     let show: Show
     let newForYou: Int?
+    var recapShown = false
 
     var body: some View {
-        let tiles = Self.models(show, newForYou: newForYou)
+        let tiles = Self.models(show, newForYou: newForYou, recapShown: recapShown)
         if !tiles.isEmpty { StatGrid(tiles) }
     }
 
-    static func models(_ show: Show, newForYou: Int?) -> [StatTile.Model] {
+    static func models(_ show: Show, newForYou: Int?, recapShown: Bool = false) -> [StatTile.Model] {
         let debuts = show.setlist.filter { $0.debut == true }.count
         return [
             show.rating.map { StatTile.Model(value: RatingFormat.text(Double($0)), label: "your rating", accent: true, spoken: "Your rating, \($0) out of 10") },
-            .count(show.setlist.isEmpty ? nil : show.setlist.count, one: "song", many: "songs"),
-            .count(newForYou, one: "new for you", many: "new for you", accent: true),
-            .count(ShowCardFacts.bustoutCount(show), one: "bustout", many: "bustouts"),
+            .count(recapShown || show.setlist.isEmpty ? nil : show.setlist.count, one: "song", many: "songs"),
+            .count(recapShown ? nil : newForYou, one: "new for you", many: "new for you", accent: true),
+            .count(recapShown ? nil : ShowCardFacts.bustoutCount(show), one: "bustout", many: "bustouts"),
             .count(debuts, one: "debut", many: "debuts"),
             show.venueRating.map { StatTile.Model(value: RatingFormat.text(Double($0)), label: "venue rating", spoken: "Venue rating, \($0) out of 10") },
         ].compactMap { $0 }

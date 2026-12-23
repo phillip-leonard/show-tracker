@@ -20,15 +20,20 @@
 
 const PUSH_TOKENS = 'pushTokens';
 
+// Alerts whose email is off until the user turns it on (5.60.73). The app's
+// list is lib/alertChannels.js's.
+const EMAIL_OFF_BY_DEFAULT = new Set(['morningAfter']);
+
 /**
  * { enabled, push, email } for one alert type. `enabled` off means no alert
- * at all, not even in Notifications. Push and email default on; push only
+ * at all, not even in Notifications. Push and email default on (email off
+ * for EMAIL_OFF_BY_DEFAULT); push only
  * reaches a user who has a device token, so "on" before permission is
  * granted sends nothing.
  */
 function prefFor(profile, key) {
   const p = profile?.notificationPrefs?.[key] || {};
-  const method = p.method || 'both';
+  const method = p.method || (EMAIL_OFF_BY_DEFAULT.has(key) ? 'push' : 'both');
   return {
     enabled: p.enabled !== false,
     push: typeof p.push === 'boolean' ? p.push : method === 'both' || method === 'push',
@@ -116,5 +121,5 @@ function fcmMessage(token, { title, body, link, threadId, notificationId }) {
 }
 
 module.exports = {
-  PUSH_TOKENS, prefFor, loadPushTokens, isDeadToken, removeDeadToken, pushToDevices, fcmMessage,
+  PUSH_TOKENS, EMAIL_OFF_BY_DEFAULT, prefFor, loadPushTokens, isDeadToken, removeDeadToken, pushToDevices, fcmMessage,
 };

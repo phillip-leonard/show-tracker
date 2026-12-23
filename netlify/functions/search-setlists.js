@@ -64,6 +64,9 @@ function determineTtlHours(setlists) {
   if (dates.some(d => d > now)) return 1;                              // has upcoming show
   const newest = new Date(Math.max(...dates.map(d => d.getTime())));
   const monthsAgo = (now - newest) / (1000 * 60 * 60 * 24 * 30);
+  // Last night's setlist fills in through the day (the morning-after recap
+  // asks again every couple of hours, 5.60.73).
+  if (now - newest < 2 * 24 * 60 * 60 * 1000) return 1;
   if (monthsAgo < 6) return 6;
   return 24;
 }

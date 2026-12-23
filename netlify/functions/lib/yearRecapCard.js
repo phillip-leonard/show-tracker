@@ -424,4 +424,6 @@ module.exports = {
   recapSvg,
   recapHeadline,
   renderRecapPage,
+  // The drawing pieces, for the one-show card (lib/showRecapCard.js).
+  cardParts: { COLORS, SIZES, text, label, rule, frame, num },
 };

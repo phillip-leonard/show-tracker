@@ -215,7 +215,7 @@ struct AlertSettingsView: View {
         }
     }
 
-    private func pref(_ kind: AlertKind) -> AlertPref { session.profile?.alertPref(kind) ?? AlertPref(nil) }
+    private func pref(_ kind: AlertKind) -> AlertPref { session.profile?.alertPref(kind) ?? AlertPref(nil, emailDefaultsOn: kind.emailDefaultsOn) }
 
     private func binding(_ kind: AlertKind, _ keyPath: WritableKeyPath<AlertPref, Bool>) -> Binding<Bool> {
         Binding(get: { pref(kind)[keyPath: keyPath] }, set: { on in
