@@ -106,6 +106,13 @@ struct StatsHome: View {
             }
 
             if year == nil {
+                Section {
+                    NavigationLink(value: AppRoute.showMap) {
+                        BrandRow("Your show map", subtitle: stats.places.map { $0.counts.cities == 1 ? "1 city" : "\($0.counts.cities) cities" },
+                                 systemImage: "map")
+                    }
+                }
+                .brandRow()
                 rankSection(stats)
             }
 
@@ -177,11 +184,6 @@ struct StatsHome: View {
     @ViewBuilder private func moreSection(_ shows: [Show], year: String?) -> some View {
         let topRated = StatsLists.topRated(shows).count
         Section {
-            if year == nil {
-                NavigationLink(value: AppRoute.showMap) {
-                    BrandRow("Your show map", systemImage: "map", count: store.stats?.places?.counts.cities)
-                }
-            }
             if topRated > 0 {
                 NavigationLink(value: AppRoute.statsList(.topShows, year: year)) {
                     BrandRow("Top-rated shows", systemImage: "star", count: topRated)

@@ -46,7 +46,7 @@ struct ShowMapScreen: View {
                 }
                 Section {
                     StatGrid([.count(counts.cities, one: "city", many: "cities"),
-                              .count(counts.states, one: "US state", many: "US states"),
+                              .count(counts.states, one: "state", many: "states"),
                               .count(counts.countries, one: "country", many: "countries")])
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -60,7 +60,7 @@ struct ShowMapScreen: View {
                             .listRowBackground(Color.clear)
                             .id("map")
                     } footer: {
-                        Text("Only you can see your map. City locations from GeoNames (CC BY 4.0).")
+                        Text("Only you can see your map. States are US states. City locations from GeoNames (CC BY 4.0).")
                     }
                 }
                 if let city { cityShows(city, year: year) }
@@ -87,6 +87,7 @@ struct ShowMapScreen: View {
             .onChange(of: selected) { _, now in
                 if now != nil { withAnimation { reader.scrollTo("map", anchor: .top) } }
             }
+            .listSectionSpacing(Space.x3)
             .refreshable { await store.refresh() }
         }
     }
@@ -215,7 +216,9 @@ struct PlacesMap: UIViewRepresentable {
         let map = MKMapView()
         map.delegate = context.coordinator
         map.overrideUserInterfaceStyle = .dark
-        map.pointOfInterestFilter = .excludingAll
+        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        style.pointOfInterestFilter = .excludingAll
+        map.preferredConfiguration = style
         map.isRotateEnabled = false
         map.isPitchEnabled = false
         map.register(PinView.self, forAnnotationViewWithReuseIdentifier: "pin")
