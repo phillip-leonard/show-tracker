@@ -19,6 +19,8 @@ const { getDb } = require('./lib/firebaseAdmin');
 const { sendNotificationEmail } = require('./lib/outgoingEmail');
 const { fetchArtistEvents } = require('./lib/ticketmasterEvents');
 const { runFollowedBandJob } = require('./lib/followedBandAlerts');
+const { saveTourDates } = require('./lib/tourDates');
+const { fetchSiteEvents } = require('./lib/bandSiteEvents');
 const { fcmMessage } = require('./lib/pushDelivery');
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
@@ -61,6 +63,7 @@ exports.handler = async function (event) {
     pause: () => sleep(500),
     sendEmail: (msg) => sendNotificationEmail({ db, ...msg }),
     sendPush: (token, msg) => require('firebase-admin/messaging').getMessaging().send(fcmMessage(token, msg)),
+    saveDates: async (band, events) => saveTourDates({ db, band, events, siteEvents: await fetchSiteEvents(band.name) }),
     createdAt: FieldValue.serverTimestamp(),
     deadline: started + RUN_BUDGET_MS,
   });

@@ -49,6 +49,12 @@
             "/": "/tours/*"
           },
           {
+            "/": "/tour-dates"
+          },
+          {
+            "/": "/tour-dates/*"
+          },
+          {
             "/": "/discover"
           },
           {
