@@ -98,7 +98,10 @@ struct BandAlertsTests {
         #expect(profile.alertPref(.onsaleAlerts).inApp == false)
         #expect(profile.alertPref(.anniversaries).enabled)
         #expect(!profile.engagementOn && profile.engagementEmailImmediately)
-        #expect(AlertKind.allCases.map(\.rawValue) == ["anniversaries", "followedBands", "venueBucketList", "onsaleAlerts"])
+        // Email is off until turned on, for the morning after only (5.60.73).
+        #expect(profile.alertPref(.morningAfter).push && !profile.alertPref(.morningAfter).email)
+        #expect(profile.alertPref(.anniversaries).email)
+        #expect(AlertKind.allCases.map(\.rawValue) == ["morningAfter", "anniversaries", "followedBands", "venueBucketList", "onsaleAlerts"])
     }
 
     // MARK: On-sale settings

@@ -25,12 +25,16 @@ public enum ShowMatchKey {
 /// - a meetup join: the meetup page (meetups stay on the web, Stage 3 C-4);
 /// - a bucket-list venue: its venue page (Stage 4, 4-7);
 /// - an anniversary: your show;
+/// - the morning after: your show, the upcoming show it asks about, the
+///   festival, or Shows when it covers more than one;
 /// - a reply, mention or comment like: your show's page, with its comments
 ///   (Stage 6, 6-3); a photo like: the same page, for its photos (6-4);
 /// - the roadmap notice: the roadmap;
 /// - a tour or on-sale alert: nowhere (its dates and links are on the row).
 public enum NotificationDestination: Equatable, Sendable {
     case route(AppTab, AppRoute)
+    /// A tab's own screen.
+    case tab(AppTab)
     case web(URL)
     case none
 
@@ -51,6 +55,11 @@ public enum NotificationDestination: Equatable, Sendable {
         case .anniversary:
             guard let show = ownShow() else { return .none }
             return .route(.shows, .show(id: show.id))
+        case .morningAfter:
+            if let id = n.upcomingShowId { return .route(.shows, .upcomingShow(id: id)) }
+            if let id = n.festivalId { return .route(.shows, .festival(id: id)) }
+            if let show = ownShow() { return .route(.shows, .show(id: show.id)) }
+            return .tab(.shows)
         case .commentReply, .commentLike, .commentMention, .photoLike:
             // The show page, where its comments (6-3) and photos (6-4) are.
             guard let show = ownShow() else { return .none }
@@ -89,6 +98,11 @@ public enum NotificationLists {
     /// (replies, likes, mentions, meetup joins).
     public static func fromFriends(_ list: [AppNotification]) -> [AppNotification] {
         list.filter { $0.kind.isFromPeople }
+    }
+
+    /// The unread morning-after notices about `showId`, read once it opens.
+    public static func morningAfterIds(forShow showId: String, in unread: some Sequence<AppNotification>) -> [String] {
+        unread.filter { $0.kind == .morningAfter && $0.showId == showId }.map(\.id)
     }
 
     /// The unread ids that opening `showId` marks read (5.60.57): that
