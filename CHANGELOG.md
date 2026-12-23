@@ -4,6 +4,30 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.76] — 2026-12-22
+
+Ships in **iOS 3.13.92** (Capacitor) and **native 4.2.6**, which only learns the
+new link. The native screen follows in its own PR.
+
+**Tour dates for the bands you follow.** A new Tour Dates page, a section on
+each followed band's screen, and a link from Profile.
+
+- **No new Ticketmaster calls.** The daily followed-band job already fetched
+  every date and kept only the ids. It now stores them in
+  `bandTourDates/{hash of the band}` (server only, no rule opens it), merged by
+  `netlify/functions/lib/tourDates.js` with the shows bands' own emails announce
+  (`presaleIntel`) and with the tour pages that publish schema.org events.
+- **Band websites:** only the fixed pages in `config/band-tour-pages.json`
+  marked `events: true` are read, once a day, and only their structured data.
+  Two today: Widespread Panic and Gregory Alan Isakov. Khruangbin publishes
+  it too, but the site's terms forbid robots, so it is only linked to.
+- One night is one date: the same day in the same city, or at the same venue,
+  is listed once. A night any source calls cancelled is dropped.
+- **`tour-dates`** (new function) answers with the caller's own followed bands,
+  read from their profile, and the miles from their alert home city. A band not
+  checked for four days shows no dates rather than old ones.
+- A band followed today has no dates until the next daily run (13:30 UTC).
+
 ## [5.60.75] — 2026-12-22
 
 Ships in **iOS 3.13.91** (Capacitor). The native screen follows in its own PR.
