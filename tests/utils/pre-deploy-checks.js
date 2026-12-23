@@ -300,6 +300,10 @@ async function checkEnvVarSize() {
       'URL', 'REPOSITORY_URL', 'HEAD', 'BRANCH', 'CONTEXT', 'REVIEW_ID',
       'COMMIT_REF', 'PULL_REQUEST', 'ENVIRONMENT',
       'NETLIFY_AUTH_TOKEN', 'SITE_ID', 'ACCOUNT_ID',
+      // Scoped to "Builds" only in Netlify (2026-12-23), so no function gets
+      // them. process.env can't show a variable's scope. Add a key here only
+      // after changing its scope there, or this check passes and the upload fails.
+      'NEXT_PUBLIC_APPLE_MAPS_TOKEN', 'NEXT_PUBLIC_GOOGLE_MAPS_KEY',
     ]);
 
     for (const [key, value] of Object.entries(process.env)) {

@@ -4,6 +4,24 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.80] — 2026-12-23
+
+Ships in **iOS 3.13.96** (Capacitor) and **native 4.2.13**.
+
+**The venue on an upcoming show:** the map, address, directions, what to know
+before you go, and bars and restaurants nearby, as on the venue page. Shown on
+upcoming shows and on shows logged ahead of their date, until the day is over.
+
+- An upcoming show keeps "Morrison, CO" in `city`, so `showPlace`
+  (`lib/venueDetails.js`) and `ShowPlace` (native Core) split it before asking
+  `venue-info` or building the venue's key. `fixtures/venues/show-places.json`
+  holds the two to the same answers.
+- Opening an upcoming show counts toward the 40 new `venue-info` lookups per
+  person per day; an answer is kept for everyone for 30 days.
+- The two map keys are scoped to "Builds" only in Netlify, and the pre-deploy
+  size check leaves them out: with them, the variables came to 4.1 KB, over the
+  4 KB a function can take, and deploys stopped.
+
 ## [5.60.79] — 2026-12-22
 
 Ships in **iOS 3.13.95** (Capacitor) and **native 4.2.12**.

@@ -1,0 +1,126 @@
+{
+  "_": "An upcoming show's place, as lib/venueDetails.js showPlace and Core ShowPlace read it.",
+  "cases": [
+    {
+      "show": {
+        "city": "Morrison, CO"
+      },
+      "place": {
+        "city": "Morrison",
+        "state": "CO",
+        "country": "US"
+      }
+    },
+    {
+      "show": {
+        "city": "Morrison"
+      },
+      "place": {
+        "city": "Morrison",
+        "state": "",
+        "country": ""
+      }
+    },
+    {
+      "show": {
+        "city": " New York ,  New York "
+      },
+      "place": {
+        "city": "New York",
+        "state": "NY",
+        "country": "US"
+      }
+    },
+    {
+      "show": {
+        "city": "Toronto, ON, Canada"
+      },
+      "place": {
+        "city": "Toronto",
+        "state": "ON",
+        "country": "Canada"
+      }
+    },
+    {
+      "show": {
+        "city": "London, UK"
+      },
+      "place": {
+        "city": "London",
+        "state": "",
+        "country": "UK"
+      }
+    },
+    {
+      "show": {
+        "city": "Amsterdam, Netherlands"
+      },
+      "place": {
+        "city": "Amsterdam",
+        "state": "",
+        "country": "Netherlands"
+      }
+    },
+    {
+      "show": {
+        "city": "Los Angeles, CA"
+      },
+      "place": {
+        "city": "Los Angeles",
+        "state": "CA",
+        "country": "US"
+      }
+    },
+    {
+      "show": {
+        "city": "Springfield",
+        "state": "IL",
+        "country": "United States"
+      },
+      "place": {
+        "city": "Springfield",
+        "state": "IL",
+        "country": "United States"
+      }
+    },
+    {
+      "show": {
+        "city": "Springfield, MA",
+        "state": "IL"
+      },
+      "place": {
+        "city": "Springfield",
+        "state": "IL",
+        "country": ""
+      }
+    },
+    {
+      "show": {
+        "city": "Sydney, NSW, Australia"
+      },
+      "place": {
+        "city": "Sydney",
+        "state": "",
+        "country": "Australia"
+      }
+    },
+    {
+      "show": {
+        "city": ""
+      },
+      "place": {
+        "city": "",
+        "state": "",
+        "country": ""
+      }
+    },
+    {
+      "show": {},
+      "place": {
+        "city": "",
+        "state": "",
+        "country": ""
+      }
+    }
+  ]
+}

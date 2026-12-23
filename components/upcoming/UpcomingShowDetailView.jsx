@@ -12,6 +12,7 @@ import {
   ArrowLeft, Calendar, MapPin, Clock, Ticket, Users, UserPlus, X, Edit2, Trash2, Check, StickyNote,
 } from 'lucide-react';
 import { Card, Button, Modal, Badge } from '@/components/ui';
+import ShowVenueInfo from '@/components/venues/ShowVenueInfo';
 import { goingFriends, isUpcomingPast, todayIso } from '@/lib/upcomingShows';
 
 function formatLongDate(date) {
@@ -229,6 +230,8 @@ export default function UpcomingShowDetailView({
           )}
         </div>
       </Card>
+
+      <ShowVenueInfo show={show} />
 
       <Modal
         open={confirmDelete}

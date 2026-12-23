@@ -35,6 +35,22 @@ struct VenueDetailsTests {
         #expect(same("Paradiso", "Amsterdam", nil, nil) == false)
     }
 
+    @Test func anUpcomingShowsPlace() throws {
+        struct File: Decodable {
+            struct Case: Decodable { var show: Fields; var place: Fields }
+            struct Fields: Decodable { var city: String?; var state: String?; var country: String? }
+            var cases: [Case]
+        }
+        let file = try JSONDecoder().decode(File.self, from: FixtureLoader.data("venues/show-places.json"))
+        #expect(file.cases.count > 10)
+        for c in file.cases {
+            let place = ShowPlace(city: c.show.city ?? "", state: c.show.state, country: c.show.country)
+            #expect([place.city, place.state, place.country] == [c.place.city, c.place.state, c.place.country])
+        }
+        #expect(ShowPlace(city: "Morrison, CO").label == "Morrison, CO")
+        #expect(ShowPlace(city: "London, UK").label == "London, UK")
+    }
+
     @Test func directionsCarryTheWholePlace() throws {
         let url = try #require(VenueDetails.directionsURL(name: "Tom & Jerry's", place: "Denver, CO"))
         #expect(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value == "Tom & Jerry's, Denver, CO")

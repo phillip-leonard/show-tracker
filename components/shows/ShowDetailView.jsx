@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { parseDate } from '@/lib/utils';
+import { isUpcoming } from '@/lib/showDate';
 import { groupSongsBySet, getSetLabels, getSetOptions, moveSongToSet, reorderSongWithinSet } from '@/lib/setlistGrouping';
 import { artistSlugFromName, songSlugFromTitle } from '@/lib/songIndex';
 import { countSongsByShow } from '@/lib/songCounts';
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import DeleteShowModal from './DeleteShowModal';
 import ShowRecapCard from './ShowRecapCard';
+import ShowVenueInfo from '@/components/venues/ShowVenueInfo';
 import CommentsSection from '@/components/comments/CommentsSection';
 import ShowMediaSection from '@/components/photos/ShowMediaSection';
 import FollowBandButton from '@/components/artists/FollowBandButton';
@@ -733,6 +735,9 @@ export default function ShowDetailView({
           )}
         </div>
       </div>
+
+      {/* A show logged ahead of its date: where it is and what's around. */}
+      {isUpcoming(show.date) && <ShowVenueInfo show={show} />}
 
       {/* ── Two-column: setlist + sidebar ──────────────────────────────────── */}
       <div className={`grid gap-10 items-start ${sideColumnClass}`}>
