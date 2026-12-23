@@ -37,7 +37,7 @@ public enum AppRoute: Hashable, Sendable {
     /// (`/stats/top-artists`), venue (`/stats/top-venues`) or song, or the
     /// top-rated shows, for a year or (nil) all time.
     case statsList(StatsLists.Kind, year: String?)
-    /// Where you've seen shows, on a map (4.2.9): `/stats/map`.
+    /// Where you've seen shows, on a map (4.2.11): `/stats/map`.
     case showMap
     /// Your song wishlists (Stage 4, 4-9): `/wishlist`, and one band's.
     /// The web has no link for a band's own wishlist.

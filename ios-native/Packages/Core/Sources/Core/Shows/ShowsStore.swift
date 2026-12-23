@@ -319,7 +319,7 @@ public final class ShowsStore {
         requestStatsRecompute()
     }
 
-    /// Which place a show's city is, picked on the show map (4.2.9): its
+    /// Which place a show's city is, picked on the show map (4.2.11): its
     /// state and country on those shows, and nothing else.
     public func setPlace(showIds: [String], _ option: ShowMap.Option) {
         guard let uid else { return }

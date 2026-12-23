@@ -3,7 +3,7 @@ import DesignSystem
 @preconcurrency import MapKit
 import SwiftUI
 
-/// Your show map (4.2.9): `/stats/map`, from Stats. The server places the
+/// Your show map (4.2.11): `/stats/map`, from Stats. The server places the
 /// shows (`userStats.places`); this draws them. Only you can see it, and it
 /// never asks where you are. The list under the map has every place too, for
 /// VoiceOver and for when the map can't load.
@@ -96,16 +96,20 @@ struct ShowMapScreen: View {
         let ids = Set(city.ids)
         let shows = StatsLists.shows(store.shows, in: year.map(StatsPeriod.year) ?? .allTime)
             .filter { ids.contains($0.id) }
-            .sorted { $0.date > $1.date }
+            .sorted { ShowDate.areInIncreasingOrder($1.date, $0.date) }
         let today = ShowDate.today()
-        Section {
-            ForEach(shows) { show in
-                NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
+        // A row's date has no year, so the header says it.
+        let byYear = Dictionary(grouping: shows) { ShowDate.year($0.date) }
+        ForEach(byYear.keys.sorted(by: >), id: \.self) { shown in
+            Section {
+                ForEach(byYear[shown] ?? []) { show in
+                    NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
+                }
+            } header: {
+                SectionHeader(shown.isEmpty ? city.label : "\(city.label) · \(shown)")
             }
-        } header: {
-            SectionHeader(city.label)
+            .brandRow()
         }
-        .brandRow()
     }
 
     private func unplaced(_ map: ShowMap) -> some View {

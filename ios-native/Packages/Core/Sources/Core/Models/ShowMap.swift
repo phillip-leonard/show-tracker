@@ -1,6 +1,6 @@
 import Foundation
 
-/// `userStats/{uid}.places` (5.60.78, 4.2.9): everywhere you've seen shows,
+/// `userStats/{uid}.places` (5.60.78, 4.2.11): everywhere you've seen shows,
 /// worked out on the server (`netlify/functions/lib/showPlaces.js`) so the web
 /// and the app draw the same map. The year and list views below are the twins
 /// of `lib/showMap.js`; `fixtures/show-map/map.json` holds both to one answer.
