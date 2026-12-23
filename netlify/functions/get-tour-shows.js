@@ -134,7 +134,7 @@ function toShow(sl) {
     artist: sl.artist?.name || '',
     venue: sl.venue?.name || '',
     city: sl.venue?.city?.name || '',
-    state: sl.venue?.city?.state || '',
+    state: sl.venue?.city?.stateCode || sl.venue?.city?.state || '',
     country: sl.venue?.city?.country?.name || '',
     tour: sl.tour?.name || null,
     songCount,
