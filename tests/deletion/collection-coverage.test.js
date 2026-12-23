@@ -53,6 +53,7 @@ const NOT_USER_OWNED = {
   userProfiles: 'Deleted explicitly, last, after everything that reads it.',
   userStats: 'Server-written stats keyed by uid (5.59.15). Deleted explicitly with the profile.',
   publicUserStats: 'Server-written public counts keyed by uid (5.59.15). Deleted explicitly with the profile.',
+  venueInfo: 'Ticketmaster venue details by venue. Holds no user data and no user id.',
   venues: 'Shared venue records. Only verifiedOwnerUid is user-linked, and it is tombstoned.',
   voters: 'Subcollection of roadmapItems, keyed by uid. Handled explicitly.',
   wikiCache: 'Cache of Wikipedia lookups.',

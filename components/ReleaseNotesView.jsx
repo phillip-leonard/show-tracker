@@ -16,6 +16,16 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.77',
+      date: 'December 22, 2026',
+      title: 'Find Your Way to the Venue',
+      changes: [
+        'Venue pages now have a map and the address, with links for directions and for bars and restaurants nearby',
+        'See what to know before you go, such as parking, accessible seating, age rules and box office hours, where Ticketmaster has it',
+        'Verified venues can add their own details, like door times and coat check',
+      ]
+    },
+    {
       version: '5.60.75',
       date: 'December 22, 2026',
       title: 'Bring Over Your setlist.fm Shows',

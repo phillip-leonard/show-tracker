@@ -10,6 +10,7 @@ import VenueAnnouncements from '@/components/venues/VenueAnnouncements';
 import VenuePhotoGallery from '@/components/venues/VenuePhotoGallery';
 import { subscribeVenue, updateVenueInfo, venueKeyFor } from '@/lib/venues';
 import { venueHref } from '@/lib/showRouting';
+import { MAX_DETAIL, OWNER_DETAILS } from '@/lib/venueDetails';
 
 const FIELDS = [
   { key: 'capacity', label: 'Capacity', type: 'number' },
@@ -34,6 +35,7 @@ export default function VenueDashboardClient({ venueKey }) {
       setForm({
         capacity: v.capacity || '', yearOpened: v.yearOpened || '',
         officialWebsite: v.officialWebsite || '', phone: v.phone || '', address: v.address || '',
+        ...Object.fromEntries(OWNER_DETAILS.map((d) => [d.key, v[d.key] || ''])),
       });
       setBio(v.bio || '');
     }
@@ -57,6 +59,7 @@ export default function VenueDashboardClient({ venueKey }) {
         phone: form.phone || null,
         address: form.address || null,
         bio: bio || null,
+        ...Object.fromEntries(OWNER_DETAILS.map((d) => [d.key, form[d.key]?.trim() || null])),
       }, user.uid);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -109,6 +112,19 @@ export default function VenueDashboardClient({ venueKey }) {
               type={f.type || 'text'}
               value={form[f.key] ?? ''}
               onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))}
+            />
+          ))}
+        </div>
+        <h4 className="text-sm font-semibold text-primary mb-1">Before you go</h4>
+        <p className="text-xs text-muted mb-4">Shown on your venue page as coming from you. Leave out anything that changes show to show.</p>
+        <div className="grid sm:grid-cols-2 gap-4 mb-4">
+          {OWNER_DETAILS.map((d) => (
+            <Input
+              key={d.key}
+              label={d.label}
+              placeholder={d.placeholder}
+              value={form[d.key] ?? ''}
+              onChange={(e) => setForm((p) => ({ ...p, [d.key]: e.target.value.slice(0, MAX_DETAIL) }))}
             />
           ))}
         </div>
