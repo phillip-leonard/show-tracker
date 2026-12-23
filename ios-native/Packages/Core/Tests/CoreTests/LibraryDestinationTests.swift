@@ -6,19 +6,20 @@ import Testing
 /// and the wide-iPad sidebar, from one list.
 struct LibraryDestinationTests {
     @Test func libraryIsDecisionsOrderWithCommunityOnStats() {
-        #expect(LibraryDestination.meItems(isGuest: false) == [.tours, .runs, .festivals, .wishlist, .bucketList, .setlistPhotos])
+        #expect(LibraryDestination.meItems(isGuest: false) == [.tours, .tourDates, .runs, .festivals, .wishlist, .bucketList, .setlistPhotos])
         #expect(LibraryDestination.sidebarItems(isGuest: false).last == .community)
         #expect(!LibraryDestination.meItems(isGuest: false).contains(.community))
     }
 
     @Test func guestsDontSeeFestivalsOrSetlistPhotos() {
-        #expect(LibraryDestination.meItems(isGuest: true) == [.tours, .runs, .wishlist, .bucketList])
-        #expect(LibraryDestination.sidebarItems(isGuest: true) == [.tours, .runs, .wishlist, .bucketList, .community])
+        #expect(LibraryDestination.meItems(isGuest: true) == [.tours, .tourDates, .runs, .wishlist, .bucketList])
+        #expect(LibraryDestination.sidebarItems(isGuest: true) == [.tours, .tourDates, .runs, .wishlist, .bucketList, .community])
     }
 
     @Test func eachOpensItsWebPage() {
         let urls = Dictionary(uniqueKeysWithValues: LibraryDestination.allCases.map { ($0, $0.webURL.absoluteString) })
         #expect(urls[.tours] == "https://mysetlists.net/tours/")
+        #expect(urls[.tourDates] == "https://mysetlists.net/tour-dates/")
         #expect(urls[.runs] == "https://mysetlists.net/stats/runs/", "the runs list; /runs is one run")
         #expect(urls[.festivals] == "https://mysetlists.net/festivals/")
         #expect(urls[.wishlist] == "https://mysetlists.net/wishlist/")
