@@ -16,6 +16,16 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.74',
+      date: 'December 22, 2026',
+      title: 'Export Your Data',
+      changes: [
+        'You can now download your shows, ratings, notes and lists: go to Profile and choose "Export your data"',
+        'Shows and Songs open in Excel or Google Sheets, and the Shows file can be imported back into MySetlists. "Everything" adds your upcoming shows, lists, followed bands and settings',
+        'For shows from setlist.fm and phish.net you get the songs you rated, wrote about or added, with a link to the full setlist, because those sites don’t let us hand out their setlists',
+      ]
+    },
+    {
       version: '5.60.73',
       date: 'December 22, 2026',
       title: 'The Morning After',

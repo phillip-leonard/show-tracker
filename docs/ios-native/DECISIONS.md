@@ -144,7 +144,7 @@ Not during the Year in Review peak (Dec 2 to mid-January), because the cutover m
 
 - **No data export in v1.** The requirement is **"deletion is always reachable"** (in the app, and on the update-required screen). The privacy policy says people can request a copy of their data by emailing support@mysetlists.net (components/PrivacyPolicy.jsx, "Your Rights and Choices").
 - **The privacy policy names the deletion path:** "Profile → Delete My Account in the app or on the website", which is the web's and the Capacitor app's menu. **At cutover**, the native app has it under the Me tab ("Delete my account"), so update that sentence in components/PrivacyPolicy.jsx when the native app ships.
-- **Post-launch idea: `export-my-data`** (on the post-v1 list; reaffirmed in Stage 2, C-1). A server function that builds a user's shows, ratings and profile as JSON/CSV and emails it or returns a download, signed-in only, with a per-user limit.
+- **Post-launch idea: `export-my-data`** (on the post-v1 list; reaffirmed in Stage 2, C-1). A server function that builds a user's shows, ratings and profile as JSON/CSV and emails it or returns a download, signed-in only, with a per-user limit. **Built (5.60.74, web and server):** a download, not an email: Profile → Export your data, `netlify/functions/export-my-data.js`. Native 4.2.4: Me → Settings → Export your data, saved through the share sheet; a guest sees why it needs an account and keeps the email route.
 - **Part 6: sign-out clears Firestore's offline cache.** Terminate the Firestore instance, `clearPersistence()`, then use a fresh instance before the next sign-in. If the SDK can't create a new instance in the same process, report it to Phillip rather than leaving the cache in place.
   - **Done in Part 6 (4.0.3).** The SDK can: `terminate` removes the instance from Firebase's registry, so the next `Firestore.firestore()` is a new one in the same process. `Core/Database` does terminate → `clearPersistence()` → fresh instance with the launch settings. Every read goes through `Database.ready()`, which waits for a reset in flight. `MySetlistsTests` (`signOutClearsTheOfflineCache`) checks it against the real SDK: a new instance, the same settings, the last session's document gone from the cache.
   - **Order fixed in native 4.0.55.** Firebase Auth signs out *after* `terminate()` and before `clearPersistence()` (`Database.clearCache(onceTerminated:)`). Signing out of Auth first crashed sign-out when a Firestore token request was still in flight: the user change makes that request retry, and the retry asserts once `terminate()` has removed Firestore's Auth listener ("GetToken cannot be called after listener removed"). `CacheResetOrderTests` (Core) checks the order; `AppTests/FirestoreTokenRaceTests.swift` (MySetlistsTests, Auth emulator) holds the main queue to force the race, and documents the by-hand reproduction of the old order.
@@ -190,7 +190,7 @@ From the Stage 1 Part 1 audit ([`STAGE1-AUDIT.md`](STAGE1-AUDIT.md)), approved w
 
 From the Stage 2 Part 1 audit ([`STAGE2-AUDIT.md`](STAGE2-AUDIT.md)), approved with these calls:
 
-- **No data export in v1** (C-1). Copies of a person's data go through support@mysetlists.net, as above. A data export is on the post-v1 list.
+- **No data export in v1** (C-1; built after v1, 5.60.74). Copies of a person's data go through support@mysetlists.net, as above. A data export is on the post-v1 list.
 - **Top lists use the server's definitions, top 10, all time** (C-2): the loose band key, `countVenues`, and songs counted by distinct shows. `userStats` gains `topSongs` (keyed by band + song), and `topBands`/`topVenues` go to 10. The fields are additive, so `STATS_VERSION` stays 2. Follow-up: the web Stats page switches to the server lists.
 - **No per-year stats in Stage 2** (C-3). "This year" stats are on the v1.x list, and need a per-year block on the server first. **Reversed (parity, 2026-11-17):** the year picker is built in Stage 4, on a per-year block in `userStats` computed on the server.
 - **"Hours of live music" is dropped in native** (C-4). **Confirmed (parity, 2026-11-17):** it stays dropped, and the web's Stats page drops it too (Stage 4 server PR), so both apps show the same tiles.
@@ -497,7 +497,7 @@ Phillip's punch list from the Setlist-First build:
 
 Work decided for after cutover, not before:
 
-- **`export-my-data`** (Data export, above; Stage 2 C-1).
+- ~~**`export-my-data`** (Data export, above; Stage 2 C-1).~~ Built in 5.60.74.
 - **Unify the song keys** (Stage 4 C): one key for the song page and Stats, with redirects for the old `/songs?song=` links.
 - **Venue aliases for runs** (2026-11-18): runs match venues with `venuesFuzzyMatch` (`lib/showIdentity.js`), so "MSG" and "Madison Square Garden" don't match and a night logged under the other name splits a run (`fixtures/runs/` pins it). A small alias table (MSG = Madison Square Garden, and the like), shared by the web and native through the same fixture.
 - **A public `/shared` bucket-list link** (2026-11-19): "Share with friends" sends plain text in both apps today. A public page for the bucket list, like the past-shows `/shared` collection, would need `create-shared-collection` to build one from `bucketList` (accounts only, as now).
