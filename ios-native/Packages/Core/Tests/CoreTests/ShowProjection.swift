@@ -33,6 +33,7 @@ enum ShowProjection {
         d["sourceShowId"] = s.sourceShowId
         d["sourcePermalink"] = s.sourcePermalink
         d["setlistNotes"] = s.setlistNotes
+        d["setlistOmitted"] = s.setlistOmitted
         d["setlistFetchedAt"] = s.setlistFetchedAt
         d["sourceLicenseUrl"] = s.sourceLicenseUrl
         d["needsReview"] = s.needsReview

@@ -10,7 +10,7 @@ public enum APIError: Error, Equatable, Sendable {
     case accountRequired(message: String?)
     /// Any other 403.
     case forbidden(message: String?, code: String?)
-    /// 429: a daily or hourly limit. `retryAfter` from the Retry-After header.
+    /// 429: a daily or hourly limit. `retryAfter` from the Retry-After header, or the body's.
     case rateLimited(message: String?, retryAfter: TimeInterval?)
     /// No connection, or the request couldn't reach the server.
     case offline
@@ -45,8 +45,10 @@ public enum APIError: Error, Equatable, Sendable {
     static func from(status: Int, body: Data, headers: [AnyHashable: Any]) -> APIError {
         var message: String?
         var code: String?
+        var wait: TimeInterval?
         if let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
             code = json["code"] as? String
+            wait = (json["retryAfter"] as? NSNumber)?.doubleValue
             if let e = json["error"] as? String { message = e }
             if let e = json["error"] as? [String: Any] {
                 message = e["message"] as? String
@@ -62,7 +64,7 @@ public enum APIError: Error, Equatable, Sendable {
             return .forbidden(message: message, code: code)
         case 429:
             let header = headers.first { "\($0.key)".lowercased() == "retry-after" }?.value
-            let retry = (header as? String).flatMap(TimeInterval.init) ?? (header as? NSNumber)?.doubleValue
+            let retry = (header as? String).flatMap(TimeInterval.init) ?? (header as? NSNumber)?.doubleValue ?? wait
             return .rateLimited(message: message, retryAfter: retry)
         default:
             return .server(status: status, message: message, code: code)

@@ -120,6 +120,7 @@ struct ShowRow: View {
         switch ShowList.setlistStatus(show) {
         case .songs(let n): parts.append("setlist, \(n) songs")
         case .missing: parts.append("no setlist yet")
+        case .onSetlistfm: parts.append("setlist on setlist.fm")
         case .proposalWaiting: parts.append("setlist proposal waiting")
         }
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
@@ -151,6 +152,8 @@ struct SetlistStatusLabel: View {
             label(n == 1 ? "Setlist · 1 song" : "Setlist · \(n) songs", Color.brand)
         case .missing:
             label("No setlist yet", Color.textMuted)
+        case .onSetlistfm:
+            label("Setlist on setlist.fm", Color.textMuted)
         case .proposalWaiting:
             label("Proposal waiting", Color.attention)
         }

@@ -271,7 +271,10 @@ struct ShowDetailView: View {
 
     /// Re-sync under the setlist (SF06), when the source offers it.
     private var resyncButton: SetlistSection.Resync? {
-        guard let resync = source?.resync, resync.offered, let label = resync.label else { return nil }
+        guard let source, source.resync.offered, let label = source.resync.label else { return nil }
+        let resync = source.resync
+        // Phish.net's setlists can't be kept either, so the server refuses this one.
+        if show.setlistWithheld, source.source.id == "phishnet" { return nil }
         return SetlistSection.Resync(label: label, busy: opBusy, busyLabel: resync.busyLabel ?? "Working") {
             Task { await runResync() }
         }
@@ -743,7 +746,10 @@ struct SetlistSection: View {
                        action: ("It looks right", { store.markSetlistReviewed(showId: show.id) }))
             }
 
-            if groups.isEmpty {
+            if groups.isEmpty, show.setlistWithheld {
+                EmptyState("This setlist is on setlist.fm", systemImage: "music.note.list",
+                           message: "You imported this show from setlist.fm, which doesn\u{2019}t let us keep a copy of its setlist. Read it there with the link below, or add the songs yourself.")
+            } else if groups.isEmpty {
                 EmptyState("No setlist yet", systemImage: "music.note.list",
                            message: source?.resync.offered == true ? source?.resync.hint : nil)
             } else {

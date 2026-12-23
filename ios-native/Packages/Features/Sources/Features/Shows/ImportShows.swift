@@ -19,7 +19,7 @@ struct ImportShowsView: View {
         Group {
             if let model {
                 switch model.step {
-                case .start: ImportStartView(model: model)
+                case .start: ImportStartView(model: model, finish: finish)
                 case .columns: ImportColumnsView(model: model)
                 case .review: ImportReviewView(model: model)
                 case .importing: ImportProgressView(model: model)
@@ -40,6 +40,7 @@ struct ImportShowsView: View {
 
 private struct ImportStartView: View {
     let model: ImportSession
+    let finish: () -> Void
     @State private var choosingFile = false
     @State private var screenshot: PhotosPickerItem?
     @State private var pickingScreenshot = false
@@ -53,6 +54,20 @@ private struct ImportStartView: View {
 
     var body: some View {
         List {
+            Section {
+                NavigationLink {
+                    SetlistfmImportView(finish: finish)
+                } label: {
+                    Label("From setlist.fm", systemImage: "person.crop.circle.badge.checkmark")
+                }
+                .disabled(model.working)
+            } header: {
+                SectionHeader("Your setlist.fm account")
+            } footer: {
+                Text("Every show you marked \u{201C}I was there\u{201D}, for every band.")
+            }
+            .brandRow()
+
             Section {
                 Button { choosingFile = true } label: {
                     Label("Choose a spreadsheet", systemImage: "tablecells")

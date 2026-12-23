@@ -434,6 +434,12 @@ From the Stage 6 audit ([`STAGE6-AUDIT.md`](STAGE6-AUDIT.md)), approved with all
   - the result is the web's summary line, the tape setlists to review, the rows not imported with why, and those rows as a CSV to share and fix; a template CSV is shared from the start screen;
   - `/scan-import` links still open the web page (the add sheet isn't a route).
   - a one-photo picker is the `.photosPicker(isPresented:)` modifier, not an inline `PhotosPicker` in a List row: inside the add sheet, the inline one closed the whole sheet when it closed.
+- **setlist.fm account import as built (web 5.60.75, native 4.2.5):**
+  - Add a show → Import shows → "From setlist.fm" (accounts only): username, "Is this you?" with the total and the latest shows, the list read a page at a time with Cancel, a review by year, the import, the result;
+  - `setlistfm-attended` `page { username, page }` and `review { rows, today }`; the duplicate rule stays the server's. `AttendedImportSession` (Core) keeps the web's pace: a page every 500 ms, two retries, a 429 waited out up to five times, our daily limit final;
+  - saved as `setlistfm-attended` inputs, 25 a request or 5 when the band's archive is asked, retried under the same ids and **not** kept in the outbox: running it again adds what's missing;
+  - no setlist.fm setlist is stored (`setlistOmitted`, `docs/setlistfm-compliance.md`): the lists say "Setlist on setlist.fm" (`SetlistStatus.onSetlistfm`), the show page says why and links there, and the Phish.net fetch isn't offered. Goose shows get El Goose's setlist;
+  - `fixtures/attended-import/` is the shared case, run by `lib/__tests__/normalizeShow.test.js` and `AttendedImportTests`.
 - **Show extras as built (6-8, 5.60.40, iOS 3.13.56, native 4.0.52):**
   - play counts: "Seen N×" under each song, `SongIndex.timesSeen` with the song page's key (one per show, so it matches the page the song opens); the web's toggle, on by default, remembered on the device (`showPlayCounts`) where the web forgets it per page;
   - "Relive this night's magic": `ReliveThisNight.pick` (the newest earlier year on today's month and day; Feb 29 only on Feb 29), offered once a day per person on the device (`reliveThisNight.<uid>`), kept for the app's run until dismissed, at the top of past shows when no filter is on;

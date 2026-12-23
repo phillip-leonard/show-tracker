@@ -26,6 +26,7 @@ extension ShowCard.Model {
         switch ShowList.setlistStatus(show) {
         case .songs: break
         case .missing: caption.append("No setlist yet")
+        case .onSetlistfm: caption.append("Setlist on setlist.fm")
         case .proposalWaiting: flag = "Proposal waiting"
         }
         if ShowList.isFutureDated(show, today: today) { flag = flag.map { "Upcoming · \($0)" } ?? "Upcoming" }
