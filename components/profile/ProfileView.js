@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { User, Mail, Calendar, Music, MapPin, Star, Trophy, Edit2, Save, X, Camera, Trash2, MailX, LogOut, MessageSquare, Eye, ChevronDown, Info, Bell, BellRing, Sparkles, Globe, Lock, ExternalLink, Copy, Check } from 'lucide-react';
 import { Button, Card, Badge, Input, Modal } from '@/components/ui';
@@ -597,6 +598,9 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
             </div>
           ) : (
             <div className="space-y-2">
+              <Link href="/tour-dates/" className="inline-flex items-center min-h-touch md:fine:min-h-0 text-sm font-semibold text-brand hover:underline">
+                See their upcoming tour dates
+              </Link>
               {favoriteArtistStats.map(artist => (
                 <Card key={artist.name} padding="none" className="flex items-center justify-between px-4 py-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">

@@ -67,6 +67,7 @@ const NOT_USER_OWNED = {
   roadmapItems: 'Shared roadmap; submitterUid is tombstoned and votes are removed.',
   meetups: 'Shared per-show meetup; the user is removed from attendeeUids and createdBy is tombstoned.',
   bandAnnouncementLedger: 'Per band, the Ticketmaster event ids already seen by the followed-band job (5.46.0). Keyed by a hash of the band name. No uid anywhere.',
+  bandTourDates: 'Per band, its upcoming dates for the tour dates list (5.60.76). Keyed by a hash of the band name. No uid anywhere.',
   artists: 'One doc per band: its Ticketmaster attraction, sign-up links and sender allowlist (5.53.0). Keyed by a hash of the band name. No uid anywhere.',
   presaleIntel: 'What band and Seated emails said about a sale (5.53.0). From mailing lists, not users. No uid anywhere.',
   inboundEmails: 'Emails sent to the presale inbox by bands and Seated, deleted after 90 days (5.53.0). No uid anywhere.',
