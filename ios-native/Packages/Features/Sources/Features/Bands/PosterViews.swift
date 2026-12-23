@@ -290,10 +290,11 @@ struct ServerPosterImages: View {
     let fileBase: String
     let alt: String
     let imageSubject: String
-    let linkSubject: String
+    var linkSubject = ""
     let linkNote: String
     let draw: @MainActor (PosterClient.Kind) async throws(APIError) -> Data
-    let makeLink: @MainActor () async throws(APIError) -> URL
+    /// Nil when there is only the image to share (a show's recap).
+    var makeLink: (@MainActor () async throws(APIError) -> URL)?
     var drawingLabel = "Drawing your poster…"
 
     @State private var kind: PosterClient.Kind = .feed
@@ -342,7 +343,7 @@ struct ServerPosterImages: View {
                         Label("Share link", systemImage: "link")
                     }
                     .buttonStyle(.brandSecondary)
-                } else {
+                } else if makeLink != nil {
                     Button {
                         Task { await getLink() }
                     } label: {
@@ -381,6 +382,7 @@ struct ServerPosterImages: View {
     }
 
     private func getLink() async {
+        guard let makeLink else { return }
         linking = true
         linkProblem = nil
         defer { linking = false }
