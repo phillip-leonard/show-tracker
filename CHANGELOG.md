@@ -4,6 +4,28 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.78] — 2026-12-22
+
+Ships in **iOS 3.13.94** (Capacitor) and native 4.2.9. The native screen follows
+in its own PR; until then the app opens the web page.
+
+**A map of everywhere you've seen a show** (`/stats/map/`).
+
+- **Server:** `userStats/{uid}.places` (`netlify/functions/lib/showPlaces.js`):
+  each city with its coordinates, show count, first and last show and counts by
+  year, plus the number of cities, US states and countries. Written with the
+  user's other numbers, so web and native agree. Never in `publicUserStats`.
+- **Nothing is guessed.** A show is placed only when its city, state and
+  country are one place in `config/map-cities.json` (GeoNames, 97,000 places,
+  every US and Canadian town with a known population). The rest are listed
+  under the map, and picking the right one saves it on those shows.
+- **Shows from setlist.fm now keep the state** (US and Canada). It was dropped
+  when a show was added, which is why "Portland" could be either one. Shows
+  already saved are unchanged.
+- **Map:** Leaflet and OpenStreetMap tiles, loaded only on this page. The same
+  places are listed under it for screen readers and when tiles don't load.
+- `updateShowData` answers whether the write worked.
+
 ## [5.60.76] — 2026-12-22
 
 Ships in **iOS 3.13.92** (Capacitor) and **native 4.2.6**, which only learns the

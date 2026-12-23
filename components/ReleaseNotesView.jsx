@@ -16,6 +16,17 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.78',
+      date: 'December 22, 2026',
+      title: 'Your Show Map',
+      changes: [
+        'See everywhere you’ve seen live music on a map, with your city, state and country counts. It’s the Map tab in Stats, and you can look at one year at a time',
+        'Pick a city to see your shows there',
+        'If a show’s city could be more than one place, such as Portland, we ask you instead of guessing. New shows from setlist.fm save the state, so it comes up less often',
+        'Only you can see your map, and it never asks for your location',
+      ]
+    },
+    {
       version: '5.60.76',
       date: 'December 22, 2026',
       title: 'Tour Dates',

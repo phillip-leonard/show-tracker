@@ -13,6 +13,7 @@ struct ParityRoutesTests {
     /// portal (excluded).
     static let decidedWeb: Set<String> = [
         "/discover", "/scan-import", "/venue-dashboard", "/meetups", "/release-notes", "/admin", "/admin/venue-verifications",
+        "/stats/map", // until the native screen
         "/tour-dates", // until the native screen (4.2.7)
     ]
 

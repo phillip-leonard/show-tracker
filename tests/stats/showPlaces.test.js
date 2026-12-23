@@ -1,0 +1,129 @@
+/**
+ * The show map's places (5.60.78): what is placed, what is never guessed,
+ * and who can read it.
+ *
+ *   node tests/stats/showPlaces.test.js            check
+ *   node tests/stats/showPlaces.test.js --update   rewrite fixtures/show-map/map.json
+ */
+
+const { test, run } = require('../email/harness');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { createFakeDb } = require('../email/fakeFirestore');
+const { computePlaces } = require('../../netlify/functions/lib/showPlaces');
+const { recomputeUserStats, rebuildAllStats } = require('../../netlify/functions/lib/userStats');
+const { showDataFromSetlistfm, showDataFromSetlistfmRow } = require('../../lib/showInputs');
+const { mapYears, placesForYear, groupPlaces, placeLabel, optionLabel, optionFields } = require('../../lib/showMap');
+
+const ROOT = path.join(__dirname, '..', '..');
+const FILE = path.join(ROOT, 'fixtures', 'show-map', 'map.json');
+const fixture = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+
+const views = (places) => ({
+  years: mapYears(places),
+  year2024: { cities: placesForYear(places, '2024').cities.map((c) => [placeLabel(c), c.shows]), counts: placesForYear(places, '2024').counts },
+  groups: groupPlaces(places.cities).map((g) => ({ name: g.name, shows: g.shows, states: g.states.map((s) => ({ state: s.state, cities: s.cities.map((c) => c.name) })) })),
+  options: places.unplaced.map((u) => u.options.map(optionLabel)),
+});
+
+if (process.argv.includes('--update')) {
+  const places = computePlaces(fixture.shows);
+  fs.writeFileSync(FILE, `${JSON.stringify({
+    description: 'The show map: a user\'s shows in, userStats.places out (netlify/functions/lib/showPlaces.js), and the year and list views both apps draw from it (lib/showMap.js, Core/Stats/ShowMap.swift).',
+    shows: fixture.shows, places, views: views(places),
+  }, null, 2)}\n`);
+  console.log('fixtures/show-map/map.json written');
+  process.exit(0);
+}
+
+const show = (city, state, country, extra = {}) => ({ id: `${city}-${state}`, venue: `${city} Hall`, city, state, country, date: '2024-05-05', ...extra });
+const placed = (...s) => computePlaces(s).cities.map(placeLabel);
+
+test('the shared fixture: both apps draw these places', () => {
+  const places = computePlaces(fixture.shows);
+  assert.deepStrictEqual(places, fixture.places);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(views(places))), fixture.views);
+});
+
+test('cities that share a name are told apart by state and country', () => {
+  assert.deepStrictEqual(placed(show('Paris', 'TX', 'United States'), show('Paris', '', 'France')).sort(), ['Paris, France', 'Paris, TX']);
+  assert.deepStrictEqual(placed(show('London', 'ON', 'Canada'), show('London', '', 'United Kingdom')).sort(), ['London, ON, Canada', 'London, United Kingdom']);
+  assert.deepStrictEqual(placed(show('Portland', 'OR', ''), show('Portland', 'Maine', 'USA')).sort(), ['Portland, ME', 'Portland, OR']);
+  assert.deepStrictEqual(placed(show('Morrison, CO', '', '')), ['Morrison, CO'], 'a state typed into the city');
+  assert.deepStrictEqual(placed(show('Perth', 'WA', 'Australia')), ['Perth, Australia'], "WA isn't Washington there");
+});
+
+test('an unclear city is listed with what it could be, never guessed', () => {
+  const p = computePlaces([show('Springfield', '', 'United States'), show('Denver', '', 'United States'), show('Nowhereville', '', 'United States'), show('', '', '')]);
+  assert.deepStrictEqual(p.cities, []);
+  assert.deepStrictEqual(p.counts, { cities: 0, states: 0, countries: 0 });
+  assert.strictEqual(p.unplacedShows, 4);
+  const by = Object.fromEntries(p.unplaced.map((u) => [u.city || 'none', u]));
+  assert.strictEqual(by.Springfield.reason, 'ambiguous');
+  assert.ok(by.Springfield.options.length > 3);
+  assert.strictEqual(by.Denver.options[0].state, 'CO', 'the biggest is offered first');
+  assert.strictEqual(by.Nowhereville.reason, 'unknown');
+  assert.strictEqual(by.none.reason, 'no-city');
+});
+
+test('picking an option places the show', () => {
+  const s = show('Springfield', '', '');
+  const option = computePlaces([s]).unplaced[0].options.find((o) => o.state === 'IL');
+  assert.deepStrictEqual(optionFields(option), { state: 'IL', country: 'United States' });
+  assert.deepStrictEqual(placed({ ...s, ...optionFields(option) }), ['Springfield, IL']);
+});
+
+test("a missing state comes from the user's own shows at that venue, unless they disagree", () => {
+  const at = (id, state) => show('Portland', state, 'United States', { id, venue: 'State Theatre' });
+  assert.strictEqual(computePlaces([at('1', 'ME'), at('2', '')]).cities[0].shows, 2);
+  assert.strictEqual(computePlaces([at('1', 'ME'), at('2', ''), at('3', 'OR')]).unplacedShows, 1);
+});
+
+test('accents, "St." and small venue towns are found', () => {
+  assert.deepStrictEqual(placed(show('Zürich', '', 'Switzerland'), show('Zurich', '', 'Switzerland')), ['Zürich, Switzerland']);
+  assert.deepStrictEqual(placed(show('Saint Louis', 'MO', 'US')), ['Saint Louis, MO']);
+  const bethel = computePlaces([show('Bethel', 'NY', 'US')]).cities[0];
+  assert.ok(bethel.lng < -74.5, 'the Bethel with Bethel Woods, not the one near Connecticut');
+  for (const [c, s] of [['Morrison', 'CO'], ['George', 'WA'], ['Rothbury', 'MI'], ['Holmdel', 'NJ'], ['Darien Center', 'NY'], ['East Troy', 'WI']]) {
+    assert.deepStrictEqual(placed(show(c, s, 'United States')), [`${c}, ${s}`]);
+  }
+});
+
+test('shows from setlist.fm keep a US or Canadian state, and no other region code', () => {
+  const sl = (stateCode, country) => ({ venue: { city: { name: 'X', stateCode, country } } });
+  assert.strictEqual(showDataFromSetlistfm(sl('OR', { code: 'US', name: 'United States' })).state, 'OR');
+  assert.strictEqual(showDataFromSetlistfm(sl('ON', { name: 'Canada' })).state, 'ON');
+  assert.strictEqual(showDataFromSetlistfm(sl('ENG', { code: 'GB', name: 'United Kingdom' })).state, '');
+  assert.strictEqual(showDataFromSetlistfm(sl('07', { name: 'Netherlands' })).state, '');
+  assert.strictEqual(showDataFromSetlistfmRow({ state: 'CO', country: 'United States' }).state, 'CO');
+  assert.strictEqual(showDataFromSetlistfmRow({ state: 'Colorado', country: 'United States' }).state, '', 'a cached row from before');
+});
+
+test("places are on the user's own stats only", async () => {
+  const db = createFakeDb();
+  db._put('userProfiles/a', { firstName: 'A' });
+  db._put('users/a/shows/1', { artist: 'Goose', venue: 'Red Rocks', city: 'Morrison', state: 'CO', country: 'United States', date: '2025-06-01' });
+  await rebuildAllStats(db);
+  assert.deepStrictEqual(db._get('userStats/a').places.cities[0].ids, ['1']);
+  await recomputeUserStats(db, 'a');
+  assert.strictEqual(db._get('userStats/a').places.counts.cities, 1);
+  assert.strictEqual(db._get('publicUserStats/a').places, undefined);
+  assert.ok(!JSON.stringify(db._get('communityStats/global')).includes('39.6'), 'and not in the community numbers');
+});
+
+test('1,000 shows in 1,000 cities stay well under the 1 MB document limit', () => {
+  const rows = require('../../config/map-cities.json').filter((r) => r[1]).slice(0, 1000);
+  const p = computePlaces(rows.map(([city, state], i) => show(city, state, '', { id: String(1700000000000 + i) })));
+  assert.ok(JSON.stringify(p).length < 400 * 1024);
+});
+
+test('the map page never asks for a location, and only it loads the map', () => {
+  const files = ['app/stats/map/page.jsx', 'components/stats/map/PlacesMap.jsx', 'components/stats/map/UnplacedShows.jsx'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  files.forEach((f) => assert.ok(!/geolocation/i.test(f)));
+  assert.ok(/ssr: false/.test(files[0]) && !/from 'leaflet'/.test(files[0]));
+  assert.ok(files[1].includes('openstreetmap.org/copyright'));
+  assert.ok(files[0].includes('geonames.org'));
+});
+
+run();

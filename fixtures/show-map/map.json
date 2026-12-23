@@ -1,0 +1,557 @@
+{
+  "description": "The show map: a user's shows in, userStats.places out (netlify/functions/lib/showPlaces.js), and the year and list views both apps draw from it (lib/showMap.js, Core/Stats/ShowMap.swift).",
+  "shows": [
+    {
+      "id": "1",
+      "artist": "Goose",
+      "venue": "Red Rocks Amphitheatre",
+      "city": "Morrison",
+      "state": "CO",
+      "country": "United States",
+      "date": "2023-06-10"
+    },
+    {
+      "id": "2",
+      "artist": "Goose",
+      "venue": "Red Rocks Amphitheatre",
+      "city": "Morrison",
+      "state": "",
+      "country": "United States",
+      "date": "2024-06-11"
+    },
+    {
+      "id": "3",
+      "artist": "Phish",
+      "venue": "Madison Square Garden",
+      "city": "New York",
+      "state": "NY",
+      "country": "United States",
+      "date": "2023-12-31"
+    },
+    {
+      "id": "4",
+      "artist": "Phish",
+      "venue": "Madison Square Garden",
+      "city": "New York",
+      "state": "NY",
+      "country": "United States",
+      "date": "2024-12-31"
+    },
+    {
+      "id": "5",
+      "artist": "Phish",
+      "venue": "Madison Square Garden",
+      "city": "New York",
+      "state": "",
+      "country": "United States",
+      "date": "30-12-2024"
+    },
+    {
+      "id": "6",
+      "artist": "Billy Strings",
+      "venue": "Moda Center",
+      "city": "Portland",
+      "state": "OR",
+      "country": "United States",
+      "date": "2024-02-02"
+    },
+    {
+      "id": "7",
+      "artist": "Goose",
+      "venue": "State Theatre",
+      "city": "Portland",
+      "state": "ME",
+      "country": "United States",
+      "date": "2022-03-03"
+    },
+    {
+      "id": "8",
+      "artist": "Goose",
+      "venue": "Paradiso",
+      "city": "Amsterdam",
+      "state": "",
+      "country": "Netherlands",
+      "date": "2024-10-01"
+    },
+    {
+      "id": "9",
+      "artist": "Phish",
+      "venue": "Love Civic Center",
+      "city": "Paris",
+      "state": "TX",
+      "country": "USA",
+      "date": "2021-01-01"
+    },
+    {
+      "id": "10",
+      "artist": "Phish",
+      "venue": "Olympia",
+      "city": "Paris",
+      "state": "",
+      "country": "France",
+      "date": "2022-07-07"
+    },
+    {
+      "id": "11",
+      "artist": "Goose",
+      "venue": "London Music Hall",
+      "city": "London",
+      "state": "ON",
+      "country": "Canada",
+      "date": "2022-04-04"
+    },
+    {
+      "id": "12",
+      "artist": "Goose",
+      "venue": "Koko",
+      "city": "London",
+      "state": "",
+      "country": "United Kingdom",
+      "date": "2022-05-05"
+    },
+    {
+      "id": "13",
+      "artist": "Björk",
+      "venue": "Hallenstadion",
+      "city": "Zürich",
+      "state": "",
+      "country": "Switzerland",
+      "date": "2019-01-01"
+    },
+    {
+      "id": "14",
+      "artist": "Ween",
+      "venue": "Old State Capitol",
+      "city": "Springfield",
+      "state": "",
+      "country": "United States",
+      "date": "2018-08-08"
+    },
+    {
+      "id": "15",
+      "artist": "Ween",
+      "venue": "Barn",
+      "city": "Nowhereville",
+      "state": "",
+      "country": "United States",
+      "date": "2018-08-09"
+    },
+    {
+      "id": "16",
+      "artist": "Ween",
+      "venue": "",
+      "city": "",
+      "state": "",
+      "country": "",
+      "date": "2018"
+    }
+  ],
+  "places": {
+    "cities": [
+      {
+        "name": "New York",
+        "state": "NY",
+        "country": "US",
+        "countryName": "United States",
+        "lat": 40.714,
+        "lng": -74.006,
+        "shows": 3,
+        "first": "2023-12-31",
+        "last": "2024-12-31",
+        "years": {
+          "2023": 1,
+          "2024": 2
+        },
+        "ids": [
+          "3",
+          "4",
+          "5"
+        ]
+      },
+      {
+        "name": "Morrison",
+        "state": "CO",
+        "country": "US",
+        "countryName": "United States",
+        "lat": 39.654,
+        "lng": -105.191,
+        "shows": 2,
+        "first": "2023-06-10",
+        "last": "2024-06-11",
+        "years": {
+          "2023": 1,
+          "2024": 1
+        },
+        "ids": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "name": "Amsterdam",
+        "state": null,
+        "country": "NL",
+        "countryName": "Netherlands",
+        "lat": 52.374,
+        "lng": 4.89,
+        "shows": 1,
+        "first": "2024-10-01",
+        "last": "2024-10-01",
+        "years": {
+          "2024": 1
+        },
+        "ids": [
+          "8"
+        ]
+      },
+      {
+        "name": "London",
+        "state": null,
+        "country": "GB",
+        "countryName": "United Kingdom",
+        "lat": 51.509,
+        "lng": -0.126,
+        "shows": 1,
+        "first": "2022-05-05",
+        "last": "2022-05-05",
+        "years": {
+          "2022": 1
+        },
+        "ids": [
+          "12"
+        ]
+      },
+      {
+        "name": "London",
+        "state": "ON",
+        "country": "CA",
+        "countryName": "Canada",
+        "lat": 42.983,
+        "lng": -81.233,
+        "shows": 1,
+        "first": "2022-04-04",
+        "last": "2022-04-04",
+        "years": {
+          "2022": 1
+        },
+        "ids": [
+          "11"
+        ]
+      },
+      {
+        "name": "Paris",
+        "state": null,
+        "country": "FR",
+        "countryName": "France",
+        "lat": 48.853,
+        "lng": 2.349,
+        "shows": 1,
+        "first": "2022-07-07",
+        "last": "2022-07-07",
+        "years": {
+          "2022": 1
+        },
+        "ids": [
+          "10"
+        ]
+      },
+      {
+        "name": "Paris",
+        "state": "TX",
+        "country": "US",
+        "countryName": "United States",
+        "lat": 33.661,
+        "lng": -95.556,
+        "shows": 1,
+        "first": "2021-01-01",
+        "last": "2021-01-01",
+        "years": {
+          "2021": 1
+        },
+        "ids": [
+          "9"
+        ]
+      },
+      {
+        "name": "Portland",
+        "state": "ME",
+        "country": "US",
+        "countryName": "United States",
+        "lat": 43.657,
+        "lng": -70.259,
+        "shows": 1,
+        "first": "2022-03-03",
+        "last": "2022-03-03",
+        "years": {
+          "2022": 1
+        },
+        "ids": [
+          "7"
+        ]
+      },
+      {
+        "name": "Portland",
+        "state": "OR",
+        "country": "US",
+        "countryName": "United States",
+        "lat": 45.523,
+        "lng": -122.676,
+        "shows": 1,
+        "first": "2024-02-02",
+        "last": "2024-02-02",
+        "years": {
+          "2024": 1
+        },
+        "ids": [
+          "6"
+        ]
+      },
+      {
+        "name": "Zürich",
+        "state": null,
+        "country": "CH",
+        "countryName": "Switzerland",
+        "lat": 47.367,
+        "lng": 8.55,
+        "shows": 1,
+        "first": "2019-01-01",
+        "last": "2019-01-01",
+        "years": {
+          "2019": 1
+        },
+        "ids": [
+          "13"
+        ]
+      }
+    ],
+    "counts": {
+      "cities": 10,
+      "states": 5,
+      "countries": 6
+    },
+    "unplaced": [
+      {
+        "venue": "Barn",
+        "city": "Nowhereville",
+        "state": null,
+        "country": "United States",
+        "reason": "unknown",
+        "options": [],
+        "ids": [
+          "15"
+        ]
+      },
+      {
+        "venue": null,
+        "city": null,
+        "state": null,
+        "country": null,
+        "reason": "no-city",
+        "options": [],
+        "ids": [
+          "16"
+        ]
+      },
+      {
+        "venue": "Old State Capitol",
+        "city": "Springfield",
+        "state": null,
+        "country": "United States",
+        "reason": "ambiguous",
+        "options": [
+          {
+            "state": "MO",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "MA",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "IL",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "OR",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "OH",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "VA",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "PA",
+            "country": "US",
+            "countryName": "United States"
+          },
+          {
+            "state": "NJ",
+            "country": "US",
+            "countryName": "United States"
+          }
+        ],
+        "ids": [
+          "14"
+        ]
+      }
+    ],
+    "placedShows": 13,
+    "unplacedShows": 3
+  },
+  "views": {
+    "years": [
+      "2024",
+      "2023",
+      "2022",
+      "2021",
+      "2019"
+    ],
+    "year2024": {
+      "cities": [
+        [
+          "New York, NY",
+          2
+        ],
+        [
+          "Amsterdam, Netherlands",
+          1
+        ],
+        [
+          "Morrison, CO",
+          1
+        ],
+        [
+          "Portland, OR",
+          1
+        ]
+      ],
+      "counts": {
+        "cities": 4,
+        "states": 3,
+        "countries": 2
+      }
+    },
+    "groups": [
+      {
+        "name": "United States",
+        "shows": 8,
+        "states": [
+          {
+            "state": "CO",
+            "cities": [
+              "Morrison"
+            ]
+          },
+          {
+            "state": "ME",
+            "cities": [
+              "Portland"
+            ]
+          },
+          {
+            "state": "NY",
+            "cities": [
+              "New York"
+            ]
+          },
+          {
+            "state": "OR",
+            "cities": [
+              "Portland"
+            ]
+          },
+          {
+            "state": "TX",
+            "cities": [
+              "Paris"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Canada",
+        "shows": 1,
+        "states": [
+          {
+            "state": "ON",
+            "cities": [
+              "London"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "France",
+        "shows": 1,
+        "states": [
+          {
+            "state": "",
+            "cities": [
+              "Paris"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Netherlands",
+        "shows": 1,
+        "states": [
+          {
+            "state": "",
+            "cities": [
+              "Amsterdam"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Switzerland",
+        "shows": 1,
+        "states": [
+          {
+            "state": "",
+            "cities": [
+              "Zürich"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "United Kingdom",
+        "shows": 1,
+        "states": [
+          {
+            "state": "",
+            "cities": [
+              "London"
+            ]
+          }
+        ]
+      }
+    ],
+    "options": [
+      [],
+      [],
+      [
+        "MO",
+        "MA",
+        "IL",
+        "OR",
+        "OH",
+        "VA",
+        "PA",
+        "NJ"
+      ]
+    ]
+  }
+}

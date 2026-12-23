@@ -20,6 +20,7 @@
           "name": "Madison Square Garden",
           "city": {
             "name": "New York",
+            "stateCode": "NY",
             "country": {
               "name": "United States"
             }
@@ -73,6 +74,7 @@
       "venue": "Madison Square Garden",
       "city": "New York",
       "country": "United States",
+      "state": "NY",
       "date": "2024-12-31",
       "setlist": [
         {
