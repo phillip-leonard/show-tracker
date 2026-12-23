@@ -146,14 +146,14 @@ export default function LandingPage({ onSignUp, onSignIn, onGuest, communityStat
                 <span className="lp-score">9.6</span>
                 <span className="lp-score-sub">/10 · your rating</span>
               </div>
-              <div className="lp-card-setlist-head">Set II — Sgt. Pepper&apos;s, front to back</div>
+              <div className="lp-card-setlist-head">Set II: The White Album, front to back</div>
               <div className="lp-card-setlist">
-                <div><span className="lp-num">01</span>I Saw Her Standing There</div>
-                <div><span className="lp-num">04</span>Getting Better</div>
-                <div><span className="lp-num">02</span>With a Little Help</div>
-                <div><span className="lp-num">05</span>Fixing a Hole</div>
-                <div><span className="lp-num">03</span>Lucy in the Sky</div>
-                <div><span className="lp-num">06</span>She&apos;s Leaving Home</div>
+                <div><span className="lp-num">01</span>Back in the U.S.S.R.</div>
+                <div><span className="lp-num">02</span>Dear Prudence</div>
+                <div><span className="lp-num">03</span>Glass Onion</div>
+                <div><span className="lp-num">04</span>Ob-La-Di, Ob-La-Da</div>
+                <div><span className="lp-num">05</span>Wild Honey Pie</div>
+                <div><span className="lp-num">06</span>The Continuing Story of Bungalow Bill</div>
               </div>
             </div>
           </div>
@@ -176,12 +176,13 @@ export default function LandingPage({ onSignUp, onSignIn, onGuest, communityStat
                 <span>Apple Music</span>
               </>
             )}
-            {/* Only sources the app actually pulls setlists from today:
-                setlist.fm for everything, elgoose.net for Goose
-                (lib/setlistSources.js). phish.net is wired up but not
-                live (no PHISHNET_API_KEY on Netlify); add it here when it
-                is. Bandsintown and relisten.net are not setlist sources. */}
+            {/* Only sources the app actually pulls setlists from today
+                (lib/setlistSources.js): setlist.fm for everything, and a
+                band's own archive where one is enabled. Bandsintown and
+                relisten.net are not setlist sources. */}
+            <span>phish.net</span>
             <span>elgoose.net</span>
+            <span>Internet Archive</span>
           </div>
         </div>
       </div>
@@ -314,11 +315,13 @@ export default function LandingPage({ onSignUp, onSignIn, onGuest, communityStat
                   </div>
                   <h3>My shows</h3>
                   <div className="lp-app-shows">
+                    {/* Sample shows, all real, rated out of 10 like the app. Phish
+                        carries the same rating as the hero card above. */}
                     {[
-                      { date: 'Oct 31 · 1994', artist: 'Phish', venue: 'Glens Falls Civic Center', tags: [['amber', '★ 4.8'], ['green', 'Beatles']] },
-                      { date: 'Sep 14 · 2024', artist: 'Billy Strings', venue: "Dick's Sporting Goods Park", tags: [['amber', '★ 4.9'], ['green', '3N Run']] },
-                      { date: 'Nov 01 · 2023', artist: 'Goose', venue: 'Radio City Music Hall', tags: [['amber', '★ 4.7']] },
-                      { date: 'Mar 02 · 2025', artist: 'Trey Anastasio Band', venue: 'Beacon Theatre · NYC', tags: [['amber', '★ 4.5']] },
+                      { date: 'Oct 31 · 1994', artist: 'Phish', venue: 'Glens Falls Civic Center', tags: [['amber', '★ 9.6'], ['green', 'White Album']] },
+                      { date: 'Feb 17 · 2024', artist: 'Billy Strings', venue: 'ExploreAsheville.com Arena', tags: [['amber', '★ 9.4'], ['green', '3N Run']] },
+                      { date: 'Jun 24 · 2022', artist: 'Goose', venue: 'Radio City Music Hall', tags: [['amber', '★ 9.2']] },
+                      { date: 'Nov 29 · 2025', artist: 'Trey Anastasio Band', venue: 'Beacon Theatre · NYC', tags: [['amber', '★ 9.0']] },
                     ].map((show) => (
                       <div key={show.artist + show.date} className="lp-app-show">
                         <div className="lp-s-date">{show.date}</div>
@@ -368,7 +371,7 @@ export default function LandingPage({ onSignUp, onSignIn, onGuest, communityStat
               <div style={{ background: 'var(--lp-bg-surface)', borderRadius: 8, padding: '10px 14px', fontFamily: 'source-code-pro, monospace', fontSize: 11, color: 'var(--lp-text-secondary)', border: '1px solid var(--lp-border-subtle)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ color: 'var(--lp-green-primary)' }}>●</span>Phish · Glens Falls · 1994
               </div>
-              <div style={{ marginTop: 10, fontSize: 11, color: 'var(--lp-text-muted)' }}>→ adds date, venue and all 23 songs from setlist.fm</div>
+              <div style={{ marginTop: 10, fontSize: 11, color: 'var(--lp-text-muted)' }}>→ adds date, venue and the full setlist</div>
             </div>
             <div className="lp-step-num">Step 01</div>
             <h3>Import anything</h3>
@@ -377,12 +380,12 @@ export default function LandingPage({ onSignUp, onSignIn, onGuest, communityStat
           <Card padding="none" className="lp-step">
             <div className="lp-step-visual">
               <div style={{ fontFamily: 'source-code-pro, monospace', fontSize: 12, color: 'var(--lp-text-muted)', marginBottom: 10 }}>RATE &amp; NOTE</div>
-              <div style={{ fontSize: 22, color: 'var(--lp-amber)', letterSpacing: 2, marginBottom: 8 }}>★★★★★</div>
+              <div style={{ fontSize: 22, color: 'var(--lp-amber)', fontWeight: 700, marginBottom: 8 }}>★ 9.6<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--lp-text-muted)' }}>/10</span></div>
               <div style={{ fontSize: 12, color: 'var(--lp-text-secondary)', fontStyle: 'italic' }}>&quot;Type II Tweezer &gt; Makisupa. Ghost encore. Life-changing.&quot;</div>
             </div>
             <div className="lp-step-num">Step 02</div>
             <h3>Remember the night</h3>
-            <p>Star ratings, notes, photos. Tag the highlights so you can find them years later.</p>
+            <p>Ratings out of 10, notes, photos. Tag the highlights so you can find them years later.</p>
           </Card>
           <Card padding="none" className="lp-step">
             <div className="lp-step-visual">
