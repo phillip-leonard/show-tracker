@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mysetlists-v5.60.76';
+const CACHE_NAME = 'mysetlists-v5.60.77';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

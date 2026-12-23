@@ -375,6 +375,28 @@ async function main() {
     await assertFails(anon().doc('adminAuditLog/a1').get());
   });
 
+  // ── Venue documents (5.60.77) ────────────────────────────────────
+  await test('venues: nobody makes one that is already theirs; the owner edits details, not ownership', async () => {
+    const empty = {
+      venueKey: 'the barn::lyons', name: 'The Barn', city: 'Lyons', country: '', isVerified: false, verifiedDate: null,
+      verifiedOwnerUid: null, officialWebsite: null, officialEmail: null, capacity: null, yearOpened: null, phone: null,
+      address: null, bio: null, createdAt: ts(), updatedAt: ts(),
+    };
+    await assertFails(as(MALLORY).doc('venues/a::b').set({ ...empty, isVerified: true, verifiedOwnerUid: MALLORY }));
+    await assertFails(as(MALLORY).doc('venues/a::b').set({ ...empty, verifiedOwnerUid: MALLORY }));
+    await assertFails(as(MALLORY).doc('venues/a::b').set({ ...empty, officialWebsite: 'https://evil.example' }));
+    await assertSucceeds(as(ALICE).doc('venues/the barn::lyons').set(empty, { merge: true }));
+    await assertFails(as(ALICE).doc('venues/the barn::lyons').update({ isVerified: true, verifiedOwnerUid: ALICE }));
+    await assertFails(as(MALLORY).doc('venues/the barn::lyons').update({ doorTimes: '7 PM' }));
+    await assertSucceeds(admin().doc('venues/the barn::lyons').update({ isVerified: true, verifiedDate: ts(), verifiedOwnerUid: ALICE, officialEmail: 'alice@example.com', updatedAt: ts() }));
+    await assertSucceeds(as(ALICE).doc('venues/the barn::lyons').update({ doorTimes: '7 PM', coatCheck: null, address: '1 Main St', bio: 'Hi', capacity: 400, updatedAt: ts() }));
+    await assertFails(as(ALICE).doc('venues/the barn::lyons').update({ verifiedOwnerUid: MALLORY }));
+    await assertFails(as(ALICE).doc('venues/the barn::lyons').update({ name: 'Madison Square Garden' }));
+    await assertFails(as(MALLORY).doc('venues/the barn::lyons').update({ doorTimes: 'never' }));
+    await assertFails(as(MALLORY).doc('venueInfo/x').get());
+    await assertFails(as(MALLORY).doc('venueInfo/x').set({ venue: { address: 'x' } }));
+  });
+
   await testEnv.cleanup();
   console.log(`\n${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

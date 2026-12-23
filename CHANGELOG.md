@@ -4,6 +4,29 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.77] — 2026-12-22
+
+Ships in **iOS 3.13.93** (Capacitor). The native screen follows in its own PR.
+
+**Venue pages say where the venue is and what to know before you go.**
+
+- **`venue-info`** (new function): a venue's address, coordinates, parking,
+  accessible seating, rules and box office from Ticketmaster, matched by name,
+  city, state and country, never by the nearest guess. Kept for everyone in
+  `venueInfo` (server only) for 30 days, 7 when Ticketmaster has no such venue.
+  40 lookups per person and 1,000 in all per day, so the daily followed-band
+  job keeps its share of the quota.
+- **Map** on the website: OpenStreetMap's own embed, loaded only when it's in
+  view. Directions, bars and restaurants nearby open Google Maps. Nothing asks
+  for the device's location.
+- **From the venue:** a verified venue can add doors, coat check, bags, ages,
+  parking, transit, food and accessibility in its dashboard. No venue website
+  is read automatically: door times and coat check have no reliable source.
+- **Security (`firestore.rules`, needs a deploy):** any account could create a
+  venue document already marked verified and owned by itself. A new one must now
+  be unverified and empty, and an owner can't change who owns the venue, its
+  name or its place. The admin check is the shared `isAdmin()`.
+
 ## [5.60.76] — 2026-12-22
 
 Ships in **iOS 3.13.92** (Capacitor) and **native 4.2.6**, which only learns the
