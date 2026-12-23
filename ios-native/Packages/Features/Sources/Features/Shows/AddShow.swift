@@ -60,13 +60,13 @@ struct AddShowSheet: View {
                 Section {
                     if isGuest {
                         Button { upgrading = true } label: {
-                            row("Import shows", "Create an account to import from a screenshot or a spreadsheet.", "square.and.arrow.down")
+                            row("Import shows", "Create an account to import from setlist.fm, a spreadsheet or a screenshot.", "square.and.arrow.down")
                         }
                     } else {
                         NavigationLink {
                             ImportShowsView { dismiss() }
                         } label: {
-                            row("Import shows", "From a spreadsheet (.csv or .xlsx), or a screenshot of your past events.", "square.and.arrow.down")
+                            row("Import shows", "From your setlist.fm account, a spreadsheet, or a screenshot of your past events.", "square.and.arrow.down")
                         }
                     }
                 }

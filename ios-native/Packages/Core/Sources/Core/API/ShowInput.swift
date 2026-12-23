@@ -20,6 +20,9 @@ public struct ShowInput: Codable, Hashable, Sendable {
         case manual(ManualShow, UserFields)
         /// A spreadsheet row (lib/importSheet.js showDataFor's output), passed through.
         case csvRow([String: JSONValue])
+        /// A row of a setlist.fm account's attended list (an account only): no
+        /// setlist is kept from setlist.fm (AttendedImport.swift).
+        case setlistfmAttended(row: JSONValue)
         case festivalRow(SetlistfmSource, festivalId: String, UserFields)
         /// A friend's tag the caller accepts (an account only).
         case tag(tagId: String, asPastShow: Bool)
@@ -108,6 +111,8 @@ public struct ShowInput: Codable, Hashable, Sendable {
             try c.encodeIfPresent(m.tour, forKey: .tour); try c.encodeIfPresent(m.setlist, forKey: .setlist); try user(u)
         case .festivalRow(let s, let festivalId, let u):
             try c.encode("festival-row", forKey: .kind); try source(s); try c.encode(festivalId, forKey: .festivalId); try user(u)
+        case .setlistfmAttended(let row):
+            try c.encode("setlistfm-attended", forKey: .kind); try c.encode(row, forKey: .row)
         case .tag(let tagId, let asPastShow):
             try c.encode("tag", forKey: .kind); try c.encode(tagId, forKey: .tagId)
             if asPastShow { try c.encode(true, forKey: .asPastShow) }
@@ -145,6 +150,7 @@ public struct ShowInput: Codable, Hashable, Sendable {
             for k in ["kind", "showId", "confirmPossible"] { all[k] = nil }
             kind = .csvRow(all)
         case "festival-row": kind = .festivalRow(try source(), festivalId: try c.decode(String.self, forKey: .festivalId), user)
+        case "setlistfm-attended": kind = .setlistfmAttended(row: try c.decode(JSONValue.self, forKey: .row))
         case "tag": kind = .tag(tagId: try c.decode(String.self, forKey: .tagId), asPastShow: try c.decodeIfPresent(Bool.self, forKey: .asPastShow) ?? false)
         case "email-tag": kind = .emailTag(pendingEmailTagId: try c.decode(String.self, forKey: .pendingEmailTagId))
         case "upcoming": kind = .upcoming(upcomingId: try c.decode(String.self, forKey: .upcomingId), setlistfmId: try c.decodeIfPresent(String.self, forKey: .setlistfmId), user)

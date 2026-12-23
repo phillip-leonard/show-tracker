@@ -36,6 +36,7 @@ extension ShowsStore {
     public var setlistfmSearch: SetlistfmSearch? { api.map(SetlistfmSearch.init(api:)) }
     public var ticketScan: TicketScan? { api.map(TicketScan.init(api:)) }
     public var sheetImporter: SheetImporter? { api.map(SheetImporter.init(api:)) }
+    public var attendedSource: AttendedSource? { api.map(AttendedSource.init(api:)) }
 
     /// Adds a show: into the outbox, then committed. `display` is what the
     /// "Waiting to sync" row shows until the server has it.
@@ -110,6 +111,37 @@ extension ShowsStore {
         }
         if outcomes.contains(.added) { requestStatsRecompute() }
         return outcomes
+    }
+
+    /// One batch of a setlist.fm account import (AttendedImport.swift), at
+    /// most 25. Not kept in the outbox: importing again adds what's missing,
+    /// and hundreds of "Waiting to sync" rows would bury the list.
+    func commitAttended(_ inputs: [ShowInput]) async -> AttendedCommit {
+        guard let uid, let api else { return .refused("Sign in to add shows.") }
+        let answer: NormalizeShowBatchResponse
+        do {
+            answer = try await api.post("normalize-show", NormalizeShowRequest.batch(inputs, .commit), as: NormalizeShowBatchResponse.self)
+        } catch {
+            if case .rateLimited = error { return .limit }
+            if case .refused(let text, _) = Self.verdict(error) { return .refused(text) }
+            return .unreachable
+        }
+        guard self.uid == uid else { return .refused("You signed out. What was saved is in that account.") }
+        var outcomes: [ImportCommit] = []
+        for (i, input) in inputs.enumerated() {
+            guard answer.results.indices.contains(i) else { outcomes.append(.refused("")); continue }
+            let r = answer.results[i]
+            if let error = r.error { outcomes.append(.refused(error.message ?? error.code)); continue }
+            switch Self.verdict(r, showId: input.showId ?? "") {
+            case .added(let id): justAdded.insert(id); outcomes.append(.added)
+            case .alreadyThere: outcomes.append(.alreadyThere)
+            case .needsAnswer: outcomes.append(.skippedPossible)
+            case .refused(let text, _): outcomes.append(.refused(text))
+            case .wait: outcomes.append(.refused(""))
+            }
+        }
+        if outcomes.contains(.added) { requestStatsRecompute() }
+        return .answered(outcomes)
     }
 
     /// The answer to "Add this as a separate show?": yes sends it again with

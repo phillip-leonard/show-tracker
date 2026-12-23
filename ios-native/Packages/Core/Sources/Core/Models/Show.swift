@@ -52,6 +52,9 @@ public struct Show: Decodable, Identifiable, Hashable, Sendable {
     public var sourceShowId: String?
     public var sourcePermalink: String?
     public var setlistNotes: String?
+    /// `setlistfm-attended`: imported from a setlist.fm account, whose
+    /// setlist we aren't allowed to keep (lib/showInputs.js setlistWithheld).
+    public var setlistOmitted: String?
     /// ISO string, not a Timestamp.
     public var setlistFetchedAt: String?
     public var sourceLicenseUrl: String?
@@ -69,11 +72,14 @@ public struct Show: Decodable, Identifiable, Hashable, Sendable {
     /// The calendar day, `YYYY-MM-DD`, or `""` when the stored date can't be read.
     public var isoDate: String { ShowDate.isoDay(date) }
 
+    /// No setlist, because setlist.fm's terms don't let us keep the one it has.
+    public var setlistWithheld: Bool { setlist.isEmpty && setlistOmitted == "setlistfm-attended" }
+
     enum CodingKeys: String, CodingKey {
         case id, artist, venue, city, country, state, date, tour, setlist, setlistfmId, setlistfmUrl,
              artistMbid, isManual, createdAt, rating, comment, venueRating, festivalId, festivalName,
              isFestival, taggedBy, taggedByUid, taggedFriendUids, archivalAudioPick, migratedFromLocal,
-             setlistSource, sourceShowId, sourcePermalink, setlistNotes, setlistFetchedAt,
+             setlistSource, sourceShowId, sourcePermalink, setlistNotes, setlistOmitted, setlistFetchedAt,
              sourceLicenseUrl, needsReview, needsReviewReason, setlistProposal, setlistSourceChange,
              normalizedVersion, needsNormalization
     }
@@ -117,6 +123,7 @@ public struct Show: Decodable, Identifiable, Hashable, Sendable {
         sourceShowId = try c.optionalText(.sourceShowId)
         sourcePermalink = try c.optionalText(.sourcePermalink)
         setlistNotes = try c.optionalText(.setlistNotes)
+        setlistOmitted = try c.optionalText(.setlistOmitted)
         setlistFetchedAt = try c.optionalText(.setlistFetchedAt)
         sourceLicenseUrl = try c.optionalText(.sourceLicenseUrl)
         needsReview = try c.flag(.needsReview)

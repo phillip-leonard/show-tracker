@@ -306,12 +306,15 @@ public enum ShowList {
     public enum SetlistStatus: Equatable, Sendable {
         case songs(Int)
         case missing
+        /// On setlist.fm, which we may link to but not copy (the account import).
+        case onSetlistfm
         /// A stored proposal (the Internet Archive backfill) waits for Accept or Keep current.
         case proposalWaiting
     }
 
     public static func setlistStatus(_ show: Show) -> SetlistStatus {
         if show.setlistProposal?.status == "pending" { return .proposalWaiting }
+        if show.setlistWithheld { return .onSetlistfm }
         return show.setlist.isEmpty ? .missing : .songs(show.setlist.count)
     }
 
