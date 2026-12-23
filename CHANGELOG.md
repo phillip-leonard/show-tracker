@@ -4,6 +4,26 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.74] — 2026-12-22
+
+Ships in **iOS 3.13.90** (Capacitor). 5.60.73 / 3.13.89 is taken by an open PR.
+
+**Export your data.** Profile has a new card that makes three files:
+`shows.csv`, `songs.csv` and `everything.json`. Accounts only, 30 files a day.
+
+- **`export-my-data`** (new function) reads the caller's own documents; the
+  verified token alone decides whose. `lib/exportData.js` picks every field by
+  name, so friends, push tokens and internal fields can't get in.
+- **setlist.fm and phish.net shows** carry only the songs the person rated,
+  noted or added, and the link to the setlist, because those sites don't let us
+  hand out their setlists. The card says so.
+- **Spreadsheet safety:** a cell starting with `=`, `+`, `-` or `@` gets a
+  leading apostrophe. The importer now takes it off again, so "+44" comes back
+  as "+44".
+- `shows.csv` can be imported back: the same shows, dates and ratings into an
+  empty account, nothing new into the original.
+- The privacy policy's "Get a Copy of Your Data" names the new card.
+
 ## [5.60.72] — 2026-12-22
 
 Ships in **iOS 3.13.88** (Capacitor). Website only; the native app is
