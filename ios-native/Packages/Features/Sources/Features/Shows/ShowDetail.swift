@@ -120,6 +120,9 @@ struct ShowDetailView: View {
                         Task { await follow.toggle(show.artist, session: session) }
                     }
                 }
+                if ShowList.isFutureDated(show, today: ShowDate.today()) {
+                    ShowVenueSections(venue: show.venue, city: show.city, state: show.state, country: show.country)
+                }
                 if showsRecap {
                     ShowRecapCard(show: show, recap: ShowCardFacts.recap(show, in: store.shows, newForYou: store.newForYou), canShare: !isGuest) {
                         withAnimation { closedRecaps = ShowRecapCard.closing(show.id, in: closedRecaps) }

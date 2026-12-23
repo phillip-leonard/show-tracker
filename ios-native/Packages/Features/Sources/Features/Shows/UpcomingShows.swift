@@ -155,6 +155,7 @@ struct UpcomingDetail: View {
                            symbol: "checkmark.seal", tint: .brand,
                            action: ("I went", { flow.run { await store.markAttended(show) } }), prominent: true)
                 }
+                if show.date >= ShowDate.today() { ShowVenueSections(venue: show.venue, city: show.city) }
             }
             .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)

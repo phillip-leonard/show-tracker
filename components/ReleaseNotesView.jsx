@@ -16,6 +16,16 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.80',
+      date: 'December 23, 2026',
+      title: 'Know the Venue Before You Go',
+      changes: [
+        'Upcoming shows now have a map of the venue, its address and directions',
+        'Find bars and restaurants near the venue from the show itself',
+        'Parking, bag rules, box office hours and more are there too, when the venue or Ticketmaster lists them',
+      ]
+    },
+    {
       version: '5.60.79',
       date: 'December 22, 2026',
       title: 'A Better Show Map',

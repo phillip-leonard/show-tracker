@@ -42,7 +42,7 @@ function Details({ title, items, children }) {
   );
 }
 
-export default function VenueInfoSection({ venue, info, name, city, state }) {
+export default function VenueInfoSection({ venue, info, name, city, state, title = 'Location and visiting' }) {
   const address = addressLine(venue, info);
   const embed = mapEmbed(info?.lat, info?.lng);
   const links = mapLinks({ name, city, state: state || info?.state, address });
@@ -53,7 +53,7 @@ export default function VenueInfoSection({ venue, info, name, city, state }) {
 
   return (
     <Card variant="elevated" padding="lg" className="mb-6">
-      <h3 className="text-lg font-semibold text-primary mb-4">Location and visiting</h3>
+      <h3 className="text-lg font-semibold text-primary mb-4">{title}</h3>
       {embed && (
         <iframe
           key={embed}

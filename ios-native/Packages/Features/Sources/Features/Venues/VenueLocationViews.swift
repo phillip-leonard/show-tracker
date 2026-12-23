@@ -214,3 +214,43 @@ struct VenueNearbySection: View {
         }
     }
 }
+
+/// The venue of a show you haven't been to yet (4.2.13): the venue page's
+/// map, directions, visiting details and nearby places, on the show itself.
+/// Nothing without a venue and a city.
+struct ShowVenueSections: View {
+    @Environment(SessionStore.self) private var session
+    let name: String
+    let place: ShowPlace
+    @State private var venue: VenueInfo?
+    @State private var visit: VenueVisitInfo?
+    @State private var coordinate: CLLocationCoordinate2D?
+
+    init(venue: String, city: String, state: String? = nil, country: String? = nil) {
+        name = venue.trimmingCharacters(in: .whitespacesAndNewlines)
+        place = ShowPlace(city: city, state: state, country: country)
+    }
+
+    var body: some View {
+        if !name.isEmpty, !place.city.isEmpty {
+            VStack(alignment: .leading, spacing: Space.x6) {
+                VenueLocationSection(name: name, place: place.label, venue: venue, info: visit, coordinate: coordinate)
+                VenueVisitSection(venue: venue, info: visit)
+                if let coordinate { VenueNearbySection(name: name, coordinate: coordinate) }
+            }
+            .task(id: "\(session.user?.uid ?? "")|\(name)|\(place.label)") { await load() }
+        }
+    }
+
+    /// Each part on its own: a failure leaves the address line and directions.
+    private func load() async {
+        (venue, visit, coordinate) = (nil, nil, nil)
+        guard session.user != nil else { return }
+        let state = place.state.isEmpty ? nil : place.state
+        if let key = VenueNames.venueKey(name: name, city: place.city) { venue = try? await VenueService.venue(key) }
+        visit = try? await VenueService.visitInfo(name: name, city: place.city, state: state,
+                                                  country: place.country.isEmpty ? nil : place.country, api: session.api)
+        guard !Task.isCancelled else { return }
+        coordinate = await VenuePlaces.locate(name: name, city: place.city, state: state ?? visit?.state, info: visit)
+    }
+}

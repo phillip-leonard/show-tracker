@@ -102,6 +102,63 @@ public enum VenueDetails {
     }
 }
 
+/// Where a show is, for finding its venue (4.2.13). An upcoming show keeps
+/// "Morrison, CO" or "London, UK" in `city`; venues, their keys and
+/// `venue-info` take the city by itself. The web twin is `showPlace`
+/// (lib/venueDetails.js); `fixtures/venues/show-places.json` checks both.
+public struct ShowPlace: Equatable, Sendable {
+    public var city = ""
+    public var state = ""
+    public var country = ""
+
+    public init(city: String, state: String? = nil, country: String? = nil) {
+        let trimmed = { (s: String?) in (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        let parts = city.split(separator: ",").map { trimmed(String($0)) }.filter { !$0.isEmpty }
+        self.city = parts.first ?? ""
+        self.state = trimmed(state)
+        self.country = trimmed(country)
+        for part in parts.dropFirst() {
+            if let region = Self.regions[part.lowercased()] {
+                guard self.state.isEmpty else { continue }
+                self.state = region.state
+                if self.country.isEmpty { self.country = region.country }
+            } else if trimmed(country).isEmpty {
+                self.country = part
+            }
+        }
+    }
+
+    /// "Morrison, CO", or "Amsterdam, Netherlands".
+    public var label: String {
+        [city, state.isEmpty ? country : state].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    private static let regions: [String: (state: String, country: String)] = {
+        var out: [String: (state: String, country: String)] = [:]
+        for (list, country) in [(usStates, "US"), (caProvinces, "CA")] {
+            for row in list.split(separator: ",") {
+                let region = (state: String(row.prefix(2)), country: country)
+                out[region.state.lowercased()] = region
+                out[row.dropFirst(3).lowercased()] = region
+            }
+        }
+        return out
+    }()
+
+    private static let usStates =
+        "AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,"
+        + "DC District of Columbia,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,"
+        + "KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,"
+        + "MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,"
+        + "NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,"
+        + "PR Puerto Rico,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,"
+        + "VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming"
+    private static let caProvinces =
+        "AB Alberta,BC British Columbia,MB Manitoba,NB New Brunswick,NL Newfoundland and Labrador,NS Nova Scotia,"
+        + "NT Northwest Territories,NU Nunavut,ON Ontario,PE Prince Edward Island,QC Quebec,SK Saskatchewan,"
+        + "YT Yukon"
+}
+
 public extension VenueService {
     /// Ticketmaster's side of the venue, or nil when it has none.
     static func visitInfo(name: String, city: String, state: String?, country: String?, api: APIClient) async throws(APIError) -> VenueVisitInfo? {

@@ -149,4 +149,11 @@ test('map links carry the venue, and there is no embed without a place', () => {
   assert.ok(w < -105.2057 && east > -105.2057 && s < 39.6655 && n > 39.6655);
 });
 
+test('showPlace: an upcoming show\'s "Morrison, CO" is a city and a state (fixtures/venues, shared with the native app)', () => {
+  const { showPlace } = require('../../lib/venueDetails');
+  const { cases } = require('../../fixtures/venues/show-places.json');
+  assert.ok(cases.length > 10);
+  cases.forEach(({ show, place }) => assert.deepStrictEqual(showPlace(show), place, JSON.stringify(show)));
+});
+
 run('Venue info');
