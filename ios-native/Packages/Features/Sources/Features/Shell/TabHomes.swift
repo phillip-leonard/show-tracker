@@ -36,6 +36,7 @@ struct RoutePlaceholder: View {
         case .songs, .bandSongs: "Songs"
         case .runs, .run: "Runs"
         case .tours, .tour: "Tours"
+        case .tourDates: "Tour dates"
         case .statsList(let kind, _): kind.title
         case .showMap: "Your show map"
         case .wishlist, .wishlistArtist: "Wishlist"
@@ -70,6 +71,7 @@ struct RoutePlaceholder: View {
         case .song, .bandSong, .songs, .bandSongs: "music.note"
         case .runs, .run: "calendar.day.timeline.left"
         case .tours, .tour: "map"
+        case .tourDates: "calendar"
         case .statsList: "list.number"
         case .showMap: "map"
         case .wishlist, .wishlistArtist: "star"
@@ -102,7 +104,7 @@ struct RoutePlaceholder: View {
         case .band(let slug): slug
         case .song(let band, let song): [band, song].compactMap { $0 }.joined(separator: " · ")
         case .bandSong(let band, let song): "\(band) · \(song)"
-        case .songs, .runs, .tours: ""
+        case .songs, .runs, .tours, .tourDates: ""
         case .bandSongs(let artist): artist
         case .run(let key), .tour(let key): key
         case .statsList(_, let year): year ?? "All time"

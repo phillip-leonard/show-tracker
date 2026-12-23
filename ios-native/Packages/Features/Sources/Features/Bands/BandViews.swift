@@ -42,6 +42,7 @@ struct BandScreen: View {
             VStack(alignment: .leading, spacing: Space.x6) {
                 header
                 YouAndBand(name: name, personal: personal, slugs: slugs, bandSlug: publicBand?.slug, snapshot: readySnapshot)
+                BandTourDatesSection(name: name)
                 AboutBand(name: name)
                 snapshotSections(personal)
             }
