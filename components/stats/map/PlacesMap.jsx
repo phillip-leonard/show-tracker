@@ -59,7 +59,7 @@ export default function PlacesMap({ cities, selected, onSelect }) {
   }, [cities, selected, onSelect]);
 
   return (
-    <div data-no-swipe className="relative z-0 rounded-2xl overflow-hidden border border-subtle">
+    <div data-no-swipe className="show-map relative z-0 rounded-2xl overflow-hidden border border-subtle">
       <div ref={el} role="region" aria-label="Map of the cities where you've seen shows. The same places are listed below." className="h-[380px] md:h-[520px] bg-surface" />
     </div>
   );

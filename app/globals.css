@@ -332,4 +332,10 @@ label {
 /* ── Show map (app/stats/map) ───────────────────────────
    OpenStreetMap's tiles are light; the app is dark only. */
 .show-map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
-.leaflet-container { font: inherit; background: var(--bg-surface); }
+/* Two classes deep: Leaflet's own stylesheet loads after this one. */
+.show-map .leaflet-container { font: inherit; background: var(--bg-surface); }
+.show-map .leaflet-container .leaflet-bar { border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
+.show-map .leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-subtle); }
+.show-map .leaflet-container .leaflet-bar a.leaflet-disabled { opacity: 0.6; }
+.show-map .leaflet-container .leaflet-control-attribution { font-size: 11px; background: var(--bg-surface); color: var(--text-secondary); }
+.show-map .leaflet-container .leaflet-control-attribution a { color: var(--text-primary); text-decoration: underline; }
