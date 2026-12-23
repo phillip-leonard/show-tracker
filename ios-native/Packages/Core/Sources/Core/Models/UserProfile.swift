@@ -53,7 +53,7 @@ public struct UserProfile: Decodable, Identifiable, Hashable, Sendable {
         notificationPrefs = try? c.decodeIfPresent(JSONValue.self, forKey: .notificationPrefs)
     }
 
-    public func alertPref(_ kind: AlertKind) -> AlertPref { AlertPref(notificationPrefs?[kind.rawValue]) }
+    public func alertPref(_ kind: AlertKind) -> AlertPref { AlertPref(notificationPrefs?[kind.rawValue], emailDefaultsOn: kind.emailDefaultsOn) }
     /// Replies and likes: on unless turned off; email only when "immediate".
     public var engagementOn: Bool { notificationPrefs?["engagementNotifications"]?.boolValue ?? true }
     public var engagementEmailImmediately: Bool { notificationPrefs?["emailFrequency"]?.stringValue == "immediate" }

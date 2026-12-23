@@ -188,6 +188,14 @@ public struct PosterClient: Sendable {
         var kind: String?
     }
 
+    /// One show's recap card (5.60.73), from your stored show.
+    struct ShowRequest: Encodable, Sendable {
+        let action = "image"
+        let showId: String
+        let kind: String
+        enum CodingKeys: String, CodingKey { case action, showId, kind }
+    }
+
     struct Shared: Decodable { let ok: Bool; let url: String? }
 
     public func record(artist: String) async throws(APIError) -> PosterAnswer {
@@ -198,6 +206,10 @@ public struct PosterClient: Sendable {
     public func image(artist: String, kind: Kind) async throws(APIError) -> Data {
         try await api.send("my-poster", body: Request(action: "image", artist: artist, kind: kind.rawValue), auth: .required,
                            timeout: .seconds(45))
+    }
+
+    public func image(showId: String, kind: Kind) async throws(APIError) -> Data {
+        try await api.send("my-poster", body: ShowRequest(showId: showId, kind: kind.rawValue), auth: .required, timeout: .seconds(45))
     }
 
     /// A public link to the record and poster, with no name or notes on it.

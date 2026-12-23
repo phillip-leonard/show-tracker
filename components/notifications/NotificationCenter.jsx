@@ -11,14 +11,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
-import { MessageSquare, Heart, Image as ImageIcon, Megaphone, Bell, AtSign, PartyPopper, Users, MapPin, CalendarPlus, Ticket } from 'lucide-react';
+import { MessageSquare, Heart, Image as ImageIcon, Megaphone, Bell, AtSign, PartyPopper, Users, MapPin, CalendarPlus, Ticket, Sunrise } from 'lucide-react';
 import { Card, EmptyState, Spinner, Button, Tabs } from '@/components/ui';
 import { db } from '@/lib/firebase';
 import { useApp } from '@/context/AppContext';
 import { subscribeAllNotifications } from '@/lib/notifications';
 import { meetupIdFor } from '@/lib/meetups';
 import { timeAgo } from '@/lib/utils';
-import { venueHref, showHref as showDetailHref } from '@/lib/showRouting';
+import { venueHref, showHref as showDetailHref, upcomingShowHref } from '@/lib/showRouting';
 import { externalLinkClick } from '@/lib/publicProfile';
 
 const ICONS = {
@@ -28,6 +28,7 @@ const ICONS = {
   photo_like: ImageIcon,
   roadmap_published: Megaphone,
   anniversary: PartyPopper,
+  morning_after: Sunrise,
   meetup_join: Users,
   venue_bucket_list_match: MapPin,
   followed_band_tour: CalendarPlus,
@@ -237,6 +238,10 @@ export default function NotificationCenter() {
               href = `/meetups/?id=${meetupIdFor(n.concertKey)}`;
             } else if (n.type === 'venue_bucket_list_match' && n.venueKey) {
               href = venueHref(n.venueKey);
+            } else if (n.type === 'morning_after') {
+              // One show opens it, a show you haven't confirmed opens "I went",
+              // several open the list.
+              href = n.showId ? showDetailHref(n.showId) : n.upcomingShowId ? upcomingShowHref(n.upcomingShowId) : '/shows/';
             } else if (n.concertKey) {
               const show = showByKey.get(n.concertKey);
               href = show ? showDetailHref(show.id) : null;

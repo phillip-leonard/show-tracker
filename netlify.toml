@@ -20,6 +20,14 @@
 [functions."anniversary-notifications"]
   schedule = "0 13 * * *"
 
+# The morning after a show (5.60.73): one push the day after, about 10 am the
+# user's time, or later that day once the setlist is in. Hourly, because
+# each user's morning is their own; a run only looks at users whose local
+# hour is a checking hour. Sends nothing until MORNING_AFTER_ENABLED=true.
+# See netlify/functions/lib/morningAfterAlerts.js.
+[functions."morning-after"]
+  schedule = "0 * * * *"
+
 # Daily followed-band job (5.46.0): "a band you follow announced new
 # dates" and "a band you follow is playing a venue on your bucket list".
 # 13:30 UTC, offset from the anniversary job above. The scheduled function
