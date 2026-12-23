@@ -2,7 +2,8 @@
 
 // The venue page's practical part (5.60.77): the map and address, directions,
 // what's nearby, and what to know before you go, each labelled with who said
-// it. The map is OpenStreetMap's own embed, which carries its attribution.
+// it. The map is OpenStreetMap's own embed, which carries its attribution: the
+// venue with a pin, or its city when where in it isn't known (5.60.81).
 
 import React from 'react';
 import { ExternalLink, MapPin, Navigation, Beer, UtensilsCrossed } from 'lucide-react';
@@ -44,7 +45,8 @@ function Details({ title, items, children }) {
 
 export default function VenueInfoSection({ venue, info, name, city, state, title = 'Location and visiting' }) {
   const address = addressLine(venue, info);
-  const embed = mapEmbed(info?.lat, info?.lng);
+  const pinned = mapEmbed(info?.lat, info?.lng);
+  const embed = pinned || mapEmbed(info?.cityAt?.lat, info?.cityAt?.lng, { city: true });
   const links = mapLinks({ name, city, state: state || info?.state, address });
   const details = visitDetails(venue, info);
   const site = venue?.isVerified ? web(venue.officialWebsite) : null;
@@ -57,13 +59,18 @@ export default function VenueInfoSection({ venue, info, name, city, state, title
       {embed && (
         <iframe
           key={embed}
-          title={`Map of ${name}`}
+          title={`Map of ${pinned ? name : city}`}
           src={embed}
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"
           sandbox="allow-scripts allow-same-origin allow-popups"
           className="w-full h-64 md:h-80 rounded-xl border-0 mb-4 [filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.9)]"
         />
+      )}
+      {embed && !pinned && (
+        <p className="text-xs text-muted mb-4">
+          This is a map of {city}. We don&apos;t have the exact spot, so use Directions to find the venue.
+        </p>
       )}
       <p className="flex items-start gap-2 text-sm text-secondary mb-4">
         <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden="true" />

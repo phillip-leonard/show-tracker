@@ -4,6 +4,20 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.81] — 2026-12-23
+
+Ships in **iOS 3.13.97** (Capacitor). The native app is unchanged: it already
+asks Apple Maps when `venue-info` has no place.
+
+**A map on every upcoming show and venue page:** the website drew one only when
+Ticketmaster gave the venue's coordinates, and nothing otherwise. It now shows
+the city, says so, and puts no pin on it.
+
+- `venue-info` answers with `cityAt` (`resolvePlace`, `lib/showPlaces.js`) when
+  the venue's place isn't known. Two cities of one name give none.
+- `venue-info` logs when `TICKETMASTER_API_KEY` is missing. It was silent, and
+  every production answer checked on 2026-12-23 was empty.
+
 ## [5.60.80] — 2026-12-23
 
 Ships in **iOS 3.13.96** (Capacitor) and **native 4.2.13**.
