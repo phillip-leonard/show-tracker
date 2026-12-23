@@ -9,7 +9,8 @@ import { buildRunIndex, buildTourIndex, tourKeyFor, tourHref } from '@/lib/runIn
 import { festivalHref } from '@/lib/festivalGrouping';
 import { venueKeyFor } from '@/lib/venues';
 import { bandHref } from '@/lib/showRouting';
-import { sourceLabel, resolveSource, SETLIST_SOURCES } from '@/lib/setlistSources';
+import { sourceLabel, resolveSource, canStoreSetlist, SETLIST_SOURCES } from '@/lib/setlistSources';
+import { setlistWithheld } from '@/lib/showInputs';
 import SetlistView from './SetlistView';
 import SetlistfmAttribution from './SetlistfmAttribution';
 import CommunityRating from './CommunityRating';
@@ -796,7 +797,14 @@ export default function ShowDetailView({
               getSongHref={getSongHref}
             />
           ) : (
-            <p className="text-muted text-sm py-10 text-center">No setlist recorded yet.</p>
+            setlistWithheld(show) ? (
+              <p className="text-secondary text-sm py-10 text-center max-w-sm mx-auto">
+                You imported this show from setlist.fm, which doesn&apos;t let us keep a copy of its setlist.
+                Read it there with the link below, or edit the setlist to type in the songs yourself.
+              </p>
+            ) : (
+              <p className="text-muted text-sm py-10 text-center">No setlist recorded yet.</p>
+            )
           )}
 
           {/* Show-level prose from the source. phish.net keeps this
@@ -882,7 +890,7 @@ export default function ShowDetailView({
               versus refreshing from the archive this setlist already came
               from (which is worth doing — these archives correct setlists
               after review, which is why the cache TTL is capped at 24h). */}
-          {!editMode && artistSource.isBandSource
+          {!editMode && artistSource.isBandSource && !(setlistWithheld(show) && !canStoreSetlist(artistSource.id))
             && (artistSource.requiresReview ? (onProposeSetlist && onApplySetlist) : onResyncSetlist) && (
             <div className="mt-3">
               <button

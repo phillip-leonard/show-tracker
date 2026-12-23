@@ -35,7 +35,8 @@
 // The friend activity feed (5.60.38): a commit of one show an account
 // added (search, the form, a ticket scan, an upcoming show they went to, an
 // accepted tag) writes their "added" entry (lib/activityLog.js), so native
-// users' shows reach their friends too. A batch writes none.
+// users' shows reach their friends too. A batch writes none, and neither
+// does a setlist.fm account import ('setlistfm-attended').
 
 const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
@@ -62,8 +63,9 @@ const HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Cache-Control': 'no-store',
 };
-// The input kinds a guest can't send: both come from a friend.
-const GUEST_REFUSED_KINDS = new Set(['tag', 'email-tag']);
+// The input kinds a guest can't send: two come from a friend, and the
+// setlist.fm account import is for accounts.
+const GUEST_REFUSED_KINDS = new Set(['tag', 'email-tag', 'setlistfm-attended']);
 // The kinds that put "added a show" in friends' activity (lib/activityLog.js).
 const ACTIVITY_KINDS = new Set(['setlistfm', 'manual', 'upcoming', 'tag', 'email-tag']);
 const reply = (statusCode, body, extra = {}) => ({ statusCode, headers: { ...HEADERS, ...extra }, body: JSON.stringify(body) });
@@ -86,7 +88,7 @@ exports.handler = async function (event) {
   // A guest logs their own shows here; accepting a friend's tag needs an
   // account (5.60.13, docs/ios-native/DECISIONS.md).
   if (user.isAnonymous && inputs.some((i) => i && GUEST_REFUSED_KINDS.has(i.kind))) {
-    return reply(403, { error: 'Create an account to accept tags.', code: 'account_required' });
+    return reply(403, { error: 'Create an account to do that.', code: 'account_required' });
   }
 
   try {

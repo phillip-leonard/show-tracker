@@ -17,11 +17,12 @@
 // goes one show at a time through addShow, and Stop keeps what is saved.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Download, Upload, AlertTriangle, Camera, Loader2, Scissors, FileWarning } from 'lucide-react';
+import { Check, Download, Upload, Camera, Loader2, Scissors, FileWarning } from 'lucide-react';
 import { formatDate, resizeImageForUpload } from '@/lib/utils';
 import { csvTable, workbookTable } from '@/lib/sheetFile';
 import { apiFetch, authedFetch, apiErrorMessage } from '@/lib/api';
 import GuestScanPrompt from '@/components/GuestScanPrompt';
+import { Panel, Notice, PrimaryButton, SecondaryButton } from '@/components/importParts';
 import {
   IMPORT_COLUMNS, detectColumns, headerSignature, inferDateOrder, buildRows, planShows,
   summaryLine, unmatchedCsv,
@@ -69,31 +70,6 @@ function downloadText(name, text, type = 'text/csv;charset=utf-8;') {
 }
 
 const showId = (s) => `${s.rowIndex}:${s.part}`;
-
-const Panel = ({ children }) => (
-  <div className="bg-hover backdrop-blur-xl border border-subtle rounded-2xl p-5 sm:p-8">{children}</div>
-);
-
-const Notice = ({ tone = 'danger', children }) => (
-  <div className={`mt-4 p-4 rounded-xl flex items-start gap-3 border ${tone === 'danger' ? 'bg-danger/10 border-danger/30' : 'bg-amber-subtle border-amber/30'}`}>
-    <AlertTriangle className={`w-5 h-5 flex-shrink-0 mt-0.5 ${tone === 'danger' ? 'text-danger' : 'text-amber'}`} />
-    <div className={`text-sm ${tone === 'danger' ? 'text-danger' : 'text-primary'}`}>{children}</div>
-  </div>
-);
-
-const PrimaryButton = ({ className = '', ...props }) => (
-  <button
-    {...props}
-    className={`px-5 py-2.5 min-h-touch bg-gradient-to-r from-brand to-amber text-[#1f1f3a] rounded-xl font-semibold transition-all shadow-lg shadow-brand/20 disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
-  />
-);
-
-const SecondaryButton = ({ className = '', ...props }) => (
-  <button
-    {...props}
-    className={`px-5 py-2.5 min-h-touch bg-hover hover:bg-active border border-subtle text-secondary rounded-xl font-medium transition-colors disabled:opacity-40 ${className}`}
-  />
-);
 
 function ImportView({ onImport, existingShows = [], onNavigate, guestMode = false }) {
   const [step, setStep] = useState('upload');

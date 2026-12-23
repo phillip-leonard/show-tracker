@@ -4,6 +4,32 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.75] — 2026-12-22
+
+Ships in **iOS 3.13.91** (Capacitor). The native screen follows in its own PR.
+5.60.73 and 5.60.74 are taken by open PRs.
+
+**Bring over a setlist.fm account.** Scan / Import has a third tab,
+setlist.fm: type a username, confirm "Is this you?", watch the list being read,
+review it by year, import. Every band, accounts only.
+
+- **No setlist.fm setlist is stored** (option B). A show keeps its band, date,
+  venue, city, tour, `setlistfmId` and `setlistfmUrl`. Songs come only from a
+  band archive that permits it (`canStoreSetlist`: El Goose today; the Internet
+  Archive through its usual review on My Shows). Phish.net isn't asked. Such a
+  show carries `setlistOmitted: 'setlistfm-attended'`, and no scan, re-fetch or
+  admin tool fills it in from setlist.fm or Phish.net.
+- **`setlistfm-attended`** (new function): one page of the attended list per
+  call, and a review of the rows against the caller's shows. Per-IP limit, 300
+  pages and 40 reviews per user per day, one-hour cache with no songs in it.
+- **`normalize-show`** takes a new input kind, `setlistfm-attended`.
+  It writes no friend activity. (Its golden fixture lands with the native app,
+  which reads the same files.)
+- Shared rules are in `lib/attendedImport.js`; paging is the Songs I've heard
+  tool's `heardImportPaging.js`.
+- An early and a late show at one venue on one day count as one show, as
+  everywhere in the app. The review says so.
+
 ## [5.60.72] — 2026-12-22
 
 Ships in **iOS 3.13.88** (Capacitor). Website only; the native app is

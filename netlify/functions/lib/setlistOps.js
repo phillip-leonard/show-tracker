@@ -32,7 +32,8 @@
 //   deps.bandSetlist(params)      -> band-setlist.js's JSON, or null
 //   deps.searchSetlists(params)   -> search-setlists.js's JSON, or null
 
-const { resolveSource } = require('../../../lib/setlistSources');
+const { resolveSource, canStoreSetlist } = require('../../../lib/setlistSources');
+const { setlistWithheld } = require('../../../lib/showInputs');
 const {
   bandSetlistRequest, bandSetlistResultFrom, bandSetlistShowFields, mergeSourceSetlist, mergeNeedsWrite,
 } = require('../../../lib/bandSetlistRules');
@@ -56,6 +57,23 @@ function sourceSummary(source) {
 }
 
 const sourceFor = (show) => resolveSource({ name: show.artist, mbid: show.artistMbid });
+
+// ── Shows whose setlist we may not keep ───────────────────────────────
+//
+// A show from the setlist.fm account import has no setlist because
+// setlist.fm's terms don't let us store one (lib/showInputs.js
+// SETLIST_OMITTED). Only a source that permits storage may fill it in, so
+// no scan or re-fetch here ever does it from setlist.fm or Phish.net.
+
+/** True when this show's own source may not write a setlist onto it. */
+const sourceWithheld = (show) => setlistWithheld(show) && !canStoreSetlist(sourceFor(show).id);
+
+/** True when a scan has nowhere it may take this show's setlist from. */
+function notScannable(show) {
+  if (!setlistWithheld(show)) return false;
+  const source = sourceFor(show);
+  return !canStoreSetlist(source.id) || source.requiresReview;
+}
 
 // ── The band source ───────────────────────────────────────────────────
 
@@ -81,6 +99,7 @@ async function fetchBandResult(show, deps) {
 function propose(show, fetched) {
   const source = sourceFor(show);
   if (!source.isBandSource) return { ok: false, reason: 'not-a-band-source', source: sourceSummary(source) };
+  if (sourceWithheld(show)) return { ok: false, reason: 'source-terms', source: sourceSummary(source) };
   if (!fetched || !fetched.result) {
     return { ok: false, reason: (fetched && fetched.reason) || 'no-show', detail: (fetched && fetched.detail) || '', source: sourceSummary(source) };
   }
@@ -102,6 +121,7 @@ function propose(show, fetched) {
 function apply(show, result, { onlyIfEmpty = false, extraFields = {}, now } = {}) {
   const source = sourceSummary(sourceFor(show));
   if (!result || !Array.isArray(result.songs)) return { ok: false, reason: 'no-songs', source };
+  if (sourceWithheld(show)) return { ok: false, reason: 'source-terms', source };
   if (onlyIfEmpty && (show.setlist || []).length > 0) return { ok: false, reason: 'has-setlist', source };
 
   const { setlist, changed, summary, result: chosen } = mergeSourceSetlist(show.setlist || [], result);
@@ -204,6 +224,7 @@ async function scanShow(show, deps, opts = {}) {
     const fetched = await fetchBandResult(show, deps);
     if (fetched.result) return { via: source.id, kind: 'band', result: fetched.result };
   }
+  if (setlistWithheld(show)) return { via: null };
   const match = await findSetlistfmMatch(show, deps, opts);
   return match ? { via: 'setlistfm', kind: 'setlistfm', match } : { via: null };
 }
@@ -226,6 +247,7 @@ function scanFields(show, scanned, { now, idFor } = {}) {
     return { ok: true, fields };
   }
   if (scanned.kind === 'setlistfm') {
+    if (setlistWithheld(show)) return { ok: false, reason: 'source-terms' };
     if (current.length > 0) return { ok: false, reason: 'has-setlist' };
     const fields = setlistfmFields(scanned.match, { idFor });
     if (!fields.setlist.length) return { ok: false, reason: 'no-songs' };
@@ -264,6 +286,7 @@ async function readShow(db, uid, showId) {
 async function proposeSetlist(db, uid, showId, deps) {
   const show = await readShow(db, uid, showId);
   if (!show) return { ok: false, reason: 'show-not-found' };
+  if (sourceWithheld(show)) return propose(show, null);
   return propose(show, await fetchBandResult(show, deps));
 }
 
@@ -323,7 +346,7 @@ async function scanMissingSetlists(db, uid, deps, { showIds = null, budgetMs = 8
   let ids = showIds;
   if (!ids) {
     const snap = await db.collection('users').doc(uid).collection('shows').get();
-    ids = snap.docs.filter((d) => !(d.data().setlist || []).length).map((d) => d.id);
+    ids = snap.docs.filter((d) => !(d.data().setlist || []).length && !notScannable(d.data())).map((d) => d.id);
   }
   const results = [];
   let i = 0;
@@ -333,6 +356,7 @@ async function scanMissingSetlists(db, uid, deps, { showIds = null, budgetMs = 8
     const show = await readShow(db, uid, showId);
     if (!show) { results.push({ showId, status: 'show-not-found' }); continue; }
     if ((show.setlist || []).length > 0) { results.push({ showId, status: 'has-setlist' }); continue; }
+    if (notScannable(show)) { results.push({ showId, status: 'source-terms' }); continue; }
     if (!show.artist || !showYear(show.date)) { results.push({ showId, status: 'no-artist-or-date' }); continue; }
     let scanned;
     try {
@@ -379,7 +403,7 @@ async function scheduledScan(db, deps, { budgetMs = 20000, staleDays = 30, write
     const parts = String(d.ref && d.ref.path || '').split('/');
     if (parts.length !== 4 || parts[0] !== 'users' || parts[2] !== 'shows') continue;
     const show = d.data();
-    if ((show.setlist || []).length || excluded.has(parts[1]) || isSeedShowId(d.id)) continue;
+    if ((show.setlist || []).length || excluded.has(parts[1]) || isSeedShowId(d.id) || notScannable(show)) continue;
     const at = Date.parse(show.setlistScanAt || '') || 0;
     if (at > cutoff) continue;
     candidates.push({ uid: parts[1], showId: d.id, at });
@@ -400,6 +424,7 @@ async function scheduledScan(db, deps, { budgetMs = 20000, staleDays = 30, write
 }
 
 module.exports = {
+  notScannable,
   scheduledScan,
   sourceSummary,
   fetchBandResult,

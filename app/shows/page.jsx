@@ -36,6 +36,7 @@ import { showHref } from '@/lib/showRouting';
 import useSavedSearches from '@/hooks/useSavedSearches';
 import { filterShows } from '@/lib/advancedSearch';
 import {
+  ListChecks,
   Search, Camera, Upload,
   Bell, ChevronRight, ChevronLeft, Calendar, MapPin, Check, Tag, Sparkles, ArrowLeft,
   Bookmark,
@@ -765,6 +766,18 @@ export default function ShowsPage() {
                       <p className="text-secondary text-xs">Screenshot your past events or order history on any ticket site (Ticketmaster, AXS, SeatGeek, Eventbrite, DICE and more) and our AI will pull out your shows</p>
                     </div>
                   </div>
+                  )}
+                  {/* The setlist.fm account import is for accounts. */}
+                  {!guestMode && (
+                  <Link href="/scan-import/?setlistfm=1" className="flex items-start gap-3 group">
+                    <div className="w-8 h-8 bg-brand-subtle rounded-lg flex items-center justify-center flex-shrink-0">
+                      <ListChecks className="w-4 h-4 text-brand" />
+                    </div>
+                    <div>
+                      <p className="text-primary font-medium text-sm group-hover:underline">Bring over your setlist.fm account</p>
+                      <p className="text-secondary text-xs">Type your username and add every show you marked “I was there”</p>
+                    </div>
+                  </Link>
                   )}
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 bg-brand-subtle rounded-lg flex items-center justify-center flex-shrink-0">
