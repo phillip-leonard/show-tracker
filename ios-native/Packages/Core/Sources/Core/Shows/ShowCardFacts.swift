@@ -71,6 +71,38 @@ public enum ShowCardFacts {
         return counts
     }
 
+    // MARK: The recap
+
+    /// What a night was, for the card a show has the week after it (native
+    /// 4.2.3; lib/songFacts.js `showRecap`, fixtures/song-facts/recap.json).
+    /// Each number is above zero or nil: a nil line is left out.
+    public struct Recap: Equatable, Sendable {
+        public var songs: Int?
+        public var newForYou: Int?
+        public var bustouts: Int?
+        /// Songs with a jam-chart version, each once.
+        public var jamcharts: Int?
+        /// Which time this was seeing the band.
+        public var timesSeen: Int?
+    }
+
+    public static func recap(_ show: Show, in shows: [Show], newForYou: [String: Int]) -> Recap {
+        let positive: (Int) -> Int? = { $0 > 0 ? $0 : nil }
+        let band = StatsKeys.bandKey(show.artist)
+        let seen = band.isEmpty ? 0 : shows.filter {
+            StatsKeys.bandKey($0.artist) == band && !$0.isoDate.isEmpty && $0.isoDate <= show.isoDate
+        }.count
+        let jams = Set(show.setlist.filter { $0.jamchart == true && isSong($0.name) }.map { StatsKeys.normalizeSongTitle($0.name) })
+        return Recap(songs: positive(show.setlist.count), newForYou: newForYou[show.id], bustouts: bustoutCount(show),
+                     jamcharts: positive(jams.count), timesSeen: positive(seen))
+    }
+
+    /// The card is up from the day after the show through the seventh.
+    public static func recapDue(_ show: Show, today: String) -> Bool {
+        guard let days = ShowDate.daysBetween(show.date, today) else { return false }
+        return (1...7).contains(days)
+    }
+
     // MARK: The Chase list
 
     /// A song the band plays that you haven't heard yet.

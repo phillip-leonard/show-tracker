@@ -199,6 +199,9 @@ async function main() {
     // The anniversary send record (5.60.71): your own day's included.
     await assertFails(as(ALICE).doc(`anniversarySends/${ALICE}_2026-06-16`).get());
     await assertFails(as(ALICE).doc(`anniversarySends/${ALICE}_2026-06-16`).set({ uid: ALICE }));
+    // The morning-after record (5.60.73): the same.
+    await assertFails(as(ALICE).doc(`morningAfterSends/${ALICE}_2026-06-16`).get());
+    await assertFails(as(ALICE).doc(`morningAfterSends/${ALICE}_2026-06-16`).set({ uid: ALICE }));
   });
 
   await test('password reset tokens have no client access, not even to your own (5.60.0)', async () => {

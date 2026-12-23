@@ -94,6 +94,7 @@ public final class NotificationsStore {
     public func markAnniversariesRead(showId: String) {
         guard let uid else { return }
         for id in NotificationLists.anniversaryIds(forShow: showId, uid: uid, in: unreadIds) { markRead(id) }
+        for id in NotificationLists.morningAfterIds(forShow: showId, in: notifications.filter { !$0.read }) { markRead(id) }
     }
 
     /// "Mark all as read": every unread one, in batches of 400.
