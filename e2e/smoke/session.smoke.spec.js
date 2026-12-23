@@ -54,13 +54,15 @@ test.describe('Restored Session Smoke Tests', () => {
       ).toBeVisible();
     }
 
-    // Festivals sits directly under Tours, above Wishlist (5.40.0), and
+    // Tour Dates sits directly under Tours (5.60.76), then Festivals, above
+    // Wishlist (5.40.0), and
     // Upcoming is gone. One list feeds both the desktop sidebar and the
     // mobile drawer, so checking it once covers both.
     const order = (await page.locator('aside nav a').allInnerTexts()).map((t) => t.trim());
     const tours = order.findIndex((t) => /^tours/i.test(t));
-    expect(order[tours + 1]).toMatch(/^festivals/i);
-    expect(order[tours + 2]).toMatch(/^wishlist/i);
+    expect(order[tours + 1]).toMatch(/^tour dates/i);
+    expect(order[tours + 2]).toMatch(/^festivals/i);
+    expect(order[tours + 3]).toMatch(/^wishlist/i);
     expect(order.some((t) => /^upcoming/i.test(t))).toBe(false);
   });
 

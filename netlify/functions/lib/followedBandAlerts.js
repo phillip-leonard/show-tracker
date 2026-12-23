@@ -357,9 +357,11 @@ async function deliverAlerts({ db, alerts, profiles, tokens = new Map(), created
  *   sendPush(token, { title, body, link, threadId, notificationId }) —
  *     rejects with FCM's error; a dead-token code removes the token
  *   createdAt  — FieldValue.serverTimestamp() in production
+ *   saveDates({ key, name }, events) — keeps the band's dates for the app
+ *     (lib/tourDates.js); a failure there never touches the alerts
  *   deadline   — ms timestamp; bands not reached are first in line next run
  */
-async function runFollowedBandJob({ db, fetchEvents, sendEmail, sendPush, createdAt, now = () => Date.now(), deadline = Infinity, pause = async () => {} }) {
+async function runFollowedBandJob({ db, fetchEvents, sendEmail, sendPush, saveDates = null, createdAt, now = () => Date.now(), deadline = Infinity, pause = async () => {} }) {
   const profileSnap = await db.collection('userProfiles')
     .select('favoriteArtists', 'notificationPrefs', 'email', 'fcmToken').get();
   const profiles = new Map();
@@ -397,7 +399,7 @@ async function runFollowedBandJob({ db, fetchEvents, sendEmail, sendPush, create
     .map(([key, v]) => ({ key, name: v.name, uids: v.uids, ledger: ledgers.get(ledgerId(key)) || null }))
     .sort((a, b) => (a.ledger?.checkedAtMs || 0) - (b.ledger?.checkedAtMs || 0));
 
-  const totals = { bands: 0, baselines: 0, tours: 0, created: 0, duplicates: 0, emailed: 0, pushed: 0, deadTokens: 0, failed: 0, skippedForTime: 0 };
+  const totals = { bands: 0, baselines: 0, tours: 0, created: 0, duplicates: 0, emailed: 0, pushed: 0, deadTokens: 0, failed: 0, skippedForTime: 0, datesSaved: 0 };
 
   for (const b of bands) {
     if (now() > deadline) { totals.skippedForTime = bands.length - totals.bands; break; }
@@ -431,6 +433,10 @@ async function runFollowedBandJob({ db, fetchEvents, sendEmail, sendPush, create
       baselineAtMs: b.ledger?.baselineAtMs || now(),
       checkedAtMs: now(),
     });
+    if (saveDates) {
+      try { await saveDates({ key: b.key, name: b.name }, events); totals.datesSaved++; }
+      catch (err) { console.warn('[followedBands] dates not saved for', b.name, err.message); }
+    }
     totals.bands++;
   }
   return totals;

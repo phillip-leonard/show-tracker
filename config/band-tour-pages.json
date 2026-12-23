@@ -1,0 +1,18 @@
+{
+  "_": "A band's own tour page (checked by hand 2026-12-22). `events: true` means the page publishes schema.org events, its robots.txt allows the page and the site has no terms against reading it: the daily job reads its dates once a day (netlify/functions/lib/bandSiteEvents.js). The rest are only linked to.",
+  "pages": [
+    { "name": "Goose", "url": "https://www.goosetheband.com/tour" },
+    { "name": "Phish", "url": "https://phish.com/tours/" },
+    { "name": "Billy Strings", "url": "https://www.billystrings.com/tour" },
+    { "name": "Umphrey's McGee", "url": "https://umphreys.com/tour/" },
+    { "name": "Tedeschi Trucks Band", "url": "https://tedeschitrucksband.com/tour/" },
+    { "name": "King Gizzard & the Lizard Wizard", "url": "https://kinggizzardandthelizardwizard.com/" },
+    { "name": "Dead & Company", "url": "https://deadandcompany.com/" },
+    { "name": "The String Cheese Incident", "url": "https://www.stringcheeseincident.com/tour/" },
+    { "name": "Trey Anastasio Band", "url": "https://trey.com/" },
+    { "name": "Wilco", "url": "https://wilcoworld.net/tour-map/" },
+    { "name": "Khruangbin", "url": "https://www.khruangbin.com/tour" },
+    { "name": "Widespread Panic", "url": "https://widespreadpanic.com/", "events": true },
+    { "name": "Gregory Alan Isakov", "url": "https://gregoryalanisakov.com/tour", "events": true }
+  ]
+}

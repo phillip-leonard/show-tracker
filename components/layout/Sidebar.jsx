@@ -18,7 +18,7 @@ import { usePathname } from 'next/navigation';
 import {
   Search, List, BarChart3, Shield, Coffee,
   LogOut, User, X, Heart, HelpCircle, ScrollText,
-  Bookmark, GalleryVertical, Tent, Map, MessageSquare, Compass, Users,
+  Bookmark, GalleryVertical, Tent, Map, MessageSquare, Compass, Users, CalendarDays,
 } from 'lucide-react';
 import Pick from '../brand/Pick';
 import Wordmark, { BRAND_LOCKUP } from '../brand/Wordmark';
@@ -80,6 +80,7 @@ export default function Sidebar({
     // Hidden for now (5.60.2): flip DISCOVER_NAV_ENABLED in lib/constants.js.
     DISCOVER_NAV_ENABLED && !isGuest && { id: 'discover', label: 'Discover', icon: Compass, href: '/discover' },
     !isGuest && { id: 'tours', label: 'Tours', icon: Map, href: '/tours' },
+    !isGuest && { id: 'tour-dates', label: 'Tour Dates', icon: CalendarDays, href: '/tour-dates' },
     !isGuest && { id: 'festivals', label: 'Festivals', icon: Tent, href: '/festivals' },
     !isGuest && { id: 'wishlist', label: 'Wishlist', icon: Heart, href: '/wishlist' },
     !isGuest && { id: 'bucket-list', label: 'Bucket List', icon: Bookmark, href: '/bucket-list' },

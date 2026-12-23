@@ -62,6 +62,7 @@ function mapEvent(e, affiliateId) {
     venue: venue.name || null,
     city: venue.city?.name || null,
     state: venue.state?.stateCode || null,
+    country: venue.country?.countryCode || null,
     url: url || null,
     // The on-sale job's fields (lib/onsaleAlerts.js).
     status: e.dates?.status?.code || null,
