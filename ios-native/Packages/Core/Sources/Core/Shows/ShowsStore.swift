@@ -319,6 +319,38 @@ public final class ShowsStore {
         requestStatsRecompute()
     }
 
+    /// Which place a show's city is, picked on the show map (4.2.9): its
+    /// state and country on those shows, and nothing else.
+    public func setPlace(showIds: [String], _ option: ShowMap.Option) {
+        guard let uid else { return }
+        writeProblem = nil
+        Task { [weak self] in
+            let db = await Database.ready()
+            guard self?.uid == uid else { return }
+            do {
+                let batch = db.batch()
+                for id in showIds {
+                    batch.updateData(Self.placeFields(option), forDocument: db.collection("users").document(uid).collection("shows").document(id))
+                }
+                try await batch.commit()
+                self?.requestStatsRecompute()
+            } catch {
+                guard let self, self.uid == uid else { return }
+                self.writeProblem = "That place wasn't saved. \(error.localizedDescription)"
+                Self.log(error, stage: "setPlace")
+            }
+        }
+    }
+
+    nonisolated static func placeFields(_ option: ShowMap.Option) -> [String: String] {
+        var fields = ["country": option.countryName]
+        if let state = option.state { fields["state"] = state }
+        return fields
+    }
+
+    /// The numbers again, for a document from before the show map.
+    public func refreshStats() { requestStatsRecompute() }
+
     /// Asks `friends.js` for the "rated" entry (Stage 6, 6-6). Accounts
     /// only; best effort, never shown as an error on the rating. The
     /// server checks "Show my activity to friends".

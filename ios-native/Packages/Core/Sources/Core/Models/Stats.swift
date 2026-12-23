@@ -35,11 +35,14 @@ public struct UserStats: Decodable, Hashable, Sendable {
     /// that year's shows (5.60.32, F-15): what the year picker shows. Empty
     /// on a document from before then, until the next recompute.
     public var years: [String: YearStats]
+    /// The show map (5.60.78). Nil on a document from before then, until the
+    /// next recompute.
+    public var places: ShowMap?
 
     enum CodingKeys: String, CodingKey {
         case statsVersion, showCount, songCount, ratedSongCount, uniqueSongCount, bandCount, venueCount,
              yearsActive, showsByYear, firstShowDate, lastShowDate, avgShowRating, ratedShowCount, topBands,
-             topVenues, topSongs, ranked, rank, rankedOf, computedAt, years
+             topVenues, topSongs, ranked, rank, rankedOf, computedAt, years, places
     }
 
     public init(from decoder: Decoder) throws {
@@ -66,6 +69,7 @@ public struct UserStats: Decodable, Hashable, Sendable {
         computedAt = try c.moment(.computedAt)
         // One year that doesn't decode drops the block, not the document.
         years = (try? c.decodeIfPresent([String: YearStats].self, forKey: .years)) ?? [:]
+        places = try? c.decodeIfPresent(ShowMap.self, forKey: .places)
     }
 }
 

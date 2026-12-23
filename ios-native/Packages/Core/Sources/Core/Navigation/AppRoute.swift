@@ -35,6 +35,8 @@ public enum AppRoute: Hashable, Sendable {
     /// (`/stats/top-artists`), venue (`/stats/top-venues`) or song, or the
     /// top-rated shows, for a year or (nil) all time.
     case statsList(StatsLists.Kind, year: String?)
+    /// Where you've seen shows, on a map (4.2.9): `/stats/map`.
+    case showMap
     /// Your song wishlists (Stage 4, 4-9): `/wishlist`, and one band's.
     /// The web has no link for a band's own wishlist.
     case wishlist
@@ -161,6 +163,8 @@ public extension DeepLink {
             if let year = value("year") { return .open(.stats, .yearInReview(user: value("user") ?? "", year: year)) }
         case "/stats":
             return .open(.stats, nil)
+        case "/stats/map":
+            return .open(.stats, .showMap)
         case "/stats/songs":
             return .open(.stats, .songs)
         case "/stats/runs":
@@ -240,6 +244,7 @@ public extension AppRoute {
             params.set("song", song)
         case .bandSong(let band, let song): path = "/bands"; params.set("band", band); params.set("song", song)
         case .songs, .bandSongs: path = "/stats/songs"
+        case .showMap: path = "/stats/map"
         case .runs: path = "/stats/runs"
         case .run(let key): path = "/runs"; params.set("run", key)
         case .tours: path = "/tours"

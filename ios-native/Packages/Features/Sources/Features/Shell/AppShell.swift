@@ -177,6 +177,7 @@ struct RouteScreen: View {
         case .tours: ToursListView()
         case .tour(let key): TourScreen(key: key)
         case .venue(let key): VenueScreen(key: key)
+        case .showMap: ShowMapScreen()
         case .statsList(let kind, let year): StatsListScreen(kind: kind, year: year)
         case .wishlist: WishlistHome()
         case .wishlistArtist(let artist): WishlistArtistScreen(artist: artist)

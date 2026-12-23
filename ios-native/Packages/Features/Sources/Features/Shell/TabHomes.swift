@@ -37,6 +37,7 @@ struct RoutePlaceholder: View {
         case .runs, .run: "Runs"
         case .tours, .tour: "Tours"
         case .statsList(let kind, _): kind.title
+        case .showMap: "Your show map"
         case .wishlist, .wishlistArtist: "Wishlist"
         case .bucketList: "Bucket list"
         case .community: "Community"
@@ -70,6 +71,7 @@ struct RoutePlaceholder: View {
         case .runs, .run: "calendar.day.timeline.left"
         case .tours, .tour: "map"
         case .statsList: "list.number"
+        case .showMap: "map"
         case .wishlist, .wishlistArtist: "star"
         case .bucketList: "checklist"
         case .community: "person.3"
