@@ -6,13 +6,13 @@ import Foundation
 /// them all in its sidebar. One list drives all three, so a later Stage 4
 /// PR moves an item to its native screen in one place (`native`).
 public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identifiable {
-    case tours, runs, festivals, wishlist, bucketList, setlistPhotos, community
+    case tours, tourDates, runs, festivals, wishlist, bucketList, setlistPhotos, community
 
     public var id: String { rawValue }
 
     /// Library in Me, in the order DECISIONS lists them. Community is on
     /// Stats instead.
-    public static let meOrder: [LibraryDestination] = [.tours, .runs, .festivals, .wishlist, .bucketList, .setlistPhotos]
+    public static let meOrder: [LibraryDestination] = [.tours, .tourDates, .runs, .festivals, .wishlist, .bucketList, .setlistPhotos]
 
     /// What a guest sees (DECISIONS.md "Guests"): festivals (joining and
     /// creating) and user content, reading included, need an account, so
@@ -20,7 +20,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var needsAccount: Bool {
         switch self {
         case .festivals, .setlistPhotos: true
-        case .tours, .runs, .wishlist, .bucketList, .community: false
+        case .tours, .tourDates, .runs, .wishlist, .bucketList, .community: false
         }
     }
 
@@ -37,6 +37,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var title: String {
         switch self {
         case .tours: "Tours"
+        case .tourDates: "Tour dates"
         case .runs: "Runs"
         case .festivals: "Festivals"
         case .wishlist: "Wishlist"
@@ -50,6 +51,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var detail: String {
         switch self {
         case .tours: "Every tour you caught, stop by stop"
+        case .tourDates: "Upcoming shows from bands you follow"
         case .runs: "Nights in a row at one venue"
         case .festivals: "Festivals you went to, and their lineups"
         case .wishlist: "Songs you're hoping to hear"
@@ -62,6 +64,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var systemImage: String {
         switch self {
         case .tours: "map"
+        case .tourDates: "calendar"
         case .runs: "calendar.day.timeline.left"
         case .festivals: "tent"
         case .wishlist: "star"
@@ -76,6 +79,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var webURL: URL {
         let path = switch self {
         case .tours: "/tours/"
+        case .tourDates: "/tour-dates/"
         case .runs: "/stats/runs/"
         case .festivals: "/festivals/"
         case .wishlist: "/wishlist/"
@@ -96,6 +100,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var route: AppRoute? {
         switch self {
         case .tours: .tours
+        case .tourDates: .tourDates
         case .runs: .runs
         case .wishlist: .wishlist
         case .bucketList: .bucketList

@@ -74,6 +74,7 @@ struct LibraryTabRoot: View {
     var body: some View {
         switch item.route {
         case .tours?: ToursListView()
+        case .tourDates?: TourDatesScreen()
         case .runs?: RunListView()
         case .wishlist?: WishlistHome()
         case .bucketList?: BucketListScreen()

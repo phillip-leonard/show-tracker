@@ -318,7 +318,7 @@ private struct MeLibrarySection: View {
         case .festivals: festivals.festivals?.count
         case .wishlist: counts.wishlistSongs
         case .bucketList: counts.bucketListItems
-        case .setlistPhotos, .community: nil
+        case .tourDates, .setlistPhotos, .community: nil
         }
     }
 
