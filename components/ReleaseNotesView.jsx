@@ -16,6 +16,26 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.77',
+      date: 'December 22, 2026',
+      title: 'Find Your Way to the Venue',
+      changes: [
+        'Venue pages now have a map and the address, with links for directions and for bars and restaurants nearby',
+        'See what to know before you go, such as parking, accessible seating, age rules and box office hours, where Ticketmaster has it',
+        'Verified venues can add their own details, like door times and coat check',
+      ]
+    },
+    {
+      version: '5.60.76',
+      date: 'December 22, 2026',
+      title: 'Tour Dates',
+      changes: [
+        'See upcoming shows from every band you follow in one list, with ticket links: Tour Dates, in the menu. They’re on each band’s page too',
+        'If you’ve set a home city for on-sale alerts, you can see how far away each show is and list only the ones near you',
+        'Dates are checked once a day. A band you’ve just followed gets its dates the next day',
+      ]
+    },
+    {
       version: '5.60.75',
       date: 'December 22, 2026',
       title: 'Bring Over Your setlist.fm Shows',

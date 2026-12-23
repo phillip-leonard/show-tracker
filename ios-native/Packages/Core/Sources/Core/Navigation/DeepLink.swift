@@ -20,7 +20,7 @@ public enum DeepLink {
     /// lib/navRoutes.js's route table, in its order. CoreTests checks it
     /// against the shared table's `routes`.
     public static let routes = [
-        "/", "/shows", "/shows/:id", "/search", "/stats", "/profile", "/songs", "/runs", "/tours", "/festivals",
+        "/", "/shows", "/shows/:id", "/search", "/stats", "/profile", "/songs", "/runs", "/tours", "/tour-dates", "/festivals",
         "/discover", "/wishlist", "/bucket-list", "/setlist-photos", "/scan-import", "/venues", "/venue-dashboard",
         "/bands", "/my-poster", "/stats/runs", "/stats/songs", "/stats/top-artists", "/stats/top-venues",
         "/year-in-review", "/advanced-search", "/community", "/friends", "/invite", "/activity", "/notifications",

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Star, Flag, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Star, Flag } from 'lucide-react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useApp } from '@/context/AppContext';
@@ -13,6 +13,8 @@ import VenueBucketListButton from '@/components/venues/VenueBucketListButton';
 import ReportVenueModal from '@/components/venues/ReportVenueModal';
 import VenueAnnouncements from '@/components/venues/VenueAnnouncements';
 import VenuePhotoGallery from '@/components/venues/VenuePhotoGallery';
+import VenueInfoSection from '@/components/venues/VenueInfoSection';
+import useVenueInfo from '@/hooks/useVenueInfo';
 import { subscribeVenue, venueKeyFor } from '@/lib/venues';
 import { venueDashboardHref } from '@/lib/showRouting';
 
@@ -39,6 +41,16 @@ export default function VenueDetailClient({ venueKey }) {
 
   const venueName = venue?.name || myShowsHere[0]?.venue || 'Venue';
   const venueCity = venue?.city || myShowsHere[0]?.city || '';
+  // A show that has the state says which Springfield; the document rarely does.
+  const venueState = venue?.state || myShowsHere.find((s) => s.state)?.state || '';
+  const venueCountry = venue?.country || myShowsHere.find((s) => s.country)?.country || '';
+  const info = useVenueInfo({
+    name: venue?.name || myShowsHere[0]?.venue,
+    city: venueCity,
+    state: venueState,
+    country: venueCountry,
+    enabled: !!user,
+  });
 
   const avgRating = communityRatings.length
     ? (communityRatings.reduce((sum, r) => sum + (r.overallRating || 0), 0) / communityRatings.length).toFixed(1)
@@ -88,20 +100,7 @@ export default function VenueDetailClient({ venueKey }) {
         </Card>
       )}
 
-      {(venue?.officialWebsite || venue?.yearOpened || venue?.address) && (
-        <Card variant="elevated" padding="lg" className="mb-6">
-          <h3 className="text-lg font-semibold text-primary mb-3">Venue Info</h3>
-          <div className="space-y-1.5 text-sm text-secondary">
-            {venue.address && <p>{venue.address}</p>}
-            {venue.yearOpened && <p>Opened {venue.yearOpened}</p>}
-            {venue.officialWebsite && (
-              <a href={venue.officialWebsite} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">
-                Official Website <ExternalLink size={13} />
-              </a>
-            )}
-          </div>
-        </Card>
-      )}
+      <VenueInfoSection venue={venue} info={info} name={venueName} city={venueCity} state={venueState} />
 
       <div className="grid gap-6 mb-6">
         <VenueAnnouncements venueKey={venueKey} isOwner={isOwner} currentUser={user} venueName={venueName} />

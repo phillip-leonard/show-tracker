@@ -30,6 +30,8 @@ public enum AppRoute: Hashable, Sendable {
     case run(key: String)
     /// Your tours and one tour (Stage 4, 4-6): `/tours`, `/tours/?tour=`.
     case tours
+    /// Upcoming dates for the bands you follow (4.2.7): `/tour-dates`, in Me.
+    case tourDates
     case tour(key: String)
     /// One of the period's full lists on Stats (Stage 4, 4-8): every band
     /// (`/stats/top-artists`), venue (`/stats/top-venues`) or song, or the
@@ -176,6 +178,8 @@ public extension DeepLink {
         case "/tours":
             if let key = value("tour") { return .open(.me, .tour(key: key)) }
             return .open(.me, .tours)
+        case "/tour-dates":
+            return .open(.me, .tourDates)
         case "/how-to-use":
             return .open(.me, .howToUse)
         case "/feedback":
@@ -243,6 +247,7 @@ public extension AppRoute {
         case .runs: path = "/stats/runs"
         case .run(let key): path = "/runs"; params.set("run", key)
         case .tours: path = "/tours"
+        case .tourDates: path = "/tour-dates"
         case .tour(let key): path = "/tours"; params.set("tour", key)
         case .statsList(let kind, _):
             switch kind {
