@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Calendar, MapPin, MessageSquare, Trash2, Tent } from 'lucide-react';
 import { formatDate, artistColor, avgSongRating } from '@/lib/utils';
 import { festivalHref } from '@/lib/festivalGrouping';
+import { setlistWithheld } from '@/lib/showInputs';
 import { Card, Badge } from '@/components/ui';
 
 function taggedFriendsLabel(taggedFriends) {
@@ -89,7 +90,7 @@ export default function ShowCard({ show, friends = [], onClick, onDelete, runInf
           {show.venue}{show.city ? `, ${show.city}` : ''}
         </div>
         <div className="flex items-center gap-4 mt-2 text-xs text-muted flex-wrap">
-          <span>{show.setlist?.length || 0} songs</span>
+          <span>{setlistWithheld(show) && !show.setlist?.length ? 'Setlist on setlist.fm' : `${show.setlist?.length || 0} songs`}</span>
           {songAvg && <span>Avg song rating: {songAvg}/10</span>}
           {taggedLabel && <span>{taggedLabel}</span>}
         </div>

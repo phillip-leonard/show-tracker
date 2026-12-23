@@ -19,6 +19,10 @@
 //
 // Cancel keeps what was read before it.
 //
+// The account import (components/SetlistfmImport.jsx) pages the same way
+// with its own `merge`. An answer with `final: true` (our daily limit) ends
+// the reading there, with what was read so far and `stoppedBy`.
+//
 // Like heardRecord.js's createHeard, the whole module is the body of
 // createImportPaging(), which closes over nothing, so heardPages.js can
 // inline it into the page and the tests can run it in Node.
@@ -62,6 +66,8 @@ function createImportPaging() {
    * @param opts.sleep      (ms) => Promise; Cancel should end it early
    * @param opts.cancelled  () => true once Cancel is pressed
    * @param opts.onProgress ({ checked, total, found, page, pages })
+   * @param opts.merge      (nights) => what to return for them, with
+   *                        `attended`; mergeNights unless given
    * @param opts.now        () => ms, for the spacing (tests pass a fake clock)
    * @returns { ids, unmatched, attended, checked, total, pages, skipped: [page],
    *            cancelled } or { error: 'not_found' | 'busy' | 'upstream' | … }
@@ -72,6 +78,7 @@ function createImportPaging() {
     const sleep = opts.sleep;
     const cancelled = opts.cancelled || (() => false);
     const onProgress = opts.onProgress || (() => {});
+    const merge = opts.merge || mergeNights;
     const now = opts.now || (() => Date.now());
     const spacing = opts.spacingMs == null ? SPACING_MS : opts.spacingMs;
     const retries = opts.retries == null ? RETRIES : opts.retries;
@@ -98,6 +105,7 @@ function createImportPaging() {
         const json = res.json || {};
         if (res.status === 200 && json.ok) return { json };
         if (res.status === 404 && json.error) return { error: json.error };
+        if (json.final && json.error) return { error: json.error, final: true };
         if (res.status === 429 && rateWaits < RATE_LIMIT_WAITS) {
           rateWaits++;
           const told = Number(json.retryAfter) * 1000;
@@ -119,8 +127,9 @@ function createImportPaging() {
     let total = 0;
     let pages = 0;
     let stopped = false;
-    const done = () => ({ ...mergeNights(nights), checked, total, pages, skipped, cancelled: stopped });
-    const progress = (page) => onProgress({ checked, total, found: mergeNights(nights).attended, page, pages });
+    let stoppedBy = '';
+    const done = () => ({ ...merge(nights), checked, total, pages, skipped, cancelled: stopped, ...(stoppedBy ? { stoppedBy } : {}) });
+    const progress = (page) => onProgress({ checked, total, found: merge(nights).attended, page, pages });
     const take = (json) => {
       checked += Number(json.count) || 0;
       if (Array.isArray(json.nights)) nights.push(...json.nights);
@@ -137,6 +146,7 @@ function createImportPaging() {
     for (let page = 2; page <= pages; page++) {
       const res = await getPage(page);
       if (res.cancelled) { stopped = true; break; }
+      if (res.final) { stoppedBy = res.error; break; }
       if (res.error) skipped.push(page);
       else take(res.json);
       progress(page);

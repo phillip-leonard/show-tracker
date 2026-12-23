@@ -57,7 +57,7 @@ import { mintShowId } from '@/lib/showDoc';
 import { normalizeShowInput } from '@/lib/normalizeShow';
 import { showDataFromSetlistfmRow } from '@/lib/showInputs';
 import {
-  commitShowInputs, OfflineError, readOutbox, addToOutbox, removeFromOutbox, deviceShowWrite, possibleDuplicateQuestion,
+  commitShowInputs, commitAttendedRows, OfflineError, readOutbox, addToOutbox, removeFromOutbox, deviceShowWrite, possibleDuplicateQuestion,
 } from '@/lib/showAdd';
 import { venueCountKey } from '@/lib/venueCount';
 import { mergeShowsSnapshot, startShowsListener } from '@/lib/liveShows';
@@ -1703,6 +1703,19 @@ export function AppProvider({ children }) {
     }
 
     return { added: added.filter(Boolean), skipped, failed };
+  };
+
+  // ── The setlist.fm account import (components/SetlistfmImport.jsx) ───
+  // Quiet: no activity entry, no suggestion check and no toast per show;
+  // the numbers are recomputed once at the end.
+  const addAttendedShows = async (rows, { onProgress, cancelled } = {}) => {
+    if (!user || guestMode || !rows.length) return { added: [], already: 0, failed: [], left: rows.length, stoppedBy: '' };
+    const prevCount = latestShows.current.length;
+    const outcome = await commitAttendedRows(rows, {
+      onProgress, cancelled, onSaved: (saved) => appendShows(saved.map(asLoadedShow)),
+    });
+    afterShowsAdded(prevCount, outcome.added.map(asLoadedShow), { activity: false });
+    return outcome;
   };
 
   const updateShowData = async (showId, rawUpdates) => {
@@ -3468,6 +3481,7 @@ export function AppProvider({ children }) {
     // Show CRUD
     addShow,
     addShowsFromTour,
+    addAttendedShows,
     bulkAdd,
     updateShowData,
     resyncSetlistFromSource,

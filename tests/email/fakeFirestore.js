@@ -16,6 +16,7 @@ const crypto = require('crypto');
 function clone(v) {
   if (v instanceof Date) return new Date(v.getTime());
   if (Array.isArray(v)) return v.map(clone);
+  if (v && typeof v.toMillis === 'function') return v; // a Timestamp
   if (v && typeof v === 'object') {
     const o = {};
     for (const [k, x] of Object.entries(v)) o[k] = clone(x);

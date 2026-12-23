@@ -96,10 +96,10 @@ const SHOW = {
   isManual: R.flag, createdAt: R.moment, rating: R.rating, comment: R.text, venueRating: R.rating,
   festivalId: R.text, festivalName: R.text, isFestival: R.flag, taggedBy: R.text, taggedByUid: R.text,
   taggedFriendUids: R.stringList, archivalAudioPick: R.text, migratedFromLocal: R.flag,
-  setlistSource: R.text, sourceShowId: R.text, sourcePermalink: R.text, setlistNotes: R.text,
+  setlistSource: R.text, sourceShowId: R.text, sourcePermalink: R.text, setlistNotes: R.text, setlistOmitted: R.text,
   setlistFetchedAt: R.text, sourceLicenseUrl: R.text, needsReview: R.flag, needsReviewReason: REVIEW_REASON,
   setlistProposal: obj({
-    source: R.text, songs: list(SONG), sourceShowId: R.text, sourcePermalink: R.text, setlistNotes: R.text,
+    source: R.text, songs: list(SONG), sourceShowId: R.text, sourcePermalink: R.text, setlistNotes: R.text, setlistOmitted: R.text,
     licenseUrl: R.text, needsReview: R.flag, disagreement: REVIEW_REASON, confidence: R.text, partial: R.flag,
     status: R.text, decidedAt: R.text,
   }),

@@ -18,6 +18,18 @@ What the terms require, as read in October 2026 (last updated October 14, 2019):
 | 2 | Stop storing setlist.fm setlists; show them live from the cache | Planned below, not built |
 | 3 | Migrate existing shows, with the safeguards below | Planned below, not built, never run without Phillip's approval |
 
+## The account import stores no setlists (5.60.75)
+
+Bringing over a setlist.fm account (Scan / Import → setlist.fm) could have added hundreds of stored setlists at once, so it doesn't store any (option B, chosen by Phillip on December 22, 2026).
+
+- **Stored:** band, date, venue, city, country, tour, `setlistfmId`, `setlistfmUrl`, artist mbid, and `setlistOmitted: 'setlistfm-attended'`.
+- **Songs** only from a source that permits storage (`canStoreSetlist`). Phish.net allows 24 hours, so it isn't asked.
+- **Guarded:** the scheduled and admin scans, `propose-setlist`, `accept-proposal`, `resync-show` and `admin-populate-setlist` refuse to fill such a show in from setlist.fm or Phish.net.
+- **Cached:** each attended page for one hour, with no songs in it.
+- **Attribution:** the credit on the confirm and review screens, and each show's own link on its page.
+- **What the user loses until phase 2:** the song list, song count, song ratings and song stats for these shows. They can type a setlist in by hand.
+- **Phase 2** can show these setlists live from their ids with no migration; it should then drop the `setlistOmitted` wording on the show page.
+
 ## Part 1 findings (October 21, 2026)
 
 - **Calls.** Every setlist.fm call runs in a Netlify function, none in the browser or iOS native code. The key is read only from `SETLISTFM_API_KEY` (`netlify/functions/lib/setlistfmKey.js`) and is absent from `out/` and `.next/`.

@@ -23,6 +23,7 @@ const { missingSetlistfmKey } = require('./lib/setlistfmKey');
 const { findSetlistfmMatch } = require('./lib/setlistOps');
 const { setlistDeps } = require('./lib/setlistOpsHandler');
 const { extractSongsFromSetlist } = require('../../lib/setlistParser');
+const { setlistWithheld } = require('../../lib/showInputs');
 
 // The one admin check: custom claim or verified allowlisted address (5.59.12).
 const { isAdmin } = require('./lib/firebaseAdmin');
@@ -64,7 +65,16 @@ const extractSongs = (match) => extractSongsFromSetlist(match);
 //   - any setlist whose songs carry the user's ratings or comments, which a
 //     replacement would lose (5.60.3). Until then a setlist.fm show with
 //     rated songs (isManual: false) was simply overwritten.
+//   - a show from the setlist.fm account import, whose setlist we may not
+//     keep (lib/showInputs.js SETLIST_OMITTED)
 function refuseOverwrite(show, incoming = []) {
+  if (setlistWithheld(show)) {
+    return {
+      statusCode: 409,
+      headers: CORS_HEADERS,
+      body: JSON.stringify({ error: 'This show was imported from a setlist.fm account, so its setlist can’t be kept here.', reason: 'source-terms' }),
+    };
+  }
   const existing = Array.isArray(show && show.setlist) ? show.setlist : [];
   if (existing.length > 0 && show.isManual) {
     return {

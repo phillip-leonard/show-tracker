@@ -20,7 +20,7 @@ const sections = [
       },
       {
         heading: 'Scan / Import',
-        body: 'Have ticket stubs or a spreadsheet? Use Scan / Import. Take a photo of your ticket stubs and AI will extract the show details. Or upload a CSV/Excel file to add dozens of shows at once.',
+        body: 'Have ticket stubs or a spreadsheet? Use Scan / Import. Take a photo of your ticket stubs and AI will extract the show details. Or upload a CSV/Excel file to add dozens of shows at once. Already on setlist.fm? Type your username to bring over every show you marked “I was there”.',
       },
     ],
   },

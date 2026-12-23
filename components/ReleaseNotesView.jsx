@@ -16,6 +16,16 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.75',
+      date: 'December 22, 2026',
+      title: 'Bring Over Your setlist.fm Shows',
+      changes: [
+        'Type your setlist.fm username and add every show you marked “I was there”, for every band. It’s under Scan / Import, in the new setlist.fm tab',
+        'You check the list before anything is saved. Shows you already have are left out, and running it again only adds what’s new',
+        'Each show comes in with its band, date, venue, city and tour, and a link to its setlist on setlist.fm. The songs don’t come over, because setlist.fm doesn’t let other sites keep its setlists. Goose shows do get their songs, from the band’s own archive',
+      ]
+    },
+    {
       version: '5.60.74',
       date: 'December 22, 2026',
       title: 'Export Your Data',

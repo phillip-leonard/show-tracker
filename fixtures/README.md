@@ -16,6 +16,13 @@ web side runs it in `lib/__tests__/showDateGolden.test.js`, the Swift side
 in `ShowDateGoldenTests` (ios-native Core). Add a row to both by adding it
 here.
 
+## `attended-import/`
+
+One case in the same shape as `shows/`: a night on a setlist.fm account's
+attended list (kind `setlistfm-attended`), saved with no setlist and
+`setlistOmitted`. Read by `lib/__tests__/normalizeShow.test.js` and
+`AttendedImportTests` (ios-native Core).
+
 ## `song-facts/`
 
 `recap.json`: six shows and what each was for the user (songs, new for you,

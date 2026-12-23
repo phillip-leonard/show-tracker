@@ -170,7 +170,8 @@ async function normalizeOne(db, user, input, { mode = 'preview', existingShows, 
     const out = { show: normalized.show, duplicate: normalized.duplicate, band: normalized.band, festivalMatches: [] };
     // A show not already attached to a festival: which one it may belong to
     // (5.60.8). Only a suggestion; a failed lookup never fails the add.
-    if (!normalized.show.festivalId && deps.festivalsForShow) {
+    // An attendance import adds hundreds at once and shows no suggestion.
+    if (!normalized.show.festivalId && deps.festivalsForShow && input.kind !== 'setlistfm-attended') {
       try { out.festivalMatches = await deps.festivalsForShow(normalized.show); } catch (err) {
         console.warn('normalize-show: festival lookup failed:', err && err.message);
       }

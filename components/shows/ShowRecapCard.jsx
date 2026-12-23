@@ -13,6 +13,7 @@ import { Button, Card, Modal } from '@/components/ui';
 import { PosterImages } from '@/components/heard/PosterShare';
 import { showRecap } from '@/lib/songFacts';
 import { recapCardDue } from '@/lib/morningAfter';
+import { setlistWithheld } from '@/lib/showInputs';
 import { today } from '@/lib/showDate';
 import { artistSlugFromName } from '@/lib/songIndex';
 
@@ -81,7 +82,7 @@ export default function ShowRecapCard({ show, allShows = [], friends = [], canSh
             </div>
           ))}
         </dl>
-        {!recap.songs && <p className="mt-3 text-sm text-secondary">The setlist isn&rsquo;t in yet. It&rsquo;s added here when it is.</p>}
+        {!recap.songs && !setlistWithheld(show) && <p className="mt-3 text-sm text-secondary">The setlist isn&rsquo;t in yet. It&rsquo;s added here when it is.</p>}
         {withFriends && (
           <p className="mt-3 text-sm text-secondary flex items-center gap-1.5"><Users className="w-4 h-4 text-muted" />{withFriends}</p>
         )}

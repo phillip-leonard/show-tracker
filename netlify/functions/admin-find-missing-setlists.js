@@ -19,6 +19,7 @@ const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { missingSetlistfmKey } = require('./lib/setlistfmKey');
 const { findSetlistfmMatch, inTransaction } = require('./lib/setlistOps');
+const { setlistWithheld } = require('../../lib/showInputs');
 const { setlistDeps } = require('./lib/setlistOpsHandler');
 const { extractSongsFromSetlist } = require('../../lib/setlistParser');
 
@@ -134,7 +135,9 @@ exports.handler = async function (event) {
         const show = showDoc.data();
         totalShowsScanned++;
 
-        if (!show.setlist || show.setlist.length === 0) {
+        // Not one from the setlist.fm account import: its setlist can't be
+        // kept (lib/setlistOps.js).
+        if ((!show.setlist || show.setlist.length === 0) && !setlistWithheld(show)) {
           missingShows.push({
             userId: uid,
             userEmail: userLabel,
