@@ -94,10 +94,10 @@ test('shows from setlist.fm keep a US or Canadian state, and no other region cod
   const sl = (stateCode, country) => ({ venue: { city: { name: 'X', stateCode, country } } });
   assert.strictEqual(showDataFromSetlistfm(sl('OR', { code: 'US', name: 'United States' })).state, 'OR');
   assert.strictEqual(showDataFromSetlistfm(sl('ON', { name: 'Canada' })).state, 'ON');
-  assert.strictEqual(showDataFromSetlistfm(sl('ENG', { code: 'GB', name: 'United Kingdom' })).state, '');
-  assert.strictEqual(showDataFromSetlistfm(sl('07', { name: 'Netherlands' })).state, '');
+  assert.strictEqual(showDataFromSetlistfm(sl('ENG', { code: 'GB', name: 'United Kingdom' })).state, undefined);
+  assert.strictEqual(showDataFromSetlistfm(sl('07', { name: 'Netherlands' })).state, undefined);
   assert.strictEqual(showDataFromSetlistfmRow({ state: 'CO', country: 'United States' }).state, 'CO');
-  assert.strictEqual(showDataFromSetlistfmRow({ state: 'Colorado', country: 'United States' }).state, '', 'a cached row from before');
+  assert.strictEqual(showDataFromSetlistfmRow({ state: 'Colorado', country: 'United States' }).state, undefined, 'a cached row from before');
 });
 
 test("places are on the user's own stats only", async () => {
