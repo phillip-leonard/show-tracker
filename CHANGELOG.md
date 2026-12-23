@@ -4,6 +4,43 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.73] — 2026-12-22
+
+Ships in **iOS 3.13.89** (Capacitor). Server and website; the native half is a
+separate PR.
+
+**The morning after a show.** One push the day after a show, and a card on the
+show for a week.
+
+- **Who.** A user with a show dated yesterday (their own day) in their shows,
+  or in their upcoming shows and not moved. One message per night, never both,
+  and nothing is ever marked attended for them. Two or more shows, or a
+  festival day, are one push.
+- **When.** 10 am in `alertSettings.timezone`, or 17:00 UTC with none stored.
+  If a setlist isn't in, it looks again at noon, 2, 4 and 5 pm and sends once:
+  as soon as every setlist is in, or at 5 pm without the song facts.
+- **Copy.** "Goose at Red Rocks: 6 songs new to you", "Did you make it to Goose
+  last night?", "How was Goose last night?" (`lib/morningAfter.js`).
+- **Never twice.** `morningAfterSends/{uid}_{localDate}`, a record per channel
+  claimed in a transaction. Server-only in the rules, and in the account
+  deletion map.
+- **"New for you" has one definition**, `lib/songFacts.js`: the native app's
+  rule, now shared, with `fixtures/song-facts/` run by both. The band pages'
+  list of what isn't a song and the bust-out threshold live there too.
+- **The card** has songs played, new for you, bust-outs and jam-chart versions
+  where the source stores them, times seen, tagged friends, "Rate the night"
+  and Share. A number that isn't known, or is zero, isn't shown.
+- **The image** (`/api/my-poster` with `showId`) has band, venue, date, those
+  numbers and the setlist's source. No rating, note or name.
+- **Preference** "Morning after a show" (`notificationPrefs.morningAfter`):
+  push on, email off. With push off, the inbox entry and the card remain.
+- **Setlists for last night** are asked for by date, one call per band per
+  check, and `search-setlists` caches a show from the last two days for an hour
+  rather than six.
+- **Admin → Emails → Morning after a show**: preview and test to yourself.
+- **Off until `MORNING_AFTER_ENABLED=true`** is set in Netlify. Until then the
+  hourly `morning-after` function logs what it would have sent.
+
 ## [5.60.72] — 2026-12-22
 
 Ships in **iOS 3.13.88** (Capacitor). Website only; the native app is

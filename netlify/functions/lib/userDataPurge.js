@@ -91,6 +91,7 @@ const OWNED_DOCUMENTS = [
   { collection: 'rateLimits', fields: ['uid'] },
   { collection: 'emailSends', fields: ['uid'] },
   { collection: 'anniversarySends', fields: ['uid'] },
+  { collection: 'morningAfterSends', fields: ['uid'] },
 
   // Password reset tokens (5.60.0): server-only, one doc per link sent,
   // keyed by the token's hash and stamped with the account's uid.
