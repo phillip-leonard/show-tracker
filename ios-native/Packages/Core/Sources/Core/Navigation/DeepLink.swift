@@ -22,7 +22,7 @@ public enum DeepLink {
     public static let routes = [
         "/", "/shows", "/shows/:id", "/search", "/stats", "/profile", "/songs", "/runs", "/tours", "/festivals",
         "/discover", "/wishlist", "/bucket-list", "/setlist-photos", "/scan-import", "/venues", "/venue-dashboard",
-        "/bands", "/my-poster", "/stats/runs", "/stats/songs", "/stats/top-artists", "/stats/top-venues",
+        "/bands", "/my-poster", "/stats/map", "/stats/runs", "/stats/songs", "/stats/top-artists", "/stats/top-venues",
         "/year-in-review", "/advanced-search", "/community", "/friends", "/invite", "/activity", "/notifications",
         "/meetups", "/roadmap", "/feedback", "/how-to-use", "/release-notes", "/admin", "/admin/venue-verifications",
     ]

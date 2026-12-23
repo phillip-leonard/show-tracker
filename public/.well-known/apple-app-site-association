@@ -97,6 +97,12 @@
             "/": "/venue-dashboard/*"
           },
           {
+            "/": "/stats/map"
+          },
+          {
+            "/": "/stats/map/*"
+          },
+          {
             "/": "/stats/runs"
           },
           {

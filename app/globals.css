@@ -328,3 +328,8 @@ label {
   background: var(--text-muted);
   opacity: 0.4;
 }
+
+/* ── Show map (app/stats/map) ───────────────────────────
+   OpenStreetMap's tiles are light; the app is dark only. */
+.show-map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+.leaflet-container { font: inherit; background: var(--bg-surface); }

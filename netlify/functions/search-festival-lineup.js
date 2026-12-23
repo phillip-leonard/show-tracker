@@ -206,6 +206,7 @@ function toLineup(setlists, { from, to }) {
       date,
       venue: sl.venue?.name || '',
       city: sl.venue?.city?.name || '',
+      state: sl.venue?.city?.stateCode || '',
       country: sl.venue?.city?.country?.name || '',
       tour: sl.tour?.name || null,
       songCount,
