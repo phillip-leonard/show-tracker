@@ -23,8 +23,8 @@ review it by year, import. Every band, accounts only.
   call, and a review of the rows against the caller's shows. Per-IP limit, 300
   pages and 40 reviews per user per day, one-hour cache with no songs in it.
 - **`normalize-show`** takes a new input kind, `setlistfm-attended`.
-  It writes no friend activity. (Its golden fixture lands with the native app,
-  which reads the same files.)
+  It writes no friend activity. `fixtures/attended-import/` is its golden case,
+  shared with the native app.
 - Shared rules are in `lib/attendedImport.js`; paging is the Songs I've heard
   tool's `heardImportPaging.js`.
 - An early and a late show at one venue on one day count as one show, as

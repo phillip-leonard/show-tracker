@@ -1,0 +1,46 @@
+{
+  "name": "setlistfm-attended",
+  "description": "A night on a setlist.fm attendance list (the account import): no setlist, because setlist.fm's terms don't let us keep one, and Phish.net isn't asked for the same reason. The show keeps the id and the link.",
+  "now": "2026-11-14T12:00:00.000Z",
+  "input": {
+    "kind": "setlistfm-attended",
+    "row": {
+      "setlistfmId": "73b5e2a1",
+      "url": "https://www.setlist.fm/setlist/73b5e2a1.html",
+      "date": "2024-07-20",
+      "artist": "Phish",
+      "artistMbid": "e01646f2-2a04-450d-8bf2-0d993082e058",
+      "venue": "Deer Creek",
+      "city": "Noblesville",
+      "country": "United States",
+      "tour": "Summer Tour 2024"
+    },
+    "confirmPossible": true,
+    "showId": "1763121600000"
+  },
+  "context": {},
+  "expected": {
+    "show": {
+      "artist": "Phish",
+      "venue": "Deer Creek",
+      "city": "Noblesville",
+      "country": "United States",
+      "date": "2024-07-20",
+      "setlist": [],
+      "setlistfmId": "73b5e2a1",
+      "setlistfmUrl": "https://www.setlist.fm/setlist/73b5e2a1.html",
+      "artistMbid": "e01646f2-2a04-450d-8bf2-0d993082e058",
+      "tour": "Summer Tour 2024",
+      "setlistOmitted": "setlistfm-attended",
+      "setlistSource": "setlistfm",
+      "id": "1763121600000",
+      "createdAt": "2026-11-14T12:00:00.000Z",
+      "isManual": false,
+      "normalizedVersion": 1
+    },
+    "duplicate": null,
+    "band": {
+      "reason": "source-terms"
+    }
+  }
+}
