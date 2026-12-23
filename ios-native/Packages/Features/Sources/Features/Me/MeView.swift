@@ -97,8 +97,8 @@ struct MeView: View {
             if !isGuest {
                 BlockedAccountsLink()
             }
-            Link(destination: ProfileSettings.dataRequestEmail(email: session.user?.email, uid: session.user?.uid)) {
-                MeRowLabel("Request a copy of your data", systemImage: "arrow.down.doc")
+            NavigationLink { DataExportView().brandScreen() } label: {
+                MeRowLabel("Export your data", systemImage: "arrow.down.doc")
             }
         } header: {
             SectionHeader("Account")
