@@ -140,6 +140,7 @@ struct ShowMapScreen: View {
                         if let id = entry.ids.first {
                             NavigationLink("Open the show", value: AppRoute.show(id: id))
                                 .font(.footnote)
+                                .frame(minHeight: 44)
                         }
                     }
                     .padding(.vertical, Space.x1)
