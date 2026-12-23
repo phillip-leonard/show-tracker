@@ -902,10 +902,23 @@ service cloud.firestore {
     // blocked by the owner check below either way.
     match /venues/{venueKey} {
       allow read:   if request.auth != null;
-      allow create: if isAccount();
-      allow update: if request.auth != null
-                    && (resource.data.verifiedOwnerUid == request.auth.uid
-                        || request.auth.token.email == 'phillip.leonard@gmail.com');
+      // Applying to verify a venue makes its document, always unverified and
+      // empty (lib/venues.js ensureVenueDoc). Until 5.60.77 any account could
+      // create one already "verified" and owned by itself.
+      allow create: if isAccount()
+                    && request.resource.data.get('isVerified', false) == false
+                    && request.resource.data.get('verifiedOwnerUid', null) == null
+                    && request.resource.data.get('officialWebsite', null) == null
+                    && request.resource.data.get('phone', null) == null
+                    && request.resource.data.get('address', null) == null
+                    && request.resource.data.get('bio', null) == null;
+      // The owner edits the details, never who owns the venue or what it is.
+      allow update: if isAdmin()
+                    || (isAccount()
+                        && resource.data.verifiedOwnerUid == request.auth.uid
+                        && !request.resource.data.diff(resource.data).affectedKeys()
+                             .hasAny(['isVerified', 'verifiedOwnerUid', 'verifiedDate', 'officialEmail',
+                                      'venueKey', 'name', 'city', 'state', 'country', 'createdAt']));
       allow delete: if false;
     }
 
