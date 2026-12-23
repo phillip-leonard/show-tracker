@@ -40,7 +40,7 @@ const {
 const { userNoteCounts, lostNotes } = require('../../../lib/setlistNotes');
 const { extractSongsFromSetlist } = require('../../../lib/setlistParser');
 const { setlistIsOnShowDate } = require('../../../lib/showIdentity');
-const { showYear } = require('../../../lib/showDate');
+const { showYear, toIsoDate } = require('../../../lib/showDate');
 const { reviewAccountReason, isSeedShowId } = require('./reviewAccounts');
 
 /** What the app needs to know about a source (no functions, no config). */
@@ -230,6 +230,39 @@ async function scanShow(show, deps, opts = {}) {
 }
 
 /**
+ * nightSetlist(show, deps) -> scanShow's answer, for a show on a day just
+ * gone (5.60.73). The same sources in the same order, but setlist.fm is
+ * asked for that one day (one call, cached an hour) rather than walked
+ * through the artist's year, because the morning-after job asks again
+ * through the day. A setlist with no songs yet is no setlist.
+ */
+async function nightSetlist(show, deps) {
+  // An imported setlist.fm show: only a source that lets us keep a setlist.
+  if (notScannable(show)) return { via: null };
+  const source = sourceFor(show);
+  if (source.isBandSource && !source.requiresReview) {
+    const fetched = await fetchBandResult(show, deps);
+    if (fetched.result) return { via: source.id, kind: 'band', result: fetched.result };
+  }
+  if (setlistWithheld(show)) return { via: null };
+  const date = toIsoDate(show.date);
+  if (!show.artist || !date) return { via: null };
+  const by = show.artistMbid ? { artistMbid: show.artistMbid } : { artistName: show.artist };
+  // 404 (no such setlist) and an outage both come back as null: not yet.
+  const data = await deps.searchSetlists({ ...by, date, p: '1' });
+  const match = ((data && data.setlist) || []).find((s) => setlistIsOnShowDate(s.eventDate, show.date) && extractSongsFromSetlist(s).length > 0);
+  return match ? { via: 'setlistfm', kind: 'setlistfm', match } : { via: null };
+}
+
+/** Writes a found setlist onto a show that has none, under the ratings guard. */
+function fillSetlist(db, uid, showId, scanned, { now = () => new Date() } = {}) {
+  return inTransaction(db, uid, showId, (current) => {
+    const out = scanFields(current, scanned, { now });
+    return { ok: out.ok, reason: out.reason, fields: out.ok ? out.fields : null, update: out.ok ? out.fields : {} };
+  });
+}
+
+/**
  * scanFields(show, scanned, { now, idFor }) -> { ok, fields } or { ok: false, reason }
  * Against the stored show, in the transaction: a show that has gained a
  * setlist since is merged (band) or left alone (setlist.fm), and the
@@ -238,6 +271,7 @@ async function scanShow(show, deps, opts = {}) {
 function scanFields(show, scanned, { now, idFor } = {}) {
   const current = Array.isArray(show.setlist) ? show.setlist : [];
   if (scanned.kind === 'band') {
+    if (sourceWithheld(show)) return { ok: false, reason: 'source-terms' };
     const { setlist, changed, summary, result: chosen } = mergeSourceSetlist(current, scanned.result);
     const fields = bandSetlistShowFields(chosen, setlist, { now });
     if (!mergeNeedsWrite({ changed, summary }, show, fields)) {
@@ -435,6 +469,8 @@ module.exports = {
   findSetlistfmMatch,
   setlistfmFields,
   scanShow,
+  nightSetlist,
+  fillSetlist,
   scanFields,
   inTransaction,
   proposeSetlist,

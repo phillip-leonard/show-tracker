@@ -22,6 +22,7 @@ import TourInfoModal from '@/components/TourInfoModal';
 import FollowBandButton from '@/components/artists/FollowBandButton';
 import { compareShowDates, showYear, formatDate as formatShowDay } from '@/lib/showDate';
 import { countVenues } from '@/lib/venueCount';
+import ExportDataCard from '@/components/profile/ExportDataCard';
 import { computeUserStats, formatAverageRating } from '@/lib/stats';
 import { shouldShowUserCount } from '@/lib/userCount';
 import { uploadProfilePhoto } from '@/lib/profilePhoto';
@@ -955,6 +956,8 @@ export default function ProfileView({ user, shows, userRank, headlineStats = nul
           <p className="text-danger text-xs mt-2">{emailPrefsError}</p>
         )}
       </Card>
+
+      <ExportDataCard />
 
       {/* Delete Account */}
       <Card padding="md" className="border-danger/20">

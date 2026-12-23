@@ -7,7 +7,6 @@ All notable changes to mysetlists.net are documented here.
 ## [5.60.75] — 2026-12-22
 
 Ships in **iOS 3.13.91** (Capacitor). The native screen follows in its own PR.
-5.60.73 and 5.60.74 are taken by open PRs.
 
 **Bring over a setlist.fm account.** Scan / Import has a third tab,
 setlist.fm: type a username, confirm "Is this you?", watch the list being read,
@@ -29,6 +28,66 @@ review it by year, import. Every band, accounts only.
   tool's `heardImportPaging.js`.
 - An early and a late show at one venue on one day count as one show, as
   everywhere in the app. The review says so.
+- **The morning-after job** (5.60.73) follows the same rule: it doesn't look up
+  or store a setlist.fm or Phish.net setlist for an imported show, and the
+  recap card doesn't promise one.
+
+## [5.60.74] — 2026-12-22
+
+Ships in **iOS 3.13.90** (Capacitor).
+
+**Export your data.** Profile has a new card that makes three files:
+`shows.csv`, `songs.csv` and `everything.json`. Accounts only, 30 files a day.
+
+- **`export-my-data`** (new function) reads the caller's own documents; the
+  verified token alone decides whose. `lib/exportData.js` picks every field by
+  name, so friends, push tokens and internal fields can't get in.
+- **setlist.fm and phish.net shows** carry only the songs the person rated,
+  noted or added, and the link to the setlist, because those sites don't let us
+  hand out their setlists. The card says so.
+- **Spreadsheet safety:** a cell starting with `=`, `+`, `-` or `@` gets a
+  leading apostrophe. The importer now takes it off again, so "+44" comes back
+  as "+44".
+- `shows.csv` can be imported back: the same shows, dates and ratings into an
+  empty account, nothing new into the original.
+- The privacy policy's "Get a Copy of Your Data" names the new card.
+
+## [5.60.73] — 2026-12-22
+
+Ships in **iOS 3.13.89** (Capacitor). Server and website; the native half is a
+separate PR.
+
+**The morning after a show.** One push the day after a show, and a card on the
+show for a week.
+
+- **Who.** A user with a show dated yesterday (their own day) in their shows,
+  or in their upcoming shows and not moved. One message per night, never both,
+  and nothing is ever marked attended for them. Two or more shows, or a
+  festival day, are one push.
+- **When.** 10 am in `alertSettings.timezone`, or 17:00 UTC with none stored.
+  If a setlist isn't in, it looks again at noon, 2, 4 and 5 pm and sends once:
+  as soon as every setlist is in, or at 5 pm without the song facts.
+- **Copy.** "Goose at Red Rocks: 6 songs new to you", "Did you make it to Goose
+  last night?", "How was Goose last night?" (`lib/morningAfter.js`).
+- **Never twice.** `morningAfterSends/{uid}_{localDate}`, a record per channel
+  claimed in a transaction. Server-only in the rules, and in the account
+  deletion map.
+- **"New for you" has one definition**, `lib/songFacts.js`: the native app's
+  rule, now shared, with `fixtures/song-facts/` run by both. The band pages'
+  list of what isn't a song and the bust-out threshold live there too.
+- **The card** has songs played, new for you, bust-outs and jam-chart versions
+  where the source stores them, times seen, tagged friends, "Rate the night"
+  and Share. A number that isn't known, or is zero, isn't shown.
+- **The image** (`/api/my-poster` with `showId`) has band, venue, date, those
+  numbers and the setlist's source. No rating, note or name.
+- **Preference** "Morning after a show" (`notificationPrefs.morningAfter`):
+  push on, email off. With push off, the inbox entry and the card remain.
+- **Setlists for last night** are asked for by date, one call per band per
+  check, and `search-setlists` caches a show from the last two days for an hour
+  rather than six.
+- **Admin → Emails → Morning after a show**: preview and test to yourself.
+- **Off until `MORNING_AFTER_ENABLED=true`** is set in Netlify. Until then the
+  hourly `morning-after` function logs what it would have sent.
 
 ## [5.60.72] — 2026-12-22
 

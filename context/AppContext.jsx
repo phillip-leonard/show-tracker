@@ -2768,7 +2768,11 @@ export function AppProvider({ children }) {
   // was opened: the email's button, a push, the inbox or the list.
   const markShowAnniversariesRead = useCallback(async (showId) => {
     if (!user || !showId) return;
-    const ids = anniversaryIdsForShow(unreadNotifications.map(n => n.id), user.uid, showId);
+    const ids = [
+      ...anniversaryIdsForShow(unreadNotifications.map(n => n.id), user.uid, showId),
+      // The morning after it (5.60.73).
+      ...unreadNotifications.filter(n => n.type === 'morning_after' && n.showId === showId).map(n => n.id),
+    ];
     if (!ids.length) return;
     const batch = writeBatch(db);
     ids.forEach(id => batch.update(doc(db, 'notifications', id), { read: true }));

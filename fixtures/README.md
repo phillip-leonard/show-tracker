@@ -23,6 +23,13 @@ attended list (kind `setlistfm-attended`), saved with no setlist and
 `setlistOmitted`. Read by `lib/__tests__/normalizeShow.test.js` and
 `AttendedImportTests` (ios-native Core).
 
+## `song-facts/`
+
+`recap.json`: six shows and what each was for the user (songs, new for you,
+bust-outs, jam-chart versions, times seen), `null` where a number is zero or
+not known. `lib/songFacts.js` runs it in `tests/notifications/morningAfter.test.js`,
+the Swift app in `SongFactsFixtureTests`.
+
 ## `shows/`
 
 The show document every app writes, from each way of adding a show

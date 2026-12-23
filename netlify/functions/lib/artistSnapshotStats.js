@@ -55,8 +55,8 @@ const BUST_OUTS = 10;
 // A song back after fewer shows than this is a rotation gap, not a
 // bust-out. Below every native-source band's top ten by far; it keeps a
 // band whose own songs barely exist on setlist.fm (Dead & Company: one
-// eight-show jam) from listing those.
-const BUST_OUT_MIN_GAP = 50;
+// eight-show jam) from listing those. BUST_OUT_MIN_GAP is lib/songFacts.js's.
+const { BUST_OUT_MIN_GAP, isSongTitle } = require('../../../lib/songFacts');
 // A long-running band's longest current gaps are its retired songs
 // (Umphrey's McGee's were all last played in 1998-99), so the "overdue"
 // lists take only songs played in the last RETIRED_YEARS, and the rest go
@@ -71,8 +71,8 @@ const RETIRED_YEARS = 5;
 // list led by "Jam" says nothing, so they're left out of the gap lists and
 // the bust-outs. Whole titles only: Big Ball Jam, Spanish Jam and
 // Interlude I are songs.
-const NON_SONG = /^(jam|drums|space|unknown|dueling drums|(bass|drum|drums|guitar|keys|keyboard|piano|organ|percussion) solo)$/i;
-const isSong = (s) => !NON_SONG.test(s.name.trim());
+// The list itself is lib/songFacts.js's, shared with "new for you".
+const isSong = (s) => isSongTitle(s.name);
 const RECENT_PERFORMANCES = 10;
 
 // A song page for a song played fewer times than this is thin: it still

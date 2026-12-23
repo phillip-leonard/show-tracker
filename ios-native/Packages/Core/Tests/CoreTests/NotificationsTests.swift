@@ -100,6 +100,23 @@ struct NotificationsTests {
         #expect(NotificationDestination.of(roadmap, myShows: []) == .route(.me, .roadmap), "native since 6-11")
     }
 
+    @Test func theMorningAfterOpensItsShow() throws {
+        let mine = [
+            try ShowListTests.show("s1", "Phish", "2025-12-31", venue: "MSG"),
+            try ShowListTests.show("s2", "Goose", "2025-08-10", venue: "The Capitol Theatre"),
+        ]
+        let to: (String) throws -> NotificationDestination = { extra in
+            NotificationDestination.of(try note("{\"type\":\"morning_after\",\"message\":\"m\"\(extra)}"), myShows: mine)
+        }
+        #expect(try to(#","showId":"s2""#) == .route(.shows, .show(id: "s2")))
+        #expect(try to(#","upcomingShowId":"u1""#) == .route(.shows, .upcomingShow(id: "u1")))
+        #expect(try to(#","festivalId":"f1""#) == .route(.shows, .festival(id: "f1")))
+        #expect(try to("") == .tab(.shows), "two shows in one night")
+        let a = try note(#"{"type":"morning_after","message":"m","showId":"s2"}"#, id: "a")
+        let b = try note(#"{"type":"anniversary","message":"m","showId":"s2"}"#, id: "b")
+        #expect(NotificationLists.morningAfterIds(forShow: "s2", in: [a, b]) == ["a"])
+    }
+
     @Test func meetupIdIsTheWebs() {
         // meetupIdFor (lib/meetups.js): lowercased, runs of anything else one underscore, none at the ends.
         #expect(NotificationDestination.meetupId("--Phish | MSG | 2025-12-31!!") == "phish_msg_2025_12_31")

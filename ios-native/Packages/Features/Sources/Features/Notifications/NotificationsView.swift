@@ -137,6 +137,9 @@ struct NotificationsView: View {
         case .route(let tab, let route):
             router.tab = tab
             router.paths[tab] = [route]
+        case .tab(let tab):
+            router.tab = tab
+            router.paths[tab] = []
         case .web(let url):
             router.show(url)
         case .none:

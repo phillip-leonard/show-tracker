@@ -26,6 +26,11 @@
 //   { action: 'record', artist }        -> { ok, record, eligible, name, archive, shows, noSetlist }
 //   { action: 'image', kind, artist }   -> image/png
 //   { action: 'share', artist }         -> { ok, code, url }
+//
+// One show's recap (5.60.73, lib/showRecapCard.js), from the caller's own
+// stored shows; drawn, never stored, and there is no share link for it:
+//   { action: 'image', kind, showId }   -> image/png
+//
 // `eligible` is MIN_SHOWS_WITH_SETLIST shows with a setlist; image and
 // share with `artist` refuse a band that isn't (400 not_eligible).
 
@@ -36,6 +41,8 @@ const { render } = require('./lib/posterImage');
 const { verifyUser, getDb, isAnonymous } = require('./lib/firebaseAdmin');
 const { openPosterStore, storeRecord, storeRecap, posterPath } = require('./lib/myPosters');
 const { withBuddy, firestoreBuddyLookup, recapSvg } = require('./lib/yearRecapCard');
+const { showRecapSvg } = require('./lib/showRecapCard');
+const { showRecap } = require('../../lib/songFacts');
 const { SITE_URL } = require('./lib/publicPageHtml');
 const { takeDailyQuota } = require('./lib/rateLimit');
 const { userShows } = require('./lib/normalizeShowServer');
@@ -93,6 +100,7 @@ exports.handler = async function (event) {
     }
 
     if (body && body.recap) return await handleRecap(event, body, decoded);
+    if (typeof body.showId === 'string' && body.showId) return await handleShow(body, decoded);
 
     let record;
     if (typeof body.artist === 'string' && body.artist.trim()) {
@@ -139,6 +147,20 @@ exports.handler = async function (event) {
     return reply(500, { ok: false, error: 'server_error' });
   }
 };
+
+async function handleShow(body, decoded) {
+  if (body.action !== 'image' || !IMAGE_KINDS.has(body.kind)) return reply(400, { ok: false, error: 'bad_request' });
+  const shows = await userShows(getDb(), decoded.uid);
+  const show = shows.find((s) => s.id === body.showId);
+  if (!show) return reply(404, { ok: false, error: 'not_found' });
+  const png = render(showRecapSvg(show, showRecap(show, shows), body.kind));
+  return {
+    statusCode: 200,
+    headers: { ...CORS, 'Content-Type': 'image/png', 'Cache-Control': 'no-store' },
+    body: png.toString('base64'),
+    isBase64Encoded: true,
+  };
+}
 
 async function handleRecap(event, body, decoded) {
   let lookup = null;

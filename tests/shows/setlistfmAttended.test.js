@@ -291,6 +291,13 @@ test('no scan or re-fetch fills an imported show in from setlist.fm or Phish.net
   for (const op of [ops.proposeSetlist, ops.resyncShow]) assert.strictEqual((await op(db, ALICE.uid, 'ph', deps)).reason, 'source-terms');
   const out = await ops.acceptProposal(db, ALICE.uid, 'ph', { result: { source: 'phishnet', songs: [{ name: 'Tweezer' }] } });
   assert.strictEqual(out.reason, 'source-terms');
+  // The morning-after job (5.60.73) looks last night's setlists up itself.
+  for (const [id, artist] of [['w', 'Wilco'], ['ph', 'Phish'], ['gd', 'Grateful Dead']]) {
+    const show = { id, artist, ...db._get(`users/${ALICE.uid}/shows/${id}`) };
+    assert.deepStrictEqual(await ops.nightSetlist(show, deps), { via: null }, artist);
+  }
+  const filled = await ops.fillSetlist(db, ALICE.uid, 'ph', { via: 'phishnet', kind: 'band', result: { source: 'phishnet', songs: [{ name: 'Tweezer', set: 'Set I' }] } });
+  assert.strictEqual(filled.reason, 'source-terms');
   assert.deepStrictEqual(asked, ['elgoose']);
   assert.deepStrictEqual(db._get(`users/${ALICE.uid}/shows/ph`).setlist, []);
 });

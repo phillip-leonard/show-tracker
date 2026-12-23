@@ -77,7 +77,8 @@ public enum BandFollows {
 }
 
 /// One alert's preferences, `notificationPrefs.<key>` on the profile:
-/// `{enabled, method, push, email, inApp?}`. Everything defaults on.
+/// `{enabled, method, push, email, inApp?}`. Everything defaults on, but
+/// for the morning after's email (`AlertKind.emailDefaultsOn`).
 public struct AlertPref: Equatable, Sendable {
     public var enabled: Bool
     public var push: Bool
@@ -87,11 +88,11 @@ public struct AlertPref: Equatable, Sendable {
 
     /// `alertChannels` (lib/alertChannels.js): explicit booleans win, else
     /// the legacy `method` ('both', 'push', 'email', 'none').
-    public init(_ raw: JSONValue?) {
+    public init(_ raw: JSONValue?, emailDefaultsOn: Bool = true) {
         enabled = raw?["enabled"]?.boolValue ?? true
         let method = raw?["method"]?.stringValue ?? "both"
         push = raw?["push"]?.boolValue ?? (method == "both" || method == "push")
-        email = raw?["email"]?.boolValue ?? (method == "both" || method == "email")
+        email = raw?["email"]?.boolValue ?? (emailDefaultsOn && (method == "both" || method == "email"))
         inApp = raw?["inApp"]?.boolValue ?? true
     }
 
@@ -104,13 +105,14 @@ public struct AlertPref: Equatable, Sendable {
     }
 }
 
-/// The four alerts, in the web's order and words (NotificationSettings).
+/// The five alerts, in the web's order and words (NotificationSettings).
 public enum AlertKind: String, CaseIterable, Identifiable, Sendable {
-    case anniversaries, followedBands, venueBucketList, onsaleAlerts
+    case morningAfter, anniversaries, followedBands, venueBucketList, onsaleAlerts
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
+        case .morningAfter: "Morning after a show"
         case .anniversaries: "Anniversary reminders"
         case .followedBands: "Bands you follow"
         case .venueBucketList: "Venue bucket list matches"
@@ -120,6 +122,7 @@ public enum AlertKind: String, CaseIterable, Identifiable, Sendable {
 
     public var detail: String {
         switch self {
+        case .morningAfter: "The day after a show: the setlist, what was new to you, and a reminder to rate it. Once per night."
         case .anniversaries: "\u{201C}X years ago today you saw…\u{201D}, on the date, once a year per show."
         case .followedBands: "When a band you follow announces a new tour (three or more new dates)."
         case .venueBucketList: "When a band you follow plays a venue on your bucket list."
@@ -128,6 +131,9 @@ public enum AlertKind: String, CaseIterable, Identifiable, Sendable {
     }
 
     public var hasInApp: Bool { self == .onsaleAlerts }
+
+    /// `EMAIL_OFF_BY_DEFAULT` (lib/alertChannels.js).
+    public var emailDefaultsOn: Bool { self != .morningAfter }
 }
 
 /// `alertSettings/{uid}`: home city, radius and time zone for on-sale

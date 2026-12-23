@@ -26,6 +26,27 @@ function ReleaseNotesView() {
       ]
     },
     {
+      version: '5.60.74',
+      date: 'December 22, 2026',
+      title: 'Export Your Data',
+      changes: [
+        'You can now download your shows, ratings, notes and lists: go to Profile and choose "Export your data"',
+        'Shows and Songs open in Excel or Google Sheets, and the Shows file can be imported back into MySetlists. "Everything" adds your upcoming shows, lists, followed bands and settings',
+        'For shows from setlist.fm and phish.net you get the songs you rated, wrote about or added, with a link to the full setlist, because those sites don’t let us hand out their setlists',
+      ]
+    },
+    {
+      version: '5.60.73',
+      date: 'December 22, 2026',
+      title: 'The Morning After',
+      changes: [
+        'The morning after a show, one notification tells you the setlist is in and how many songs were new to you. If the show is still in your upcoming list, it asks whether you made it',
+        'For a week after a show, a card at the top of it has the songs played, what was new to you, bust-outs and jam-chart versions where the source lists them, and how many times you’ve seen the band',
+        'Share that card as an image. Your ratings, notes and friends are never on it',
+        'Turn it off, or add an email, in Profile under Notifications: “Morning after a show”',
+      ]
+    },
+    {
       version: '5.60.72',
       date: 'December 22, 2026',
       title: 'A More Accurate Homepage',

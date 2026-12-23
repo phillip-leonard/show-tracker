@@ -27,6 +27,7 @@ import {
   Pencil, Check, ChevronUp, ChevronDown, Tent, RefreshCw,
 } from 'lucide-react';
 import DeleteShowModal from './DeleteShowModal';
+import ShowRecapCard from './ShowRecapCard';
 import CommentsSection from '@/components/comments/CommentsSection';
 import ShowMediaSection from '@/components/photos/ShowMediaSection';
 import FollowBandButton from '@/components/artists/FollowBandButton';
@@ -507,6 +508,9 @@ export default function ShowDetailView({
         {backLabel}
       </button>
 
+      {/* The night in numbers, for a week after the show (5.60.73). */}
+      <ShowRecapCard show={show} allShows={allShows} friends={taggedFriends} canShare={!!user} />
+
       {/* ── Header card ────────────────────────────────────────────────────── */}
       <div className="bg-surface border border-subtle rounded-2xl p-6 mb-6">
 
@@ -610,6 +614,7 @@ export default function ShowDetailView({
           <div className="flex items-center gap-2">
             <span className="text-sm text-secondary">Show rating:</span>
             <select
+              id="show-rating"
               value={show.rating || ''}
               onChange={e => onUpdateRating?.(show.id, Number(e.target.value) || 0)}
               className="border border-subtle rounded-lg px-2 py-1 text-sm text-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand/40 cursor-pointer"
