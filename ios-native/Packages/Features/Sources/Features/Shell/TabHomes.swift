@@ -38,6 +38,7 @@ struct RoutePlaceholder: View {
         case .tours, .tour: "Tours"
         case .tourDates: "Tour dates"
         case .statsList(let kind, _): kind.title
+        case .showMap: "Your show map"
         case .wishlist, .wishlistArtist: "Wishlist"
         case .bucketList: "Bucket list"
         case .community: "Community"
@@ -72,6 +73,7 @@ struct RoutePlaceholder: View {
         case .tours, .tour: "map"
         case .tourDates: "calendar"
         case .statsList: "list.number"
+        case .showMap: "map"
         case .wishlist, .wishlistArtist: "star"
         case .bucketList: "checklist"
         case .community: "person.3"
@@ -108,7 +110,7 @@ struct RoutePlaceholder: View {
         case .statsList(_, let year): year ?? "All time"
         case .wishlist: ""
         case .wishlistArtist(let artist): artist.name
-        case .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
+        case .showMap, .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
         case .artistGroups, .yourNotes, .followedBands, .profilePhoto: ""
         case .showsTogether(_, let name): name
         case .festival(let id): id

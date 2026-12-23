@@ -106,6 +106,13 @@ struct StatsHome: View {
             }
 
             if year == nil {
+                Section {
+                    NavigationLink(value: AppRoute.showMap) {
+                        BrandRow("Your show map", subtitle: stats.places.map { $0.counts.cities == 1 ? "1 city" : "\($0.counts.cities) cities" },
+                                 systemImage: "map")
+                    }
+                }
+                .brandRow()
                 rankSection(stats)
             }
 
