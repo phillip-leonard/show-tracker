@@ -1,5 +1,6 @@
 import Core
 import DesignSystem
+import MapKit
 import SwiftUI
 
 // Venues (Stage 4, 4-7): the venue page, as the web's VenueDetailClient
@@ -31,6 +32,8 @@ struct VenueScreen: View {
     @State private var reporting = false
     @State private var photo: VenuePhoto?
     @State private var notice: String?
+    @State private var visit: VenueVisitInfo?
+    @State private var coordinate: CLLocationCoordinate2D?
 
     private var uid: String? { session.user?.uid }
     private var isAccount: Bool { session.user.map { !$0.isAnonymous } ?? false }
@@ -56,6 +59,9 @@ struct VenueScreen: View {
                 if loadFailed { loadProblem }
                 if isAccount { yourRating }
                 about
+                VenueLocationSection(name: name, place: place, venue: venue, info: visit, coordinate: coordinate)
+                VenueVisitSection(venue: venue, info: visit)
+                if let coordinate { VenueNearbySection(name: name, coordinate: coordinate) }
                 if isAccount {
                     VenueAnnouncementsSection(announcements: announcements)
                     VenuePhotosSection(photos: photos, name: name) { photo = $0 }
@@ -76,6 +82,7 @@ struct VenueScreen: View {
         .toolbar { ToolbarItem(placement: .primaryAction) { moreMenu } }
         .refreshable { attempt += 1 }
         .task(id: "\(key)|\(uid ?? "")|\(attempt)") { await load() }
+        .task(id: "\(loaded)|\(name)|\(place)") { await locate() }
         .sheet(isPresented: $rating) {
             if let uid {
                 VenueRatingSheet(venueKey: key, venueName: name, venueCity: city, uid: uid,
@@ -118,6 +125,20 @@ struct VenueScreen: View {
         }
         loaded = true
         loadFailed = failed
+    }
+
+    /// Where it is, once the venue document and your shows have named it. A
+    /// failure leaves the address line and directions, which need neither.
+    private func locate() async {
+        guard loaded, session.user != nil else { return }
+        let state = venue?.state ?? mine.first { $0.state != nil }?.state
+        let country = venue?.country ?? mine.first { $0.country != nil }?.country
+        if visit == nil {
+            visit = try? await VenueService.visitInfo(name: name, city: city, state: state, country: country, api: session.api)
+        }
+        if coordinate == nil {
+            coordinate = await VenuePlaces.locate(name: name, city: city, state: state ?? visit?.state, info: visit)
+        }
     }
 
     // MARK: Header
@@ -271,30 +292,6 @@ struct VenueScreen: View {
                 .foregroundStyle(Color.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .brandCard(radius: Radius.card)
-        }
-        if let venue, venue.officialWebsite != nil || venue.yearOpened != nil || venue.address != nil {
-            VStack(alignment: .leading, spacing: Space.x2) {
-                SectionHeader("Venue info")
-                VStack(alignment: .leading, spacing: Space.x2) {
-                    if let address = venue.address {
-                        Label(address, systemImage: "mappin.and.ellipse")
-                    }
-                    if let year = venue.yearOpened {
-                        Label("Opened \(year)", systemImage: "calendar")
-                    }
-                    if let site = venue.officialWebsite {
-                        Button { router.show(site) } label: {
-                            Label("Official website", systemImage: "arrow.up.forward.square")
-                        }
-                        .buttonStyle(.brandTertiary)
-                        .accessibilityHint("Opens \(site.host ?? "the venue's website")")
-                    }
-                }
-                .font(.jakarta(size: 14, relativeTo: .subheadline))
-                .foregroundStyle(Color.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .brandCard(radius: Radius.card)
-            }
         }
     }
 
