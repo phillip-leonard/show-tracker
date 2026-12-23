@@ -178,4 +178,4 @@ function computePlaces(shows, index = sharedIndex()) {
   };
 }
 
-module.exports = { computePlaces, resolvePlace, buildIndex, cityKey };
+module.exports = { computePlaces, resolvePlace, buildIndex, sharedIndex, cityKey };

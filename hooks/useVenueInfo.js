@@ -1,8 +1,9 @@
 'use client';
 
 // Where a venue is and what Ticketmaster says about it (5.60.77), from
-// netlify/functions/venue-info.js. null until it answers, when it has
-// nothing, and signed out: the page works without it.
+// netlify/functions/venue-info.js, with `cityAt`, the city's place, when the
+// venue's own isn't known. null until it answers, when it has nothing, and
+// signed out: the page works without it.
 
 import { useEffect, useState } from 'react';
 import { authedFetch } from '@/lib/api';
@@ -19,7 +20,8 @@ function load(ask) {
       body: ask,
     }).then(async (res) => {
       if (!res.ok) throw new Error(`venue-info ${res.status}`);
-      return (await res.json()).venue || null;
+      const { venue, cityAt } = await res.json();
+      return venue || cityAt ? { ...venue, cityAt: cityAt || null } : null;
     });
     kept.set(ask, promise);
     promise.catch(() => kept.delete(ask));

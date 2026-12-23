@@ -124,6 +124,19 @@ test('venue-info: 40 lookups a day each, and a cached venue still answers after 
   assert.ok((await ask('alice', { name: 'Venue number 1', city: 'Denver' }, { lookup })).venue);
 });
 
+test('venue-info: with no place for the venue it says where the city is, unless that is a guess', async () => {
+  setup();
+  const near = (at, lat, lng) => assert.ok(at && Math.abs(at.lat - lat) < 0.2 && Math.abs(at.lng - lng) < 0.2, JSON.stringify(at));
+  const noKey = await ask('alice', RR, { apiKey: '' });
+  assert.strictEqual(noKey.venue, null);
+  near(noKey.cityAt, 39.65, -105.19);
+  near((await ask('alice', { name: 'Paradiso', city: 'Amsterdam', country: 'Netherlands' }, { lookup: async () => ({ venue: null }) })).cityAt, 52.37, 4.9);
+  near((await ask('alice', { ...RR, name: 'No Spot' }, { lookup: async () => ({ venue: { name: 'No Spot', lat: null, lng: null } }) })).cityAt, 39.65, -105.19);
+  assert.strictEqual((await ask('alice', { ...RR, name: 'Placed' }, { lookup: async () => ({ venue: { name: 'Placed', lat: 39.6, lng: -105.2 } }) })).cityAt, null);
+  assert.strictEqual((await ask('alice', { name: 'The Hall', city: 'Springfield' }, { apiKey: '' })).cityAt, null);
+  assert.strictEqual((await ask('alice', { name: 'The Hall', city: 'Nowhereville' }, { apiKey: '' })).cityAt, null);
+});
+
 test('details: the venue\'s own words need verification, and win on the same subject', () => {
   const doc = { isVerified: true, doorTimes: '7 PM', parkingInfo: 'Lot B', address: ' 9 Own Rd ' };
   const info = { parking: 'Garage', ageRule: '18+', address: '1 Main St', city: 'Morrison', state: 'CO', postalCode: '80465' };
@@ -143,6 +156,7 @@ test('map links carry the venue, and there is no embed without a place', () => {
   assert.strictEqual(new URL(l.directions).searchParams.get('destination'), 'Tom & Jerry\'s, Denver, CO');
   assert.ok(new URL(l.bars).searchParams.get('query').startsWith('bars near Tom & Jerry'));
   assert.strictEqual(mapEmbed(null, null), null);
+  assert.strictEqual(new URL(mapEmbed(39.65, -105.19, { city: true })).searchParams.get('marker'), null);
   const e = new URL(mapEmbed(39.6655, -105.2057));
   assert.strictEqual(e.searchParams.get('marker'), '39.66550,-105.20570');
   const [w, s, east, n] = e.searchParams.get('bbox').split(',').map(Number);
