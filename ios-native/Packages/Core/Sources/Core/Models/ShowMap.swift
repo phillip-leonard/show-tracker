@@ -86,6 +86,64 @@ public struct ShowMap: Decodable, Hashable, Sendable {
         public var id: String { state }
     }
 
+    /// What was picked on the map or in the list. A year or a recount keeps it.
+    public enum Selection: Hashable, Sendable {
+        case country(String)
+        case state(String, country: String)
+        /// A `City.id`.
+        case city(String)
+    }
+
+    /// A picked country, state or city, with every show there.
+    public struct Place: Hashable, Sendable {
+        public var label: String
+        public var cities: [City]
+        public var shows: Int { cities.reduce(0) { $0 + $1.shows } }
+        public var ids: Set<String> { Set(cities.flatMap(\.ids)) }
+    }
+
+    /// The picked place among these cities; nil when there's nothing there.
+    public static func place(_ selection: Selection?, in cities: [City]) -> Place? {
+        guard let selection else { return nil }
+        let inside = cities.filter {
+            switch selection {
+            case .country(let code): $0.country == code
+            case .state(let state, let country): $0.country == country && $0.state == state
+            case .city(let id): $0.id == id
+            }
+        }
+        guard let first = inside.first else { return nil }
+        let label = switch selection {
+        case .country: first.countryName
+        case .state(let state, _): first.country == "US" ? state : "\(state), \(first.countryName)"
+        case .city: first.label
+        }
+        return Place(label: label, cities: inside)
+    }
+
+    /// One venue among some shows.
+    public struct Venue: Hashable, Sendable, Identifiable {
+        /// `StatsKeys.venueKey`: the app's one rule for "the same venue".
+        public var id: String
+        public var name: String
+        public var city: String
+        public var state: String?
+        public var shows: Int
+    }
+
+    /// The venues of these shows, most shows first.
+    public static func venues(_ shows: [Show]) -> [Venue] {
+        var found: [String: Venue] = [:]
+        for show in shows {
+            guard let key = StatsKeys.venueKey(venue: show.venue, city: show.city) else { continue }
+            var venue = found[key] ?? Venue(id: key, name: show.venue ?? "", city: show.city ?? "", state: nil, shows: 0)
+            venue.shows += 1
+            if venue.state?.isEmpty ?? true { venue.state = show.state }
+            found[key] = venue
+        }
+        return found.values.sorted { $0.shows != $1.shows ? $0.shows > $1.shows : $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
     public var cities: [City]
     public var counts: Counts
     public var unplaced: [Unplaced]

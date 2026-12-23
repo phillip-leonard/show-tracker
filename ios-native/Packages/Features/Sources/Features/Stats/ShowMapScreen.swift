@@ -5,12 +5,15 @@ import SwiftUI
 
 /// Your show map (4.2.11): `/stats/map`, from Stats. The server places the
 /// shows (`userStats.places`); this draws them. Only you can see it, and it
-/// never asks where you are. The list under the map has every place too, for
+/// never asks where you are. Any country, state, city or venue you pick, on the
+/// map or in the list, shows every show there (4.2.12). The list under the map has every place too, for
 /// VoiceOver and for when the map can't load.
 struct ShowMapScreen: View {
     @Environment(ShowsStore.self) private var store
     @State private var period: StatsPeriod = .allTime
-    @State private var selected: String?
+    @State private var selected: ShowMap.Selection?
+    @State private var venue: String?
+    @State private var venuePins: [PlacesMap.VenuePin] = []
     @State private var answered: Set<String> = []
 
     var body: some View {
@@ -36,7 +39,9 @@ struct ShowMapScreen: View {
         let year = period.year.flatMap { map.years.contains($0) ? $0 : nil }
         let cities = map.cities(in: year)
         let counts = ShowMap.counts(cities)
-        let city = cities.first { $0.id == selected }
+        let place = ShowMap.place(selected, in: cities)
+        let shows = place.map { self.shows(in: $0, year: year) } ?? []
+        let venues = ShowMap.venues(shows)
         return ScrollViewReader { reader in
             List {
                 if map.years.count > 1 {
@@ -53,7 +58,7 @@ struct ShowMapScreen: View {
                 }
                 if !cities.isEmpty {
                     Section {
-                        PlacesMap(cities: cities, selected: $selected)
+                        PlacesMap(cities: cities, place: place, venues: venuePins, selected: $selected, venue: $venue)
                             .frame(height: 380)
                             .clipShape(RoundedRectangle.brand(Radius.card))
                             .listRowInsets(EdgeInsets())
@@ -63,13 +68,22 @@ struct ShowMapScreen: View {
                         Text("Only you can see your map. States are US states. City locations from GeoNames (CC BY 4.0).")
                     }
                 }
-                if let city { cityShows(city, year: year) }
+                if let place { placeShows(place, shows: shows, venues: venues) }
                 if map.unplacedShows > 0 { unplaced(map) }
                 ForEach(ShowMap.grouped(cities)) { country in
                     Section {
                         ForEach(country.states) { group in
+                            if group.cities.count > 1, !group.state.isEmpty {
+                                let count = group.cities.reduce(0) { $0 + $1.shows }
+                                Button { pick(.state(group.state, country: country.code)) } label: {
+                                    BrandRow("All of \(group.state)", count: count).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("All of \(group.state), \(count) shows")
+                                .accessibilityHint("Shows it on the map with your shows there")
+                            }
                             ForEach(group.cities) { place in
-                                Button { selected = place.id } label: {
+                                Button { pick(.city(place.id)) } label: {
                                     BrandRow(place.name, subtitle: place.state, count: place.shows)
                                         .contentShape(Rectangle())
                                 }
@@ -79,34 +93,78 @@ struct ShowMapScreen: View {
                             }
                         }
                     } header: {
-                        SectionHeader(country.name)
+                        SectionHeader(country.name, actionTitle: "All shows") { pick(.country(country.code)) }
                     }
                     .brandRow()
                 }
             }
             .onChange(of: selected) { _, now in
+                venue = nil
                 if now != nil { withAnimation { reader.scrollTo("map", anchor: .top) } }
             }
             .listSectionSpacing(Space.x3)
             .refreshable { await store.refresh() }
+            .task(id: PinsFor(selection: selected, year: year)) { await placeVenues(selected, venues: venues) }
         }
     }
 
-    @ViewBuilder private func cityShows(_ city: ShowMap.City, year: String?) -> some View {
-        let ids = Set(city.ids)
-        let shows = StatsLists.shows(store.shows, in: year.map(StatsPeriod.year) ?? .allTime)
+    private struct PinsFor: Hashable { var selection: ShowMap.Selection?; var year: String? }
+
+    private func pick(_ place: ShowMap.Selection) { selected = place }
+
+    private func shows(in place: ShowMap.Place, year: String?) -> [Show] {
+        let ids = place.ids
+        return StatsLists.shows(store.shows, in: year.map(StatsPeriod.year) ?? .allTime)
             .filter { ids.contains($0.id) }
             .sorted { ShowDate.areInIncreasingOrder($1.date, $0.date) }
+    }
+
+    /// A picked city's venues, where Apple Maps is sure of them. The others
+    /// are still in the list under the map.
+    private func placeVenues(_ selection: ShowMap.Selection?, venues: [ShowMap.Venue]) async {
+        venuePins = []
+        guard case .city = selection else { return }
+        var found: [PlacesMap.VenuePin] = []
+        for venue in venues.prefix(10) {
+            guard let at = await VenuePlaces.locate(name: venue.name, city: venue.city, state: venue.state, info: nil) else { continue }
+            found.append(PlacesMap.VenuePin(id: venue.id, name: venue.name, latitude: at.latitude, longitude: at.longitude))
+        }
+        if !Task.isCancelled { venuePins = found }
+    }
+
+    @ViewBuilder private func placeShows(_ place: ShowMap.Place, shows: [Show], venues: [ShowMap.Venue]) -> some View {
+        let picked = venues.first { $0.id == venue }
+        let shown = picked == nil ? shows : shows.filter { StatsKeys.venueKey(venue: $0.venue, city: $0.city) == picked?.id }
+        Section {
+            if venues.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Space.x2) {
+                        ForEach(venues) { item in
+                            Chip("\(item.name) · \(item.shows)", state: item.id == venue ? .selected : .unselected) {
+                                venue = item.id == venue ? nil : item.id
+                            }
+                        }
+                    }
+                }
+            }
+            if let one = picked ?? (venues.count == 1 ? venues.first : nil), let key = VenueNames.venueKey(name: one.name, city: one.city) {
+                NavigationLink(value: AppRoute.venue(key: key)) { BrandRow(one.name, subtitle: "Venue page", systemImage: "building.2") }
+            }
+        } header: {
+            SectionHeader(picked?.name ?? place.label, count: shown.count == 1 ? "1 show" : "\(shown.count) shows",
+                          actionTitle: "Close") { selected = nil }
+        }
+        .brandRow()
         let today = ShowDate.today()
         // A row's date has no year, so the header says it.
-        let byYear = Dictionary(grouping: shows) { ShowDate.year($0.date) }
-        ForEach(byYear.keys.sorted(by: >), id: \.self) { shown in
+        let byYear = Dictionary(grouping: shown) { ShowDate.year($0.date) }
+        ForEach(byYear.keys.sorted(by: >), id: \.self) { year in
             Section {
-                ForEach(byYear[shown] ?? []) { show in
+                ForEach(byYear[year] ?? []) { show in
                     NavigationLink(value: AppRoute.show(id: show.id)) { ShowRow(show: show, today: today) }
                 }
             } header: {
-                SectionHeader(shown.isEmpty ? city.label : "\(city.label) · \(shown)")
+                SectionHeader(year.isEmpty ? "No date" : year)
             }
             .brandRow()
         }
@@ -164,8 +222,25 @@ private extension String {
 /// A numbered circle per city, bigger and hotter with more shows; close ones
 /// join into one until you zoom in.
 struct PlacesMap: UIViewRepresentable {
+    struct VenuePin: Hashable {
+        var id: String
+        var name: String
+        var latitude: Double
+        var longitude: Double
+        var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+    }
+
     let cities: [ShowMap.City]
-    @Binding var selected: String?
+    /// What's picked: the map shows all of it.
+    let place: ShowMap.Place?
+    /// The picked city's venues.
+    let venues: [VenuePin]
+    @Binding var selected: ShowMap.Selection?
+    @Binding var venue: String?
+
+    private var selectedCity: String? {
+        if case .city(let id) = selected { id } else { nil }
+    }
 
     final class Pin: NSObject, MKAnnotation {
         let city: ShowMap.City
@@ -174,6 +249,13 @@ struct PlacesMap: UIViewRepresentable {
         var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: city.lat, longitude: city.lng) }
         var title: String? { city.label }
         var subtitle: String? { city.shows == 1 ? "1 show" : "\(city.shows) shows" }
+    }
+
+    final class VenueAnnotation: NSObject, MKAnnotation {
+        let pin: VenuePin
+        init(_ pin: VenuePin) { self.pin = pin }
+        var coordinate: CLLocationCoordinate2D { pin.coordinate }
+        var title: String? { pin.name }
     }
 
     final class PinView: MKAnnotationView {
@@ -221,12 +303,13 @@ struct PlacesMap: UIViewRepresentable {
         let map = MKMapView()
         map.delegate = context.coordinator
         map.overrideUserInterfaceStyle = .dark
-        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .default)
         style.pointOfInterestFilter = .excludingAll
         map.preferredConfiguration = style
         map.isRotateEnabled = false
         map.isPitchEnabled = false
         map.register(PinView.self, forAnnotationViewWithReuseIdentifier: "pin")
+        map.register(MKMarkerAnnotationView.self, forAnnotationViewWithReuseIdentifier: "venue")
         map.accessibilityLabel = "Map of the cities where you've seen shows. The same places are listed below."
         return map
     }
@@ -239,47 +322,93 @@ struct PlacesMap: UIViewRepresentable {
             let most = cities.map(\.shows).max() ?? 1
             let pins = cities.map { Pin($0, heat: ShowMap.heat(shows: $0.shows, most: most)) }
             map.addAnnotations(pins)
-            // Every pin in view, never closer than a metro area.
-            let rect = pins.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1.coordinate), size: MKMapSize(width: 0, height: 0))) }
-            let least = 60_000 * MKMapPointsPerMeterAtLatitude(rect.isNull ? 0 : rect.origin.coordinate.latitude)
-            let roomy = rect.insetBy(dx: min(0, (rect.width - least) / 2), dy: min(0, (rect.height - least) / 2))
-            context.coordinator.fit = roomy
-            map.setVisibleMapRect(roomy, edgePadding: Coordinator.padding, animated: false)
+            context.coordinator.placed = nil
+            context.coordinator.venues = []
+            context.coordinator.fit = Self.rect(cities.map(Self.point), meters: 60_000)
+            context.coordinator.fitNow(map, animated: false)
         }
-        let current = (map.selectedAnnotations.first as? Pin)?.city.id
-        if selected != current {
-            if let pin = map.annotations.compactMap({ $0 as? Pin }).first(where: { $0.city.id == selected }) {
-                // A pin inside a cluster can't be selected until the map is close enough.
-                if map.view(for: pin)?.cluster != nil || !map.visibleMapRect.contains(MKMapPoint(pin.coordinate)) {
-                    map.setRegion(MKCoordinateRegion(center: pin.coordinate, latitudinalMeters: 80_000, longitudinalMeters: 80_000), animated: true)
-                }
-                map.selectAnnotation(pin, animated: true)
-            } else {
-                map.selectedAnnotations.forEach { map.deselectAnnotation($0, animated: false) }
+        if context.coordinator.venues != venues {
+            context.coordinator.venues = venues
+            map.removeAnnotations(map.annotations.filter { $0 is VenueAnnotation })
+            map.addAnnotations(venues.map(VenueAnnotation.init))
+            if !venues.isEmpty { show(venues.map(\.coordinate), meters: 6_000, on: map, context) }
+        }
+        if context.coordinator.placed != selected {
+            context.coordinator.placed = selected
+            show((place?.cities ?? cities).map(Self.point), meters: selectedCity == nil ? 100_000 : 30_000, on: map, context)
+        }
+        let wanted = map.annotations.first {
+            if let venue { return ($0 as? VenueAnnotation)?.pin.id == venue }
+            return selectedCity != nil && ($0 as? Pin)?.city.id == selectedCity
+        }
+        let current = map.selectedAnnotations.first
+        if wanted !== current {
+            if let wanted {
+                if wanted is VenueAnnotation { show([wanted.coordinate], meters: 2_500, on: map, context) }
+                map.selectAnnotation(wanted, animated: true)
+            } else if let current {
+                map.deselectAnnotation(current, animated: false)
             }
         }
+    }
+
+    private static func point(_ city: ShowMap.City) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: city.lat, longitude: city.lng)
+    }
+
+    private func show(_ points: [CLLocationCoordinate2D], meters: Double, on map: MKMapView, _ context: Context) {
+        context.coordinator.fit = Self.rect(points, meters: meters)
+        context.coordinator.fitNow(map, animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+
+    /// Around every point, never less than `meters` across.
+    static func rect(_ points: [CLLocationCoordinate2D], meters: Double) -> MKMapRect {
+        let rect = points.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1), size: MKMapSize(width: 0, height: 0))) }
+        guard let first = points.first else { return .world }
+        let least = meters * MKMapPointsPerMeterAtLatitude(first.latitude)
+        return rect.insetBy(dx: min(0, (rect.width - least) / 2), dy: min(0, (rect.height - least) / 2))
     }
 
     @MainActor final class Coordinator: NSObject, MKMapViewDelegate {
         static let padding = UIEdgeInsets(top: 44, left: 44, bottom: 44, right: 44)
         var parent: PlacesMap
         var shown: [ShowMap.City] = []
+        var venues: [VenuePin] = []
+        private var drawn = false
+        /// The selection the map last moved to.
+        var placed: ShowMap.Selection?
         /// What to fit once the view has a size: set before layout, the
         /// first fit has nothing to fit into.
         var fit: MKMapRect?
 
         init(_ parent: PlacesMap) { self.parent = parent }
 
-        func mapViewDidFinishLoadingMap(_ map: MKMapView) { fitOnce(map) }
-        func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) { if !animated { fitOnce(map) } }
+        func mapViewDidFinishLoadingMap(_ map: MKMapView) {
+            fitNow(map, animated: false)
+            // Pins added before the map had a size can stay undrawn until it moves.
+            guard !drawn else { return }
+            drawn = true
+            let pins = map.annotations.filter { $0 is Pin }
+            map.removeAnnotations(pins)
+            map.addAnnotations(pins)
+        }
+        func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) { if !animated { fitNow(map, animated: false) } }
 
-        private func fitOnce(_ map: MKMapView) {
+        func fitNow(_ map: MKMapView, animated: Bool) {
             guard let rect = fit, map.bounds.width > 0 else { return }
             fit = nil
-            map.setVisibleMapRect(rect, edgePadding: Self.padding, animated: false)
+            map.setVisibleMapRect(rect, edgePadding: Self.padding, animated: animated)
         }
 
         func mapView(_ map: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+            if let venue = annotation as? VenueAnnotation {
+                let view = map.dequeueReusableAnnotationView(withIdentifier: "venue", for: annotation) as? MKMarkerAnnotationView
+                view?.markerTintColor = UIColor(Color.brand)
+                view?.glyphImage = UIImage(systemName: "music.note")
+                view?.displayPriority = .required
+                view?.accessibilityLabel = "\(venue.pin.name), shows your shows there"
+                return view
+            }
             guard let view = map.dequeueReusableAnnotationView(withIdentifier: "pin", for: annotation) as? PinView else { return nil }
             if let cluster = annotation as? MKClusterAnnotation {
                 let pins = cluster.memberAnnotations.compactMap { $0 as? Pin }
@@ -297,8 +426,10 @@ struct PlacesMap: UIViewRepresentable {
             if let cluster = annotation as? MKClusterAnnotation {
                 map.deselectAnnotation(cluster, animated: false)
                 map.showAnnotations(cluster.memberAnnotations, animated: true)
-            } else if let pin = annotation as? Pin, parent.selected != pin.city.id {
-                parent.selected = pin.city.id
+            } else if let pin = annotation as? VenueAnnotation {
+                if parent.venue != pin.pin.id { parent.venue = pin.pin.id }
+            } else if let pin = annotation as? Pin, parent.selected != .city(pin.city.id) {
+                parent.selected = .city(pin.city.id)
             }
         }
 

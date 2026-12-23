@@ -46,6 +46,21 @@ struct ShowMapTests {
         #expect(groups.map { $0.states.map { $0.cities.map(\.name) } } == file.views.groups.map { $0.states.map(\.cities) })
     }
 
+    @Test func anyCountryStateOrCityHoldsEveryShowThere() throws {
+        let cities = try load().0.places.cities
+        let ny = try #require(cities.first { $0.name == "New York" })
+        #expect(ShowMap.place(.city(ny.id), in: cities)?.ids == ["3", "4", "5"])
+        let colorado = try #require(ShowMap.place(.state("CO", country: "US"), in: cities))
+        #expect(colorado.label == "CO")
+        #expect(colorado.ids == ["1", "2"])
+        let us = try #require(ShowMap.place(.country("US"), in: cities))
+        #expect(us.label == "United States")
+        #expect(us.ids.count == us.shows)
+        #expect(us.cities.allSatisfy { $0.country == "US" })
+        #expect(ShowMap.place(.state("ZZ", country: "US"), in: cities) == nil)
+        #expect(ShowMap.place(nil, in: cities) == nil)
+    }
+
     @Test func citiesThatShareANameStayApart() throws {
         let labels = try load().0.places.cities.map(\.label)
         for label in ["Paris, TX", "Paris, France", "London, ON, Canada", "London, United Kingdom", "Portland, OR", "Portland, ME"] {

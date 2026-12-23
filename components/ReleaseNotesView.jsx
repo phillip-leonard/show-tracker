@@ -16,6 +16,17 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.79',
+      date: 'December 22, 2026',
+      title: 'A Better Show Map',
+      changes: [
+        'Your show map is easier to read: every place has a numbered pin, and pins that are close together join until you zoom in',
+        'Pick any country, state, city or venue, on the map or in the list, to see every show you’ve seen there',
+        'Open a city to see its venues on the map',
+        'On the website, choose between Apple Maps and Google Maps where both are available. We remember your choice on this device',
+      ]
+    },
+    {
       version: '5.60.78',
       date: 'December 22, 2026',
       title: 'Your Show Map',
