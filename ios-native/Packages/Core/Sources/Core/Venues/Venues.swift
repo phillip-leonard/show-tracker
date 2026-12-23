@@ -25,6 +25,9 @@ public struct VenueInfo: Equatable, Sendable {
     public var address: String?
     public var bio: String?
     public var officialWebsite: URL?
+    public var country: String?
+    /// Doors, coat check and the rest, by field (`VenueDetails.ownerFields`).
+    public var details: [String: String] = [:]
 
     public init(key: String, data: [String: Any]) {
         self.key = key
@@ -38,6 +41,10 @@ public struct VenueInfo: Equatable, Sendable {
         address = VenueText.text(data["address"])
         bio = VenueText.text(data["bio"])
         officialWebsite = VenueText.websiteURL(VenueText.text(data["officialWebsite"]))
+        country = VenueText.text(data["country"])
+        for field in VenueDetails.ownerFields {
+            if let text = VenueText.text(data[field.key]) { details[field.key] = text }
+        }
     }
 
     /// "Manage venue" is for the verified owner only (`isOwner` on the web).
