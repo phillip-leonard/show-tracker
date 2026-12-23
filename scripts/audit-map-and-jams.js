@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ALIASES = { 'new york': 'new york city', manhattan: 'new york city', 'washington dc': 'washington', 'washington d c': 'washington' };
+const ALIASES = { 'new york': 'new york city', 'washington dc': 'washington', 'washington d c': 'washington' };
 const COUNTRIES = {
   'united states': 'US', 'united states of america': 'US', usa: 'US', us: 'US', 'united kingdom': 'GB', uk: 'GB', england: 'GB', scotland: 'GB', wales: 'GB',
   canada: 'CA', germany: 'DE', france: 'FR', netherlands: 'NL', 'the netherlands': 'NL', ireland: 'IE', spain: 'ES', italy: 'IT', australia: 'AU',
