@@ -4,6 +4,29 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.72] — 2026-12-22
+
+Ships in **iOS 3.13.88** (Capacitor). Website only; the native app is
+unchanged and needs no new build.
+
+**The homepage's sample shows are real.** Four things on the landing page were
+wrong:
+
+- **Phish, 10/31/94.** Set II was The Beatles' White Album, not Sgt. Pepper's.
+  The hero card now says so and lists its first six songs in phish.net's order.
+- **Three sample shows never happened** (Billy Strings 9/14/24, Goose 11/1/23,
+  Trey Anastasio Band 3/2/25). They're replaced by Billy Strings in Asheville
+  (2/17/24, the second of three nights), Goose at Radio City (6/24/22) and Trey
+  Anastasio Band at the Beacon (11/29/25).
+- **Ratings** are out of 10 everywhere on the page, as in the app, and the
+  Phish show is 9.6 wherever it appears.
+- **"Setlist data from"** lists every source that's live: setlist.fm,
+  phish.net, elgoose.net and the Internet Archive. Step 01 no longer credits
+  setlist.fm with "all 23 songs" of a 51-entry phish.net setlist.
+
+Also removed `src/components/marketing/LandingPage.jsx` and its CSS, an older
+copy nothing imported.
+
 ## [5.60.71] — 2026-12-16
 
 Ships in **iOS 3.13.87** (Capacitor). Server and website; the native app is

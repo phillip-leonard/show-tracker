@@ -16,6 +16,14 @@ const DISCOVER_MENU_MENTION = /\bDiscover, in the menu\b/;
 function ReleaseNotesView() {
   const releases = [
     {
+      version: '5.60.72',
+      date: 'December 22, 2026',
+      title: 'A More Accurate Homepage',
+      changes: [
+        'The sample shows on the homepage are now all real shows, with the right setlists and ratings out of 10',
+      ]
+    },
+    {
       version: '5.60.71',
       date: 'December 16, 2026',
       title: 'One Anniversary Reminder a Day',
