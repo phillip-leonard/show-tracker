@@ -110,7 +110,7 @@ struct RoutePlaceholder: View {
         case .statsList(_, let year): year ?? "All time"
         case .wishlist: ""
         case .wishlistArtist(let artist): artist.name
-        case .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
+        case .showMap, .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
         case .artistGroups, .yourNotes, .followedBands, .profilePhoto: ""
         case .showsTogether(_, let name): name
         case .festival(let id): id
