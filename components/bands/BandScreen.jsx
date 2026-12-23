@@ -13,6 +13,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { Card, StatFigure } from '@/components/ui';
 import FollowBandButton from '@/components/artists/FollowBandButton';
+import BandTourDates from '@/components/tourdates/BandTourDates';
 import FansAlsoSee from '@/components/discover/FansAlsoSee';
 import MakePosterButton from '@/components/heard/MakePosterButton';
 import { useBandData, useBandPersonal } from '@/hooks/useBandScreens';
@@ -156,6 +157,8 @@ export default function BandScreen({ band }) {
       </div>
 
       {personal && <YouAndBand band={band} personal={personal} songSlugForTitle={songSlugForTitle} />}
+
+      <BandTourDates artist={band.name} />
 
       <FansAlsoSee name={band.name} limit={8} showEmpty={false} className="mb-6" />
 
