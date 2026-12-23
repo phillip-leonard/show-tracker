@@ -18,6 +18,9 @@ upcoming shows and on shows logged ahead of their date, until the day is over.
   holds the two to the same answers.
 - Opening an upcoming show counts toward the 40 new `venue-info` lookups per
   person per day; an answer is kept for everyone for 30 days.
+- The two map keys are scoped to "Builds" only in Netlify, and the pre-deploy
+  size check leaves them out: with them, the variables came to 4.1 KB, over the
+  4 KB a function can take, and deploys stopped.
 
 ## [5.60.79] — 2026-12-22
 
