@@ -14,7 +14,7 @@ const { createFakeDb } = require('../email/fakeFirestore');
 const { computePlaces } = require('../../netlify/functions/lib/showPlaces');
 const { recomputeUserStats, rebuildAllStats } = require('../../netlify/functions/lib/userStats');
 const { showDataFromSetlistfm, showDataFromSetlistfmRow } = require('../../lib/showInputs');
-const { mapYears, placesForYear, groupPlaces, placeLabel, optionLabel, optionFields } = require('../../lib/showMap');
+const { mapYears, placesForYear, groupPlaces, placeLabel, optionLabel, optionFields, cityId, stateId, countryId, findPlace, venuesOf, clusterPins, boundsOf, heat } = require('../../lib/showMap');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FILE = path.join(ROOT, 'fixtures', 'show-map', 'map.json');
@@ -100,6 +100,43 @@ test('shows from setlist.fm keep a US or Canadian state, and no other region cod
   assert.strictEqual(showDataFromSetlistfmRow({ state: 'Colorado', country: 'United States' }).state, undefined, 'a cached row from before');
 });
 
+test('any country, state or city can be picked, and holds every show there', () => {
+  const { cities } = computePlaces(fixture.shows);
+  const ny = cities.find((c) => c.name === 'New York');
+  assert.deepStrictEqual(findPlace(cities, cityId(ny)).ids.sort(), ['3', '4', '5']);
+  const co = findPlace(cities, stateId('US', 'CO'));
+  assert.deepStrictEqual([co.label, co.shows, co.ids.sort()], ['CO', 2, ['1', '2']]);
+  const us = findPlace(cities, countryId('US'));
+  assert.strictEqual(us.label, 'United States');
+  assert.strictEqual(us.ids.length, us.shows);
+  assert.ok(us.cities.every((c) => c.country === 'US'));
+  assert.strictEqual(findPlace(cities, 'state|US|ZZ'), null);
+  assert.strictEqual(findPlace(cities, null), null);
+  assert.strictEqual(findPlace(placesForYear({ cities }, '2019').cities, cityId(ny)), null, 'nothing there that year');
+});
+
+test("a place's venues are counted by the app's one rule", () => {
+  const v = venuesOf([{ venue: 'Red Rocks', city: 'Morrison' }, { venue: 'red  rocks ', city: 'morrison', state: 'CO' }, { venue: 'Ball Arena', city: 'Denver' }, { venue: '', city: 'Denver' }]);
+  assert.deepStrictEqual(v.map((x) => [x.name, x.shows, x.state]), [['Red Rocks', 2, 'CO'], ['Ball Arena', 1, '']]);
+});
+
+test('pins join only while they overlap, and lose no shows', () => {
+  const pins = [{ id: 'a', lat: 39.74, lng: -104.99, shows: 9 }, { id: 'b', lat: 39.65, lng: -105.19, shows: 4 }, { id: 'c', lat: 52.37, lng: 4.9, shows: 1 }];
+  const far = clusterPins(pins, 3);
+  assert.deepStrictEqual(far.map((c) => [c.shows, c.lat]), [[13, 39.74], [1, 52.37]]);
+  assert.strictEqual(clusterPins(pins, 12).length, 3);
+  assert.strictEqual(clusterPins(pins, 3, new Set(['b'])).length, 3, 'the picked one stands alone');
+  assert.strictEqual(clusterPins([pins[0], { ...pins[0], id: 'd' }], 16).length, 2, 'two rooms in one building');
+  assert.deepStrictEqual([heat(1, 1), heat(1, 20), heat(20, 20)], [0, 0, 1]);
+});
+
+test('the view holds every point and never closes in further than asked', () => {
+  const b = boundsOf([{ lat: 40, lng: -105 }], 111);
+  assert.ok(Math.abs(b.north - b.south - 1) < 0.01);
+  const wide = boundsOf([{ lat: 40, lng: -105 }, { lat: 52, lng: 5 }]);
+  assert.ok(wide.south < 40 && wide.north > 52 && wide.west < -105 && wide.east > 5);
+});
+
 test("places are on the user's own stats only", async () => {
   const db = createFakeDb();
   db._put('userProfiles/a', { firstName: 'A' });
@@ -119,10 +156,11 @@ test('1,000 shows in 1,000 cities stay well under the 1 MB document limit', () =
 });
 
 test('the map page never asks for a location, and only it loads the map', () => {
-  const files = ['app/stats/map/page.jsx', 'components/stats/map/PlacesMap.jsx', 'components/stats/map/UnplacedShows.jsx'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const files = ['app/stats/map/page.jsx', 'components/stats/map/providers/osm.js', 'components/stats/map/UnplacedShows.jsx', 'components/stats/map/PlacesMap.jsx', 'components/stats/map/providers/apple.js', 'components/stats/map/providers/google.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
   files.forEach((f) => assert.ok(!/geolocation/i.test(f)));
   assert.ok(/ssr: false/.test(files[0]) && !/from 'leaflet'/.test(files[0]));
   assert.ok(files[1].includes('openstreetmap.org/copyright'));
+  assert.ok(!/from '\.\/providers|from 'leaflet'/.test(files[3]), 'each map loads only when it is the one drawn');
   assert.ok(files[0].includes('geonames.org'));
 });
 

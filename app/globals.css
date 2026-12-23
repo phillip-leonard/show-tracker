@@ -330,8 +330,9 @@ label {
 }
 
 /* ── Show map (app/stats/map) ───────────────────────────
-   OpenStreetMap's tiles are light; the app is dark only. */
-.show-map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+   OpenStreetMap's tiles are light; the app is dark only. Bright enough
+   that land, sea and place names can be told apart. */
+.show-map-tiles { filter: invert(1) hue-rotate(180deg) brightness(1.7) contrast(0.85) saturate(0.4); }
 /* Two classes deep: Leaflet's own stylesheet loads after this one. */
 .show-map .leaflet-container { font: inherit; background: var(--bg-surface); }
 .show-map .leaflet-container .leaflet-bar { border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
@@ -339,3 +340,18 @@ label {
 .show-map .leaflet-container .leaflet-bar a.leaflet-disabled { opacity: 0.6; }
 .show-map .leaflet-container .leaflet-control-attribution { font-size: 11px; background: var(--bg-surface); color: var(--text-secondary); }
 .show-map .leaflet-container .leaflet-control-attribution a { color: var(--text-primary); text-decoration: underline; }
+/* The numbered pins, the same on every map (components/stats/map/PlacesMap.jsx). */
+.show-pin-point { position: absolute; width: 0; height: 0; }
+.show-pin-at { pointer-events: none; }
+.show-pin {
+  position: absolute; transform: translate(-50%, -50%); width: var(--pin); height: var(--pin); padding: 0;
+  display: grid; place-items: center; border-radius: 999px; pointer-events: auto; cursor: pointer;
+  background: hsl(var(--hue) 95% 58% / 0.92); color: #14142b; border: 1.5px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+/* What you can tap is never under 44px. */
+.show-pin::after { content: ''; position: absolute; inset: min(0px, calc((var(--pin) - 44px) / 2)); border-radius: inherit; }
+.show-pin:hover, .show-pin:focus-visible { border-color: #ffffff; z-index: 2; }
+.show-pin:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+.show-pin-venue { background: var(--green-light); border-radius: 10px; }
+.show-pin-on { border: 3px solid #ffffff; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.55), 0 2px 8px rgba(0, 0, 0, 0.45); z-index: 1; }

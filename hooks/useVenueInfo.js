@@ -9,6 +9,8 @@ import { authedFetch } from '@/lib/api';
 
 const kept = new Map();
 
+const askFor = ({ name, city, state, country }) => (name && city ? JSON.stringify({ name, city, state: state || '', country: country || '' }) : null);
+
 function load(ask) {
   if (!kept.has(ask)) {
     const promise = authedFetch('/.netlify/functions/venue-info', {
@@ -25,8 +27,14 @@ function load(ask) {
   return kept.get(ask);
 }
 
+/** The same answer once, outside a component: the venue, or null. */
+export function fetchVenueInfo(venue) {
+  const ask = askFor(venue);
+  return ask ? load(ask) : Promise.resolve(null);
+}
+
 export default function useVenueInfo({ name, city, state, country, enabled }) {
-  const ask = enabled && name && city ? JSON.stringify({ name, city, state: state || '', country: country || '' }) : null;
+  const ask = enabled ? askFor({ name, city, state, country }) : null;
   const [found, setFound] = useState({ ask: null, venue: null });
 
   useEffect(() => {

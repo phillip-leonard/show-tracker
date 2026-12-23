@@ -4,6 +4,29 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.79] — 2026-12-22
+
+Ships in **iOS 3.13.95** (Capacitor) and **native 4.2.12**.
+
+**A better show map** (`/stats/map/`, and Your show map in the app).
+
+- **Every show at a place:** pick any country, state, city or venue, on the map
+  or in the list, for all of its shows, and filter them by venue. A picked city
+  opens into its venues.
+- **Apple Maps or Google Maps** on the website, as the user picks
+  (`lib/mapProvider.js`, kept on the device). Needs
+  `NEXT_PUBLIC_APPLE_MAPS_TOKEN` and `NEXT_PUBLIC_GOOGLE_MAPS_KEY`
+  (`.env.example`); with one, that one is used. With neither, in the Capacitor
+  app, or when the picked one can't load, it's OpenStreetMap. The native app
+  already used Apple Maps.
+- **One set of pins on all three** (`PlacesMap.jsx`, a small file per map in
+  `providers/`): numbered, and joined while they'd overlap (`clusterPins`).
+- OpenStreetMap's dark tiles had almost no contrast between land and sea.
+- **Venue pins:** the website asks `venue-info` for up to 10 venues when a city
+  is opened, which counts toward its 40 new lookups per person per day. The
+  native app asks Apple Maps. A venue neither can place stays in the list.
+- Privacy policy: the website's map may be Apple's or Google's.
+
 ## [5.60.78] — 2026-12-22
 
 Ships in **iOS 3.13.94** (Capacitor) and native 4.2.9. The native screen follows
