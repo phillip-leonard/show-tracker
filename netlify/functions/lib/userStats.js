@@ -37,6 +37,7 @@ const { buildCommunityStats, onLeaderboard } = require('./communityStats');
 const { computeYearInReview } = require('../../../lib/yearInReviewStats');
 const { computeYearRecap } = require('../../../lib/yearRecap');
 const { listAnonymousUids } = require('./firebaseAdmin');
+const { computePlaces } = require('./showPlaces');
 
 const BATCH = 400;
 
@@ -53,10 +54,13 @@ function showsByUser(showsSnap) {
   return byUid;
 }
 
-/** The two documents for one user. */
-function userStatsDocs(stats, rank, ranked, computedAt) {
+/**
+ * The two documents for one user. `places` is their map (showPlaces.js) and
+ * is on their own document only: where someone goes is nobody else's to read.
+ */
+function userStatsDocs(stats, rank, ranked, computedAt, places = null) {
   return {
-    full: { ...stats, ranked, rank: rank ? rank.rank : null, rankedOf: rank ? rank.of : null, computedAt },
+    full: { ...stats, ...(places ? { places } : {}), ranked, rank: rank ? rank.rank : null, rankedOf: rank ? rank.of : null, computedAt },
     public: { ...publicStats(stats, rank), computedAt },
   };
 }
@@ -171,7 +175,7 @@ async function rebuildAllStats(db, { serverTimestamp = () => new Date(), write =
     const at = serverTimestamp();
     const ops = [];
     for (const uid of uids) {
-      const docs = userStatsDocs(statsByUid.get(uid), ranks.get(uid) || null, ranks.has(uid), at);
+      const docs = userStatsDocs(statsByUid.get(uid), ranks.get(uid) || null, ranks.has(uid), at, computePlaces(withIds.get(uid)));
       ops.push([db.collection('userStats').doc(uid), docs.full]);
       ops.push([db.collection('publicUserStats').doc(uid), docs.public]);
     }
@@ -224,8 +228,8 @@ async function recomputeUserStats(db, uid, { serverTimestamp = () => new Date(),
   const rank = ranked ? rankUsers(entries).get(uid) : null;
 
   const at = serverTimestamp();
-  const docs = userStatsDocs(stats, rank, ranked, at);
-  const shows = showsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const shows = showsSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  const docs = userStatsDocs(stats, rank, ranked, at, computePlaces(shows));
   const reviewUpdates = yearInReviewUpdates(reviewsSnap.docs, (owner) => (owner === uid ? shows : []));
   await Promise.all([
     db.collection('userStats').doc(uid).set(docs.full),

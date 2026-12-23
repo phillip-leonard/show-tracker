@@ -1735,8 +1735,10 @@ export function AppProvider({ children }) {
       await updateDoc(showRef, updates);
       setShows(prev => prev.map(s => s.id === showId ? { ...s, ...updates } : s));
       requestStatsRecompute();
+      return true;
     } catch (error) {
       console.error('Failed to update show data:', error);
+      return false;
     }
   };
 
@@ -3483,6 +3485,7 @@ export function AppProvider({ children }) {
     addShowsFromTour,
     addAttendedShows,
     bulkAdd,
+    serverStats, requestStatsRecompute,
     updateShowData,
     resyncSetlistFromSource,
     proposeSetlistFromSource,
