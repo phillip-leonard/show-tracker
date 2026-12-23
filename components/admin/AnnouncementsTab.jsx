@@ -23,6 +23,7 @@ import { wrapEmail, injectUnsubscribeFooter } from '@/netlify/functions/lib/emai
 import { recapEmail, RECAP_AUDIENCE, RECAP_YEAR } from '@/netlify/functions/lib/yearRecapEmail';
 import NativeSigninNoticeCard from '@/components/admin/NativeSigninNoticeCard';
 import AnniversaryEmailCard from '@/components/admin/AnniversaryEmailCard';
+import MorningAfterCard from '@/components/admin/MorningAfterCard';
 
 async function callAnnouncements(body) {
   const idToken = await auth.currentUser.getIdToken();
@@ -318,6 +319,7 @@ export default function AnnouncementsTab({ onViewUnsubscribes }) {
       <NativeSigninNoticeCard busy={busy} setBusy={setBusy} />
 
       <AnniversaryEmailCard />
+      <MorningAfterCard />
 
       <RecapEmailCard busy={busy} setBusy={setBusy} runSend={(body) => { setProgress(null); runSend(body); }} />
 

@@ -16,6 +16,13 @@ web side runs it in `lib/__tests__/showDateGolden.test.js`, the Swift side
 in `ShowDateGoldenTests` (ios-native Core). Add a row to both by adding it
 here.
 
+## `song-facts/`
+
+`recap.json`: six shows and what each was for the user (songs, new for you,
+bust-outs, jam-chart versions, times seen), `null` where a number is zero or
+not known. `lib/songFacts.js` runs it in `tests/notifications/morningAfter.test.js`,
+the Swift app in `SongFactsFixtureTests`.
+
 ## `shows/`
 
 The show document every app writes, from each way of adding a show

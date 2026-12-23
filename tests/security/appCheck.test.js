@@ -137,6 +137,7 @@ const UNWRAPPED = {
   'followed-band-notifications': 'scheduled',
   'inbound-email-cleanup': 'scheduled',
   'moderation-sla-reminder': 'scheduled',
+  'morning-after': 'scheduled',
   'normalize-shows-sweep': 'scheduled',
   'onsale-reminder': 'scheduled',
   'onsale-scan': 'scheduled',

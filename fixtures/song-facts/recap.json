@@ -1,0 +1,172 @@
+{
+ "about": "What a night was, song by song (lib/songFacts.js showRecap; ShowCardFacts.recap in the Swift app). null means zero or not known: the line is left out. Hand-written; change only on purpose.",
+ "shows": [
+  {
+   "id": "g1",
+   "artist": "Goose",
+   "date": "2023-06-01",
+   "venue": "A",
+   "setlist": [
+    {
+     "name": "Arcadia"
+    },
+    {
+     "name": "Hot Tea"
+    },
+    {
+     "name": "Same Old Shenanigans"
+    },
+    {
+     "name": "Jam"
+    }
+   ]
+  },
+  {
+   "id": "g2",
+   "artist": "goose (US)",
+   "date": "2024-06-01",
+   "venue": "B",
+   "setlist": [
+    {
+     "name": "Arcadia"
+    },
+    {
+     "name": "SOS"
+    },
+    {
+     "name": "Tumble"
+    },
+    {
+     "name": "Madhuvan",
+     "jamchart": true
+    },
+    {
+     "name": "Tumble"
+    },
+    {
+     "name": "Madhuvan",
+     "jamchart": true
+    }
+   ]
+  },
+  {
+   "id": "g3",
+   "artist": "Goose",
+   "date": "02-06-2024",
+   "venue": "C",
+   "setlist": [
+    {
+     "name": "Arcadia"
+    },
+    {
+     "name": "Tumble"
+    },
+    {
+     "name": "hot tea"
+    },
+    {
+     "name": "Drums"
+    }
+   ]
+  },
+  {
+   "id": "g4",
+   "artist": "Goose",
+   "date": "2024-07-01",
+   "venue": "D",
+   "setlist": []
+  },
+  {
+   "id": "p1",
+   "artist": "Phish",
+   "date": "2024-06-01",
+   "venue": "E",
+   "setlist": [
+    {
+     "name": "Tweezer",
+     "jamchart": true,
+     "sourceGap": 4
+    },
+    {
+     "name": "Fuck Your Face",
+     "sourceGap": 50
+    },
+    {
+     "name": "Harpua",
+     "sourceGap": 49
+    },
+    {
+     "name": "Spock’s Brain",
+     "sourceGap": 120
+    },
+    {
+     "name": "Arcadia"
+    },
+    {
+     "name": "Tweezer Reprise"
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "artist": "Phish",
+   "date": "2024-06-03",
+   "venue": "E",
+   "setlist": [
+    {
+     "name": "Tweezer"
+    },
+    {
+     "name": "Drum Solo"
+    },
+    {
+     "name": "Big Ball Jam"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "g1": {
+   "songs": 4,
+   "newForYou": 3,
+   "bustouts": null,
+   "jamcharts": null,
+   "timesSeen": 1
+  },
+  "g2": {
+   "songs": 6,
+   "newForYou": 2,
+   "bustouts": null,
+   "jamcharts": 1,
+   "timesSeen": 2
+  },
+  "g3": {
+   "songs": 4,
+   "newForYou": null,
+   "bustouts": null,
+   "jamcharts": null,
+   "timesSeen": 3
+  },
+  "g4": {
+   "songs": null,
+   "newForYou": null,
+   "bustouts": null,
+   "jamcharts": null,
+   "timesSeen": 4
+  },
+  "p1": {
+   "songs": 6,
+   "newForYou": 6,
+   "bustouts": 2,
+   "jamcharts": 1,
+   "timesSeen": 1
+  },
+  "p2": {
+   "songs": 3,
+   "newForYou": 1,
+   "bustouts": null,
+   "jamcharts": null,
+   "timesSeen": 2
+  }
+ }
+}

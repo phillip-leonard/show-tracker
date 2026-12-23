@@ -1102,6 +1102,11 @@ service cloud.firestore {
     match /anniversarySends/{docId} {
       allow read, write: if false;
     }
+    // The same for the morning-after recap (5.60.73): morningAfterSends/
+    // {uid}_{date} (netlify/functions/lib/morningAfterAlerts.js). Server-only.
+    match /morningAfterSends/{docId} {
+      allow read, write: if false;
+    }
     // Password reset links (5.60.0): the SHA-256 of each token, its uid,
     // address and expiry. Only send-password-reset and
     // complete-password-reset touch it, through the Admin SDK.
