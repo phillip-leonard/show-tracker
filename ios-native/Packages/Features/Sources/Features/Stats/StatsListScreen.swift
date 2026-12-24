@@ -38,7 +38,7 @@ private struct StatsRowsList: View {
                         NavigationLink(value: AppRoute.show(id: show.id)) {
                             HStack(spacing: Space.x3) {
                                 Text("\(i + 1)")
-                                    .font(.mono(.footnote, weight: .semibold))
+                                    .font(.number(.footnote, weight: .semibold))
                                     .foregroundStyle(Color.textMuted)
                                     .frame(minWidth: 20, alignment: .trailing)
                                 ShowRow(show: show, today: today)
@@ -46,7 +46,9 @@ private struct StatsRowsList: View {
                         }
                     }
                 } footer: {
-                    Text("Your best-rated shows, then the newest.")
+                    SectionFooter {
+                        Text("Your best-rated shows, then the newest.")
+                    }
                 }
                 .brandRow()
             } else {
@@ -65,8 +67,10 @@ private struct StatsRowsList: View {
                         }
                     }
                 } footer: {
-                    if query.isEmpty {
-                        Text("\(all.count.formatted()) \(kind == .bands ? (all.count == 1 ? "band" : "bands") : (all.count == 1 ? "venue" : "venues")), from the shows on this iPhone.")
+                    SectionFooter {
+                        if query.isEmpty {
+                            Text("\(all.count.formatted()) \(kind == .bands ? (all.count == 1 ? "band" : "bands") : (all.count == 1 ? "venue" : "venues")), from the shows on this iPhone.")
+                        }
                     }
                 }
                 .brandRow()
@@ -116,7 +120,7 @@ private struct SearchIf: ViewModifier {
 }
 
 /// A band or venue: its place, name, detail and average rating, and its
-/// shows in mono (`BrandRow`).
+/// shows (`BrandRow`).
 struct StatsListRow: View {
     let place: Int
     let row: StatsLists.Row

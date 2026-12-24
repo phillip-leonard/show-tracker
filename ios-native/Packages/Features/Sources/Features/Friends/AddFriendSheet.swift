@@ -40,12 +40,14 @@ struct AddFriendSheet: View {
                     }
                     .disabled(query == nil || searching)
                 } footer: {
-                    if let problem {
-                        Text(problem).foregroundStyle(Color.danger)
-                    } else if !text.isEmpty, query == nil {
-                        Text("Enter an email address, or a handle of 3 to 20 letters, numbers or underscores.")
-                    } else {
-                        Text("Find a friend by their email address or their exact handle.")
+                    SectionFooter {
+                        if let problem {
+                            Text(problem).foregroundStyle(Color.danger)
+                        } else if !text.isEmpty, query == nil {
+                            Text("Enter an email address, or a handle of 3 to 20 letters, numbers or underscores.")
+                        } else {
+                            Text("Find a friend by their email address or their exact handle.")
+                        }
                     }
                 }
                 .brandRow()
@@ -56,7 +58,7 @@ struct AddFriendSheet: View {
             .navigationTitle("Add a friend")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ConfirmToolbarItem { Button("Done") { dismiss() } }
             }
             .onAppear { focused = true }
             .notice($notice)
@@ -112,11 +114,13 @@ struct AddFriendSheet: View {
                 }
                 .disabled(store.busy.contains(email) || store.invites.contains { $0.inviteeEmail == email })
             } header: {
-                Text("No account uses that address yet")
+                SectionTitle("No account uses that address yet")
             } footer: {
-                Text(store.invites.contains { $0.inviteeEmail == email }
-                     ? "You've invited this address. You'll be friends when they join."
-                     : "We'll email them an invite from you. You'll be friends when they join.")
+                SectionFooter {
+                    Text(store.invites.contains { $0.inviteeEmail == email }
+                         ? "You've invited this address. You'll be friends when they join."
+                         : "We'll email them an invite from you. You'll be friends when they join.")
+                }
             }
             .brandRow()
         case .noAccountForHandle(let handle):
@@ -124,7 +128,9 @@ struct AddFriendSheet: View {
                 Text("No one has the handle @\(handle).")
                     .foregroundStyle(Color.textSecondary)
             } footer: {
-                Text("Handles have to match exactly. You can also search by email.")
+                SectionFooter {
+                    Text("Handles have to match exactly. You can also search by email.")
+                }
             }
             .brandRow()
         }

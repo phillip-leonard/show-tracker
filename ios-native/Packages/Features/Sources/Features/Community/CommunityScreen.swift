@@ -131,8 +131,10 @@ struct CommunityScreen: View {
             } header: {
                 header("Everyone on MySetlists")
             } footer: {
-                if let updated = Community.updatedLabel(stats.updatedAt) {
-                    Text("\(updated). Your own numbers update as you log shows.")
+                SectionFooter {
+                    if let updated = Community.updatedLabel(stats.updatedAt) {
+                        Text("\(updated). Your own numbers update as you log shows.")
+                    }
                 }
             }
             .brandRow()
@@ -220,7 +222,7 @@ private struct BoardRank: View {
 
     var body: some View {
         Text("\(rank)")
-            .font(.mono(.subheadline, weight: .bold))
+            .font(.number(.subheadline, weight: .bold))
             .foregroundStyle(rank == 1 ? Color.amber : Color.textMuted)
             .frame(minWidth: 22, alignment: .leading)
             .accessibilityLabel("Number \(rank)")

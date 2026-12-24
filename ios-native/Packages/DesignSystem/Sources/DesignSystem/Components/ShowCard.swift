@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A show on a list (Setlist-First): band, mono date, venue · city, the
+/// A show on a list (Setlist-First): band, date, venue · city, the
 /// condensed setlist, and tags. The setlist is the hero. Tags with no data
 /// are left out, never shown as 0. VoiceOver reads the card as one element:
 /// "Goose, November 22 2026, The Anthem, 19 songs, 3 bustouts, rated 9 out of 10".
@@ -36,7 +36,7 @@ public struct ShowCard: View {
         public var newForYou: Int?
         public var bustouts: Int?
         public var friends: Int?
-        /// "9", shown as "★ 9" in mono at the top right, spoken "rated 9 out of 10".
+        /// "9", shown as "★ 9" at the top right, spoken "rated 9 out of 10".
         public var rating: String?
         /// A quiet line under the place: "Bonnaroo · No setlist yet".
         public var caption: String?
@@ -169,7 +169,7 @@ public struct ShowCard: View {
             if !typeSize.isAccessibilitySize { Spacer(minLength: Space.x2) }
             HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                 Text(model.shownDate)
-                    .font(.monoDate)
+                    .font(.showDate)
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 if let rating = model.rating {
@@ -177,7 +177,7 @@ public struct ShowCard: View {
                         Image(systemName: "star.fill")
                             .font(.system(.caption2, weight: .bold))
                         Text(rating)
-                            .font(.mono(.footnote, weight: .bold))
+                            .font(.number(.footnote, weight: .bold))
                     }
                     .foregroundStyle(Color.textPrimary)
                 }

@@ -33,7 +33,9 @@ struct NotificationsSection: View {
         } header: {
             SectionHeader("Notifications")
         } footer: {
-            Text(footer)
+            SectionFooter {
+                Text(footer)
+            }
         }
         .brandRow()
         .task { await push.refreshAuthorization() }
@@ -132,7 +134,7 @@ struct PushDiagnosticsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("FCM token")
                     Text(reg.fcmToken ?? (reg.apnsReceived ? "None" : "None: waits for the APNs token"))
-                        .font(.caption.monospaced())
+                        .font(.mono(.caption))
                         .foregroundStyle(Color.textSecondary)
                         .textSelection(.enabled)
                 }
@@ -147,7 +149,9 @@ struct PushDiagnosticsView: View {
             } header: {
                 SectionHeader("This iPhone")
             } footer: {
-                Text("APNs gives this iPhone a token, then Firebase turns it into the FCM token that pushes are sent to. The last error from either step shows here.")
+                SectionFooter {
+                    Text("APNs gives this iPhone a token, then Firebase turns it into the FCM token that pushes are sent to. The last error from either step shows here.")
+                }
             }
             .brandRow()
 
@@ -159,7 +163,9 @@ struct PushDiagnosticsView: View {
             } header: {
                 SectionHeader("Send a test push to your devices")
             } footer: {
-                if let result { Text(result) } else { Text("Each opens its link when tapped. Lock the phone or leave the app to see it arrive as a banner.") }
+                SectionFooter {
+                    if let result { Text(result) } else { Text("Each opens its link when tapped. Lock the phone or leave the app to see it arrive as a banner.") }
+                }
             }
             .brandRow()
         }
@@ -174,7 +180,7 @@ struct PushDiagnosticsView: View {
     private func problem(_ step: String, _ error: String, hint: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(step) error: \(error)").foregroundStyle(Color.danger).textSelection(.enabled)
-            if let hint { Text(hint).font(.footnote).foregroundStyle(Color.textSecondary) }
+            if let hint { Text(hint).font(.brand(.footnote)).foregroundStyle(Color.textSecondary) }
         }
     }
 

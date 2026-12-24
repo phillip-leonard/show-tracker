@@ -101,7 +101,7 @@ struct SongSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } }
+                ConfirmToolbarItem { Button("Save") { save() } }
             }
         }
         .presentationDetents([.medium, .large])
@@ -160,7 +160,7 @@ struct AddSongSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Add", action: add).disabled(trimmed.isEmpty) }
+                ConfirmToolbarItem { Button("Add", action: add).disabled(trimmed.isEmpty) }
             }
             .onAppear { focused = true }
         }
@@ -190,7 +190,9 @@ struct RateUnratedSheet: View {
                 Section {
                     RatingGrid(rating: $rating)
                 } footer: {
-                    Text(count == 1 ? "1 song has no rating yet. Songs you've rated keep theirs." : "\(count) songs have no rating yet. Songs you've rated keep theirs.")
+                    SectionFooter {
+                        Text(count == 1 ? "1 song has no rating yet. Songs you've rated keep theirs." : "\(count) songs have no rating yet. Songs you've rated keep theirs.")
+                    }
                 }
                 .brandRow()
             }
@@ -199,7 +201,7 @@ struct RateUnratedSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button(count == 1 ? "Rate 1 song" : "Rate \(count) songs") {
                         if let rating { Task { await store.editSetlist(showId: showId, .rateUnrated(rating: rating)) } }
                         dismiss()
@@ -317,7 +319,7 @@ struct ProposalReviewSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Keep current") { Task { await keep() } }.disabled(busy)
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     if busy { ProgressView() } else { Button("Accept") { Task { await accept() } }.disabled(songs.isEmpty) }
                 }
             }

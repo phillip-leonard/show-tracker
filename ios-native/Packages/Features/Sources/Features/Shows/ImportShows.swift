@@ -64,7 +64,9 @@ private struct ImportStartView: View {
             } header: {
                 SectionHeader("Your setlist.fm account")
             } footer: {
-                Text("Every show you marked \u{201C}I was there\u{201D}, for every band.")
+                SectionFooter {
+                    Text("Every show you marked \u{201C}I was there\u{201D}, for every band.")
+                }
             }
             .brandRow()
 
@@ -76,7 +78,9 @@ private struct ImportStartView: View {
             } header: {
                 SectionHeader("A file of your shows")
             } footer: {
-                Text("A .csv or .xlsx file, one show per row, with an artist and a date. Venue, city, state, country, rating, notes and tour come along if they're there. Column names don't matter: you'll match them up next. Up to 2 MB and 2,000 rows.\n\nFrom Google Sheets: File → Download → CSV or Excel. From Concert Archives: export or copy your concerts into a spreadsheet.")
+                SectionFooter {
+                    Text("A .csv or .xlsx file, one show per row, with an artist and a date. Venue, city, state, country, rating, notes and tour come along if they're there. Column names don't matter: you'll match them up next. Up to 2 MB and 2,000 rows.\n\nFrom Google Sheets: File → Download → CSV or Excel. From Concert Archives: export or copy your concerts into a spreadsheet.")
+                }
             }
             .brandRow()
 
@@ -84,7 +88,9 @@ private struct ImportStartView: View {
                 Section {
                     ShareLink(item: template) { Label("Get a template (.csv)", systemImage: "doc.badge.arrow.up") }
                 } footer: {
-                    Text("The columns the import knows, with one example row.")
+                    SectionFooter {
+                        Text("The columns the import knows, with one example row.")
+                    }
                 }
                 .brandRow()
             }
@@ -99,7 +105,9 @@ private struct ImportStartView: View {
             } header: {
                 SectionHeader("A screenshot")
             } footer: {
-                Text("Of a ticket site's past events or order history, like Ticketmaster, AXS or SeatGeek. It's read once and not kept.")
+                SectionFooter {
+                    Text("Of a ticket site's past events or order history, like Ticketmaster, AXS or SeatGeek. It's read once and not kept.")
+                }
             }
             .brandRow()
 
@@ -175,7 +183,7 @@ private struct ImportColumnsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(value(row, "artist").isEmpty ? "No artist" : value(row, "artist")).font(.brand(.sm, weight: .semibold))
                             Text([value(row, "date"), value(row, "venue"), value(row, "city")].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(Color.textSecondary)
+                                .font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                         }
                     }
                 } header: {
@@ -200,7 +208,7 @@ private struct ImportColumnsView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Another file") { model.reset() }
             }
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button { Task { await model.confirmColumns() } } label: {
                     if model.working { ProgressView() } else { Text("Next") }
                 }
@@ -258,7 +266,9 @@ private struct ImportReviewView: View {
             } header: {
                 SectionHeader("\(model.pickedCount) of \(model.shows.count) to import")
             } footer: {
-                Text("Setlists come from the band's own archive where it has one, then the Internet Archive, then setlist.fm.")
+                SectionFooter {
+                    Text("Setlists come from the band's own archive where it has one, then the Internet Archive, then setlist.fm.")
+                }
             }
             .brandRow()
 
@@ -278,7 +288,7 @@ private struct ImportReviewView: View {
                     Button("Columns") { model.editColumns() }
                 }
             }
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button("Import \(model.pickedCount)") { Task { await model.importPicked(into: store) } }
                     .disabled(!model.canImport)
             }
@@ -336,8 +346,8 @@ private struct ImportShowRow: View {
                         Text("→ \(m.artist)").font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                     }
                 }
-                Text(place).font(.caption).foregroundStyle(Color.textSecondary)
-                status(match).font(.caption)
+                Text(place).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
+                status(match).font(.brand(.caption))
                 if show.canSplit, show.problem.isEmpty {
                     Button(model.split.contains(show.rowIndex) ? "Keep as one show" : "Split into separate shows", systemImage: "scissors") {
                         Task { await model.toggleSplit(show.rowIndex) }
@@ -430,7 +440,7 @@ private struct ImportDoneView: View {
                     ForEach(Array(result.unmatched.prefix(100).enumerated()), id: \.offset) { _, miss in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name(miss)).font(.brand(.sm, weight: .semibold))
-                            Text(miss.reason).font(.caption).foregroundStyle(Color.textSecondary)
+                            Text(miss.reason).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                         }
                     }
                     if let csvURL {
@@ -441,7 +451,9 @@ private struct ImportDoneView: View {
                 } header: {
                     SectionHeader("Not imported")
                 } footer: {
-                    Text("Fix them in the spreadsheet and import that file again; the shows already saved are skipped as duplicates.")
+                    SectionFooter {
+                        Text("Fix them in the spreadsheet and import that file again; the shows already saved are skipped as duplicates.")
+                    }
                 }
                 .brandRow()
             }
@@ -449,7 +461,7 @@ private struct ImportDoneView: View {
         .brandScreen()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Import another") { model.reset() } }
-            ToolbarItem(placement: .confirmationAction) { Button("Done") { finish() } }
+            ConfirmToolbarItem { Button("Done") { finish() } }
         }
         .task { csvURL = writeCSV(result) }
     }

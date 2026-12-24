@@ -134,7 +134,9 @@ struct FollowedBandsView: View {
                                   || BandFollows.isFollowing(newBand, in: follows))
                 }
             } footer: {
-                Text("You'll hear when a band you follow announces a tour, plays a venue on your bucket list, or has a show going on sale near you.")
+                SectionFooter {
+                    Text("You'll hear when a band you follow announces a tour, plays a venue on your bucket list, or has a show going on sale near you.")
+                }
             }
             .brandRow()
 
@@ -243,7 +245,9 @@ struct AlertSettingsView: View {
                 if kind == .onsaleAlerts { onsaleSettings }
             }
         } footer: {
-            Text(kind.detail)
+            SectionFooter {
+                Text(kind.detail)
+            }
         }
         .brandRow()
     }
@@ -283,7 +287,9 @@ struct AlertSettingsView: View {
                 })).tint(.brand)
             }
         } footer: {
-            Text("When someone replies to or likes your comment, or likes your photo.")
+            SectionFooter {
+                Text("When someone replies to or likes your comment, or likes your photo.")
+            }
         }
         .brandRow()
     }

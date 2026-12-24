@@ -44,7 +44,7 @@ func venueLine(_ venue: String, _ city: String) -> String {
 }
 
 /// The month and day block at the start of a row and on an upcoming card:
-/// the one style, month in brand green over the mono day.
+/// the one style, month in brand green over the day.
 struct DateBlock: View {
     let date: String
 
@@ -52,10 +52,10 @@ struct DateBlock: View {
         let block = ShowDateText.block(date)
         VStack(spacing: 0) {
             Text(block.month)
-                .font(.monoLabel)
+                .font(.setLabel)
                 .foregroundStyle(Color.brand)
             Text(block.day)
-                .font(.monoCount)
+                .font(.tileCount)
                 .foregroundStyle(Color.textPrimary)
         }
         .frame(width: 48, height: 52)
@@ -133,7 +133,7 @@ struct RatingText: View {
 
     var body: some View {
         if let rating {
-            RatingLabel(rating, font: .mono(.caption, weight: .bold))
+            RatingLabel(rating, font: .number(.caption, weight: .bold))
         } else {
             Text("Not rated")
                 .font(.jakarta(size: 12, relativeTo: .caption))

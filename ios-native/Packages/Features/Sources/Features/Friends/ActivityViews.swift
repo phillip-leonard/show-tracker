@@ -118,8 +118,10 @@ struct ActivityScreen: View {
                     }
                     ForEach(shown) { item in ActivityRow(item: item, person: $person) }
                 } footer: {
-                    if let problem = activity.problem {
-                        Text(problem).foregroundStyle(Color.danger)
+                    SectionFooter {
+                        if let problem = activity.problem {
+                            Text(problem).foregroundStyle(Color.danger)
+                        }
                     }
                 }
                 .brandRow()

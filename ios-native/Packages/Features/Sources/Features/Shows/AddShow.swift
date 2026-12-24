@@ -273,7 +273,9 @@ struct SetlistfmSearchView: View {
                 }
                 .disabled(searching || query.isEmpty)
             } footer: {
-                Text("A band, a venue or a city. Setlists from setlist.fm.")
+                SectionFooter {
+                    Text("A band, a venue or a city. Setlists from setlist.fm.")
+                }
             }
             .brandRow()
 
@@ -287,7 +289,7 @@ struct SetlistfmSearchView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(choice.name).foregroundStyle(Color.textPrimary)
-                                if let d = choice.disambiguation { Text(d).font(.footnote).foregroundStyle(Color.textSecondary) }
+                                if let d = choice.disambiguation { Text(d).font(.brand(.footnote)).foregroundStyle(Color.textSecondary) }
                             }
                         }
                     }
@@ -316,7 +318,7 @@ struct SetlistfmSearchView: View {
             }
 
             Section {
-                Text("Setlist data from setlist.fm").font(.caption).foregroundStyle(Color.textMuted)
+                Text("Setlist data from setlist.fm").font(.brand(.caption)).foregroundStyle(Color.textMuted)
             }
             .listRowBackground(Color.clear)
         }
@@ -435,7 +437,9 @@ struct ManualShowForm: View {
                     .focused($focus, equals: .city).submitLabel(.done).onSubmit(add)
                 DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: .date)
             } footer: {
-                Text("For a show coming up, add an upcoming show instead.")
+                SectionFooter {
+                    Text("For a show coming up, add an upcoming show instead.")
+                }
             }
             .brandRow()
             Section {
@@ -450,7 +454,7 @@ struct ManualShowForm: View {
         .navigationTitle("Add by hand")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 // One button throughout (no swap to a spinner view), so a tap
                 // while the keyboard is up lands on it; disabled while sending.
                 Button(action: add) {

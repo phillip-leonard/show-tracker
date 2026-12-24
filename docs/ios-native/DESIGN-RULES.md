@@ -12,7 +12,12 @@ Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, 
 
 ## Type and spacing
 
-- Plus Jakarta Sans (`.jakarta`, `.brand(_:)`) for words. SF Mono (`.mono`, `.monoCount`, `.monoDate`, `.monoLabel`, `.monoCaption`) for numbers, dates, set labels and counts.
+- **Plus Jakarta Sans for all text**, bars included (2026-12-24). It's the default from the app root, so text with no `.font` already has it.
+  - Words: `.brand(.caption)` in place of a system text style, `.brand(.sm)` for a step of the web's scale, `.jakarta(size:relativeTo:)` for any other size.
+  - Numbers, dates, set labels and counts: `.number`, `.showDate`, `.setLabel`, `.tileCount`, `.smallNumber`. The same face with fixed-width digits.
+  - SF Mono (`.mono`) only for a song's position in a setlist, the community rating, presale codes, the public profile's address and developer identifiers.
+  - Never `.font(.caption)`, `.font(.system(…))` or another system font on text. SF Symbols are sized with them. `SystemFontGuardTests` checks this.
+  - Text UIKit draws uses `UIFont.jakarta`. The bars get theirs from `BrandBars`; don't set a bar appearance.
 - **Side margin:** 16pt (`Space.x4`) on every screen. On a List, use `.contentMargins(.horizontal, Space.x4, for: .scrollContent)` where the default differs.
 - **Spacing:** 24pt (`Space.x6`) between sections, 8pt (`Space.x2`) between a section's header and its content.
 - **Radius:** cards 16 (`Radius.card`), tiles 12 (`Radius.tile`), tags 6 (`Radius.tag`). Chips and buttons are capsules.
@@ -51,7 +56,7 @@ The star and the number are both in primary text, as the show card draws them. N
 ## Gaps and debuts
 
 - On a setlist: `Tag("gap 97", style: .bustout)` and `Tag("debut", style: .accent)`. These two keep their wording.
-- In a row: "gap 97" in `.monoCaption`, orange (`Color.attention`).
+- In a row: "gap 97" in `.smallNumber`, orange (`Color.attention`).
 - A gap of 0 is never shown.
 
 ## Pieces
@@ -59,9 +64,12 @@ The star and the number are both in primary text, as the show card draws them. N
 | Piece | Use it for | Rules |
 |---|---|---|
 | `StatGrid` / `StatTile` | Every number tile. | Labels lowercase (the tile lowercases them). 2 or 3 equal columns, never mixed: 4 tiles are 2 + 2, any other count is three across, and a short last row keeps column width. A tile with no data isn't there: no 0, "–" or empty value. A tile that opens something has a `key` and a chevron. |
-| `SectionHeader` | Every section title, in a ScrollView or as a List `Section` header. | Pass sentence case; it shows uppercase. An optional SF Symbol and mono count before an optional trailing action. |
+| `SectionHeader` | Every section title, in a ScrollView or as a List `Section` header. | Pass sentence case; it shows uppercase. An optional SF Symbol and count before an optional trailing action. |
+| `SectionTitle`, `Section(titled:)` | A form's plain question or label over a section ("Reason"). | Not `Section("…")` or a bare `Text` header: the app's default font flattens those. |
+| `SectionFooter` | The content of every `footer:`. | Same reason: a bare footer would draw at the body size. |
+| `ConfirmToolbarItem` | A toolbar's confirm button (Save, Done, Send). | Keeps it semibold. Not `ToolbarItem(placement: .confirmationAction)`. |
 | `SetLabel` | "SET I", "ENCORE" over a set's songs. | |
-| `BrandRow` | Every list row that isn't a show card: icon or rank, title, subtitle, mono value or count, optional bar. | A count is hidden at 0. In a List the NavigationLink adds the chevron; in a ScrollView pass `chevron: true`. |
+| `BrandRow` | Every list row that isn't a show card: icon or rank, title, subtitle, value or count, optional bar. | A count is hidden at 0. In a List the NavigationLink adds the chevron; in a ScrollView pass `chevron: true`. |
 | `ShowCard` | Every past show in a list. | One VoiceOver element. |
 | `Chip` / `ChipLabel` | Every chip: year pickers, saved searches, filters, links in a row. | Three states: `.selected` (filled green), `.unselected` (outlined), `.info` (green tint). An "×" when it removes something. |
 | `Tag` | A label that isn't a button: "gap 97", "debut", "Friend", "new for you". | Hidden when it would say 0 (`Tag.counted`). |
@@ -70,7 +78,7 @@ The star and the number are both in primary text, as the show card draws them. N
 | `LoadingState` | Waiting. | "Loading your shows…", always with the ellipsis. |
 | `ProfileHeader` | You on Me, a friend on their screen. | Avatar, name, @handle, optional detail line and tag, optional share button, then their tiles. |
 | `Notice` | A one-off message inside a page ("Saved on this iPhone"). | |
-| Segmented control | The system `Picker(.segmented)`, as it is. | |
+| Segmented control | The system `Picker(.segmented)`, as it is (`BrandBars` gives it the font). | |
 
 ## Words
 

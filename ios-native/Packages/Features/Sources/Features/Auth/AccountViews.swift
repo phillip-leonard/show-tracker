@@ -35,7 +35,7 @@ public struct GuestUpgradeView: View {
                 }
                 .buttonStyle(.bordered)
                 if busy { ProgressView() }
-                if let error { Text(error).font(.footnote).foregroundStyle(Color.danger) }
+                if let error { Text(error).font(.brand(.footnote)).foregroundStyle(Color.danger) }
                 Spacer()
             }
             .padding(24)
@@ -102,13 +102,13 @@ public struct AdoptionView: View {
                     }
                     .brandRow()
                     if !preview.possible.isEmpty {
-                        Section("Same band, same night, a different venue name. Move these too?") {
+                        Section(titled: "Same band, same night, a different venue name. Move these too?") {
                             ForEach(preview.possible, id: \.guestShowId) { match in
                                 Toggle(isOn: Binding(get: { picked.contains(match.guestShowId) },
                                                      set: { on in if on { picked.insert(match.guestShowId) } else { picked.remove(match.guestShowId) } })) {
                                     VStack(alignment: .leading) {
                                         Text(match.artist)
-                                        Text("\(match.venue) · \(ShowDateText.short(match.date))").font(.footnote).foregroundStyle(Color.textSecondary)
+                                        Text("\(match.venue) · \(ShowDateText.short(match.date))").font(.brand(.footnote)).foregroundStyle(Color.textSecondary)
                                     }
                                 }
                             }
@@ -139,7 +139,7 @@ public struct AdoptionView: View {
                         Button("Cancel") { session.cancelAdoption(); result = nil }
                     }
                 } else {
-                    ToolbarItem(placement: .confirmationAction) {
+                    ConfirmToolbarItem {
                         Button("Done") { session.cancelAdoption(); result = nil }
                     }
                 }
@@ -188,7 +188,7 @@ public struct DeleteAccountView: View {
                     Text("This permanently deletes your account, every show, rating and photo, your friends list and everything else you've added. It can't be undone.")
                     if session.user?.isApple == true {
                         Text("Apple will ask you to confirm, so we can also remove MySetlists from your Apple ID.")
-                            .font(.footnote).foregroundStyle(Color.textSecondary)
+                            .font(.brand(.footnote)).foregroundStyle(Color.textSecondary)
                     }
                 }
                 .brandRow()

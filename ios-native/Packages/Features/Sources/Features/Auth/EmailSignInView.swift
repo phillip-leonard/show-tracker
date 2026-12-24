@@ -1,4 +1,5 @@
 import Core
+import DesignSystem
 import SwiftUI
 
 /// Email and password: sign in, create an account (for a guest, add an email
@@ -43,7 +44,9 @@ public struct EmailSignInView: View {
                     SecureField("Password", text: $password)
                         .textContentType(mode == .create || isGuest ? .newPassword : .password)
                 } footer: {
-                    if mode == .create || isGuest { Text("At least 6 characters.") }
+                    SectionFooter {
+                        if mode == .create || isGuest { Text("At least 6 characters.") }
+                    }
                 }
                 .brandRow()
                 if let error {
@@ -122,7 +125,9 @@ struct PasswordResetView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     } footer: {
-                        Text("We'll email you a link to set a new password.")
+                        SectionFooter {
+                            Text("We'll email you a link to set a new password.")
+                        }
                     }
                     .brandRow()
                     if let error { Section { Text(error).foregroundStyle(Color.danger) }.brandRow() }
@@ -134,10 +139,10 @@ struct PasswordResetView: View {
             .toolbar {
                 if sent {
                     // The email is on its way; there's only something to read.
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                    ConfirmToolbarItem { Button("Done") { dismiss() } }
                 } else {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                    ToolbarItem(placement: .confirmationAction) {
+                    ConfirmToolbarItem {
                         if busy {
                             ProgressView()
                         } else {

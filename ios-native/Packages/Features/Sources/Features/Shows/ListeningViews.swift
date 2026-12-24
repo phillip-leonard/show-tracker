@@ -93,7 +93,7 @@ private struct RecordingRow: View {
                         .lineLimit(1)
                     if let rating = recording.avgRating {
                         Text("\(RatingFormat.text(rating))\(recording.numReviews > 0 ? " (\(recording.numReviews))" : "")")
-                            .font(.mono(.caption, weight: .semibold))
+                            .font(.number(.caption, weight: .semibold))
                             .foregroundStyle(Color.textPrimary)
                             .fixedSize()
                             .accessibilityLabel("rated \(RatingFormat.number(rating))\(recording.numReviews > 0 ? ", \(recording.numReviews) review\(recording.numReviews == 1 ? "" : "s")" : "")")

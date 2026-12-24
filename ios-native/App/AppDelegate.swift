@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         BrandFonts.register()
+        BrandBars.apply()
         // Hosting MySetlistsTests: the tests configure Firebase themselves.
         guard !AppEnvironment.isHostingTests else { return true }
         AppBootstrap.configureFirebase()

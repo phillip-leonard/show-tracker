@@ -64,7 +64,7 @@ The decisions behind the native iOS app, approved by Phillip. **This file is the
 ## Design
 
 - **The shipped colors** (D-5), from `app/globals.css`: superseded for native by Setlist-First (2026-12-05), **then restored (2026-12-08, native 4.0.96, below).** The web keeps D-5's colors (`fixtures/design/tokens.json`, checked against `app/globals.css`).
-- Plus Jakarta Sans, bundled as the `.ttf` files from Google Fonts (OFL) in Part 3 and scaled with Dynamic Type. Navigation and tab bars keep the system font.
+- Plus Jakarta Sans, bundled as the `.ttf` files from Google Fonts (OFL) in Part 3 and scaled with Dynamic Type. ~~Navigation and tab bars keep the system font.~~ Superseded 2026-12-24 ("Plus Jakarta Sans everywhere" below): the bars use it too.
 - System materials and components first, so iOS 26 provides Liquid Glass.
 
 ### Setlist-First restyle (decided 2026-12-05)
@@ -72,7 +72,7 @@ The decisions behind the native iOS app, approved by Phillip. **This file is the
 The plan and the Part 1 audit are [`RESTYLE-AUDIT.md`](RESTYLE-AUDIT.md); the mockups are the Setlist-First canvas (SF01–SF30), a visual reference only.
 
 - **Look:** the setlist is the hero of every show card. **Colors: the web's palette (2026-12-08, native 4.0.96, the user's call: "I prefer the web's color scheme").** Navy background `#2A2A4E`, raised surface `#1F1F3A`, pressed `#35355E`, borders green at 15% / 40% (**the background and surface swap, and the hairline turns neutral, in 4.0.100: "Design polish" below**), text `#F5F5F5` / `#B0B0B0`, green `#10B981` (primary actions, set labels, debuts) and amber `#FFB700` (band names, ratings, "N years ago tonight", the year on Year in Review, an upcoming show's month, a top list's first place), as in `app/globals.css`. Two values differ from the web so every text color passes 4.5:1 on every surface: muted text `#A1A1B5` (web `#82829C`) and danger `#E98989` (web `#E05555`). Native-only: orange `#FB923C` for bustouts and gaps (`attention` is the same orange for notices), the verified blue. The table is `fixtures/design/native-tokens.json`, checked against the asset catalog by DesignSystemTests, which also checks every text color at 4.5:1 on every surface. (The Setlist-First palette, 4.0.60 to 4.0.95, was background `#0D1B26`, surface `#132634`, mint `#34D399`; amber came back in 4.0.95.)
-- **Type:** Plus Jakarta Sans for the UI; SF Mono (`Font.mono`, `.monoDate`, `.monoLabel`, `.monoCount`, `.monoCaption`, system text styles, so Dynamic Type) for dates, set labels, gaps, counts and durations. No bundled mono face.
+- **Type** (superseded 2026-12-24, native 4.2.15, "Plus Jakarta Sans everywhere" below; kept for the record)**:** Plus Jakarta Sans for the UI; SF Mono (`Font.mono`, `.monoDate`, `.monoLabel`, `.monoCount`, `.monoCaption`, system text styles, so Dynamic Type) for dates, set labels, gaps, counts and durations. No bundled mono face.
 - **Chrome stays the system's:** `TabView`, `NavigationStack`, toolbars, `.searchable`, sheets; Liquid Glass on iOS 26. Content cards are solid (`surface` + hairline border) on every iOS version; glass is only on the system chrome. The mockups' tab bar and headers are illustrations.
 - **Radii:** cards 16, tiles and buttons 12, tags 6 (`Radius.card`, `.tile`, `.tag`).
 - **Shared components** in DesignSystem, each with previews: `SetlistSummary`, `ShowCard`, `StatTile` / `StatGrid`, `FilterChip`, `ToggleChip`, `Tag`, `SectionHeader`, `FlowLayout`. They take plain values, so DesignSystem still doesn't depend on Core.
@@ -580,3 +580,15 @@ Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DE
 - **Scroll (Phillip's call, option a):** the logo stays in the bar the whole time. The large title is unchanged at the top and scrolls away under the bar; once it has, the logo stands in for the inline title, which the bar no longer shows. iOS 18 and iOS 26 behave the same, except for the bar's background.
 - **Plain image:** not tappable (the Capacitor header's logo linked home). VoiceOver reads one image, "MySetlists". It grows with Dynamic Type up to 1.2× and no further, and a long press at accessibility sizes shows the large content viewer.
 
+## Plus Jakarta Sans everywhere (2026-12-24, native 4.2.15)
+
+The native app reads in Plus Jakarta Sans wherever the signed-in website does. This replaces two earlier decisions: "Navigation and tab bars keep the system font" (Design), and SF Mono for dates, set labels, gaps, counts and durations (Setlist-First, 2026-12-05).
+
+- **Default:** `.font(.brand(.body))` at the app root (`MySetlistsApp`), so text with no font of its own is in the brand face at the system's body size.
+- **What the default flattens:** iOS sizes a list's plain header and footer, and bolds a toolbar's confirm button, only while they have no font. `SectionTitle`, `SectionFooter` and `ConfirmToolbarItem` put that back.
+- **Text styles:** `Font.brand(.caption)` and the rest stand in for the system's text styles, at the same size and with the same Dynamic Type scaling.
+- **Numbers and dates:** `Font.number`, `.showDate`, `.setLabel`, `.tileCount`, `.smallNumber` (formerly `Font.mono` and `.monoDate`, `.monoLabel`, `.monoCount`, `.monoCaption`): Plus Jakarta Sans with fixed-width digits (the font's `tnum`), so columns still line up.
+- **SF Mono stays** (`Font.mono`) only where the web's same element is `font-mono`: a song's position in a setlist, the community rating, a presale code and the public profile's address. Also the developer's identifiers (push token, first-launch report). The web's top bands and top venues pages and its song table also use mono for ranks and counts; native draws those in Plus Jakarta Sans, because they share a row with lists the web doesn't draw in mono.
+- **Bars:** `BrandBars` (DesignSystem) sets only the font in the appearance proxies' text attributes. It never makes a `UINavigationBarAppearance` or `UITabBarAppearance`: those replace the background, which would cost Liquid Glass and the scroll-edge behavior.
+- **Left to the system:** alerts, menus, permission prompts, share sheets, the keyboard and Apple's map labels.
+- **Guard:** `SystemFontGuardTests` (DesignSystemTests) fails when a screen sets a system font on text, with a short allow list, or uses one of those three without its shared piece.

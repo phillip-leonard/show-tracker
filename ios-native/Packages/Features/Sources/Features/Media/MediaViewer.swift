@@ -76,7 +76,7 @@ struct MediaViewer: View {
             Spacer()
             if state.items.count > 1 {
                 Text("\(index + 1) of \(state.items.count)")
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(.number(.caption, weight: .semibold))
                     .padding(.horizontal, Space.x3).padding(.vertical, Space.x1)
                     .background(.ultraThinMaterial, in: Capsule())
             }
@@ -94,7 +94,7 @@ struct MediaViewer: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.artist ?? "Unknown band").font(.brand(.base, weight: .semibold))
                     let line = [item.venue, item.date.map { ShowDateText.display($0) }].compactMap { $0 }.joined(separator: " · ")
-                    if !line.isEmpty { Text(line).font(.caption).foregroundStyle(Color.onMedia.opacity(0.7)) }
+                    if !line.isEmpty { Text(line).font(.brand(.caption)).foregroundStyle(Color.onMedia.opacity(0.7)) }
                 }
             }
             HStack(spacing: Space.x2) {
@@ -108,7 +108,7 @@ struct MediaViewer: View {
                 .accessibilityLabel(mine ? "Shared by you" : "\(item.uploaderName)'s profile")
                 if let at = item.createdAt {
                     Text(at, format: .relative(presentation: .named))
-                        .font(.caption).foregroundStyle(Color.onMedia.opacity(0.7))
+                        .font(.brand(.caption)).foregroundStyle(Color.onMedia.opacity(0.7))
                 }
                 Spacer(minLength: 0)
                 Button {

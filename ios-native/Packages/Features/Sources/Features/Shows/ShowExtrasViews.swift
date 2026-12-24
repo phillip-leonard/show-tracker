@@ -142,7 +142,7 @@ struct ArchiveBackfillSheet: View {
             .navigationTitle("Setlists from the Internet Archive")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ConfirmToolbarItem { Button("Done") { dismiss() } }
             }
             .task { await lookUp() }
         }
@@ -197,7 +197,7 @@ private struct ArchiveBackfillRow: View {
         VStack(alignment: .leading, spacing: Space.x2) {
             Text(show.artist).font(.brand(.base, weight: .semibold))
             Text([ShowDateText.display(show.date), show.venue].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.caption).foregroundStyle(Color.textSecondary)
+                .font(.brand(.caption)).foregroundStyle(Color.textSecondary)
             switch status {
             case .found(let answer), .saving(let answer):
                 let saving = if case .saving = status { true } else { false }
@@ -210,11 +210,11 @@ private struct ArchiveBackfillRow: View {
                 }
                 ForEach(answer.reviewWarnings, id: \.self) { warning in
                     Label(warning, systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(Color.attention)
+                        .font(.brand(.caption)).foregroundStyle(Color.attention)
                 }
                 if let link = answer.result?["sourcePermalink"]?.stringValue, let url = URL(string: link) {
                     Link("From \(answer.result?["sourceShowId"]?.stringValue ?? "the Internet Archive")", destination: url)
-                        .font(.caption)
+                        .font(.brand(.caption))
                 }
                 HStack(spacing: Space.x3) {
                     // One row per show in the sheet, so no row's Save is
@@ -230,9 +230,9 @@ private struct ArchiveBackfillRow: View {
             case .loading:
                 LoadingState(status.message)
             case .saved:
-                Label(status.message, systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Color.brand)
+                Label(status.message, systemImage: "checkmark.circle.fill").font(.brand(.caption)).foregroundStyle(Color.brand)
             default:
-                Text(status.message).font(.caption).foregroundStyle(Color.textSecondary)
+                Text(status.message).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
             }
         }
         .padding(.vertical, Space.x1)
@@ -258,12 +258,12 @@ struct AnniversaryCalendarSection: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.show.artist).font(.brand(.sm, weight: .semibold)).lineLimit(1)
                             Text([entry.show.venue, entry.show.city].filter { !$0.isEmpty }.joined(separator: ", "))
-                                .font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
+                                .font(.brand(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1)
                         }
                         Spacer(minLength: Space.x2)
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(ShowDateText.display(entry.occurrence)).font(.brand(.sm, weight: .semibold)).foregroundStyle(Color.brand)
-                            Text(entry.yearsAgo == 1 ? "1 year" : "\(entry.yearsAgo) years").font(.caption).foregroundStyle(Color.textSecondary)
+                            Text(entry.yearsAgo == 1 ? "1 year" : "\(entry.yearsAgo) years").font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                         }
                     }
                     .accessibilityElement(children: .combine)

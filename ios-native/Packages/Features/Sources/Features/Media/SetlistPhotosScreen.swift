@@ -141,7 +141,7 @@ private struct SetlistPhotosDirectory: View {
             // The date in mono, as on every card (Part 7b).
             if let date = item.date, !ShowDateText.short(date).isEmpty {
                 Text(ShowDateText.short(date))
-                    .font(.monoDate)
+                    .font(.showDate)
                     .foregroundStyle(Color.textMuted)
                     .accessibilityLabel(ShowDateText.spoken(date))
             }

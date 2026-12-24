@@ -202,7 +202,7 @@ struct ShowsHome: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Space.x2) {
                 Text("Saved")
-                    .font(.monoLabel)
+                    .font(.setLabel)
                     .foregroundStyle(Color.textSecondary)
                     .accessibilityHidden(true)
                 ForEach(savedSearches.saved) { search in
@@ -273,15 +273,17 @@ struct ShowsHome: View {
                 Section {
                     if let saved {
                         Text("\u{201C}\(saved.name)\u{201D} · \(filtered.count) of \(store.shows.count) shows")
-                            .font(.mono(.footnote, weight: .medium))
+                            .font(.number(.footnote, weight: .medium))
                             .foregroundStyle(Color.textSecondary)
                     } else if !filter.isEmpty {
                         Text("\(filtered.count) of \(store.shows.count) shows")
-                            .font(.mono(.footnote, weight: .medium))
+                            .font(.number(.footnote, weight: .medium))
                             .foregroundStyle(Color.textSecondary)
                     }
                 } footer: {
-                    statusNote
+                    SectionFooter {
+                        statusNote
+                    }
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: Space.x4, bottom: 0, trailing: Space.x4))
                 .listRowBackground(Color.clear)
@@ -538,7 +540,7 @@ struct ShowsHome: View {
             if !store.upcoming.isEmpty, !upcomingQuery.trimmingCharacters(in: .whitespaces).isEmpty {
                 Section {
                     Text("\(shown.count) of \(store.upcoming.count) upcoming")
-                        .font(.mono(.footnote, weight: .medium))
+                        .font(.number(.footnote, weight: .medium))
                         .foregroundStyle(Color.textSecondary)
                 }
                 .listRowBackground(Color.clear)
@@ -552,7 +554,9 @@ struct ShowsHome: View {
                 } header: {
                     YearHeader(year: section.year, count: section.shows.count)
                 } footer: {
-                    if section.id == sections.last?.id { statusNote }
+                    SectionFooter {
+                        if section.id == sections.last?.id { statusNote }
+                    }
                 }
             }
         }

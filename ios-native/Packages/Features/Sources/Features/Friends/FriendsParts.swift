@@ -39,7 +39,7 @@ struct PersonAvatar: View {
             .fill(Color.brand.opacity(0.25))
             .overlay(
                 Text(name.first.map { String($0).uppercased() } ?? "?")
-                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .font(.jakarta(fixedSize: size * 0.42, weight: .semibold))
                     .foregroundStyle(Color.brand)
             )
     }
@@ -55,7 +55,7 @@ struct NoticeModifier: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let message {
                     Text(message)
-                        .font(.subheadline)
+                        .font(.brand(.subheadline))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, Space.x4)
                         .padding(.vertical, Space.x3)

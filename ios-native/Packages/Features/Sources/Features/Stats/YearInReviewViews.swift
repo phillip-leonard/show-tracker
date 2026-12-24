@@ -166,7 +166,7 @@ private struct YearRecapBody: View {
     private var header: some View {
         VStack(spacing: Space.x2) {
             Text("YEAR IN REVIEW")
-                .font(.monoLabel)
+                .font(.setLabel)
                 .tracking(2)
                 .foregroundStyle(Color.brand)
             (Text("Your ") + Text(String(year)).foregroundColor(Color.amber))
@@ -256,7 +256,7 @@ private struct YearRecapBody: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(bust.name).font(.brand(.base)).foregroundStyle(Color.textPrimary)
                                 Text([bust.band, ShowDateText.short(bust.date), bust.venue ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.mono(.caption)).foregroundStyle(Color.textMuted)
+                                    .font(.number(.caption)).foregroundStyle(Color.textMuted)
                             }
                             Spacer(minLength: Space.x2)
                             Tag("gap \(bust.gap.formatted())", style: .bustout)
@@ -308,7 +308,7 @@ private struct YearRecapBody: View {
                 highlight("Most recent show", symbol: "music.note") { showLine(recap.highlights.latestShow) }
                 highlight("Busiest month", symbol: "calendar") {
                     Text(recap.highlights.busiestMonth.name).font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
-                    Text(plural(recap.highlights.busiestMonth.shows, "show")).font(.caption).foregroundStyle(Color.textMuted)
+                    Text(plural(recap.highlights.busiestMonth.shows, "show")).font(.brand(.caption)).foregroundStyle(Color.textMuted)
                 }
                 if let run = recap.highlights.longestRun {
                     highlight("Longest run", symbol: "mappin.and.ellipse") {
@@ -322,7 +322,7 @@ private struct YearRecapBody: View {
                             Text(title).font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
                         }
                         Text("\(run.venue) · \(ShowDateFormat.range(ShowDate.isoDay(run.start), ShowDate.isoDay(run.end)))")
-                            .font(.caption).foregroundStyle(Color.textMuted)
+                            .font(.brand(.caption)).foregroundStyle(Color.textMuted)
                     }
                 }
             }
@@ -343,7 +343,7 @@ private struct YearRecapBody: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(show.artist).font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
                 Text("\([show.venue, show.city].filter { !$0.isEmpty }.joined(separator: ", ")) · \(ShowDateText.display(show.date))")
-                    .font(.caption).foregroundStyle(Color.textMuted)
+                    .font(.brand(.caption)).foregroundStyle(Color.textMuted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A setlist, condensed: one line group per set with a mono label ("I", "II",
+/// A setlist, condensed: one line group per set with a label ("I", "II",
 /// "E"), songs separated by commas or `›` for a segue. A bustout is orange
 /// with "gap N"; a debut is green with "debut"; a duration, when known, is
 /// mono. The label is always there, so color is never the only signal.
@@ -86,7 +86,7 @@ public struct SetlistSummary: View {
                     // No label for a setlist the source didn't split into sets.
                     if !set.label.isEmpty {
                         Text(set.label.uppercased())
-                            .font(.monoLabel)
+                            .font(.setLabel)
                             .foregroundStyle(Color.brand)
                             .frame(minWidth: labelWidth, alignment: .leading)
                     }
@@ -141,7 +141,7 @@ public struct SetlistSummary: View {
 
     private static func annotation(_ text: String, color: Color) -> AttributedString {
         var run = AttributedString("\u{00A0}" + text)
-        run.font = Font.monoCaption
+        run.font = Font.smallNumber
         run.foregroundColor = color
         return run
     }

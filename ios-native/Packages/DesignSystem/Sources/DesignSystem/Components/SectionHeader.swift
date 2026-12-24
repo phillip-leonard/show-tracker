@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A section's title, the one style for every section in the app
 /// (DESIGN-RULES.md): uppercase, secondary color, with an optional SF Symbol
-/// before it, a mono count after it, and a trailing action ("Edit", "All
+/// before it, a count after it, and a trailing action ("Edit", "All
 /// 12"). Pass the title in sentence case ("Your shows here"); the header
 /// uppercases it, so `.textCase(nil)` on it does nothing. Marked as a header
 /// for VoiceOver. In a List, use it as the `Section` header.
@@ -37,7 +37,7 @@ public struct SectionHeader: View {
                 .accessibilityAddTraits(.isHeader)
             if let count {
                 Text(count)
-                    .font(.monoCaption)
+                    .font(.smallNumber)
                     .foregroundStyle(Color.textMuted)
             }
             Spacer(minLength: Space.x2)
@@ -62,7 +62,7 @@ public struct SetLabel: View {
 
     public var body: some View {
         Text(label.uppercased())
-            .font(.monoLabel)
+            .font(.setLabel)
             .tracking(0.8)
             .foregroundStyle(Color.brand)
             .accessibilityLabel(label)

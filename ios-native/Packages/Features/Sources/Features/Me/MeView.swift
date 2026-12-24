@@ -79,7 +79,9 @@ struct MeView: View {
         } header: {
             SectionHeader("Profile")
         } footer: {
-            Text("Your shows stay with you. Your name, a public profile, friends, ticket scanning and anything other people see need an account.")
+            SectionFooter {
+                Text("Your shows stay with you. Your name, a public profile, friends, ticket scanning and anything other people see need an account.")
+            }
         }
         .brandRow()
     }
@@ -219,7 +221,7 @@ struct AboutScreen: View {
 
             Section {
                 LabeledContent {
-                    Text("\(AppInfo.current.version) (\(AppInfo.current.build))").font(.mono(.body))
+                    Text("\(AppInfo.current.version) (\(AppInfo.current.build))").font(.number(.body))
                 } label: {
                     MeRowLabel("Version", systemImage: "number")
                 }
@@ -259,7 +261,7 @@ private struct BlockedAccountsLink: View {
         NavigationLink { BlockedAccountsView().brandScreen() } label: {
             LabeledContent {
                 Text(friends.blockedUids.isEmpty ? "None" : "\(friends.blockedUids.count)")
-                    .font(friends.blockedUids.isEmpty ? .body : .mono(.body))
+                    .font(.number(.body))
             } label: {
                 MeRowLabel("Blocked accounts", systemImage: "hand.raised.slash")
             }

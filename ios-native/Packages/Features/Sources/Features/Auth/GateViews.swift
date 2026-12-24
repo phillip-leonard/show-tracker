@@ -21,12 +21,12 @@ public struct TermsGateView: View {
                     .foregroundStyle(Color.textSecondary)
                 ForEach(Terms.summary, id: \.title) { item in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(item.title).font(.headline)
-                        Text(item.body).font(.subheadline).foregroundStyle(Color.textSecondary)
+                        Text(item.title).font(.brand(.headline))
+                        Text(item.body).font(.brand(.subheadline)).foregroundStyle(Color.textSecondary)
                     }
                 }
                 Link("Read the full Terms of Service", destination: Terms.url)
-                if let error { Text(error).foregroundStyle(Color.danger).font(.footnote) }
+                if let error { Text(error).foregroundStyle(Color.danger).font(.brand(.footnote)) }
                 Button {
                     busy = true
                     Task {
@@ -77,7 +77,7 @@ public struct SuspendedView: View {
             Button("Delete my account", role: .destructive) { showDelete = true }
                 .frame(minHeight: 44)
             Text("You can delete this account now, while you're still signed in. After you sign out, email [\(Terms.supportEmail)](mailto:\(Terms.supportEmail)) to delete it or to get a copy of your data.")
-                .font(.footnote)
+                .font(.brand(.footnote))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.textSecondary)
         }
@@ -102,7 +102,7 @@ public struct UpdateRequiredView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.textSecondary)
             if let reason = session.appConfig?.reason {
-                Text(reason).font(.footnote).multilineTextAlignment(.center).foregroundStyle(Color.textSecondary)
+                Text(reason).font(.brand(.footnote)).multilineTextAlignment(.center).foregroundStyle(Color.textSecondary)
             }
             Link(destination: AppVersion.appStoreURL) {
                 Text("Update on the App Store").frame(maxWidth: .infinity, minHeight: 44)
@@ -110,7 +110,7 @@ public struct UpdateRequiredView: View {
             .buttonStyle(.borderedProminent)
             if session.signedIn == true {
                 Button("Delete my account") { showDelete = true }
-                    .font(.footnote)
+                    .font(.brand(.footnote))
                     .frame(minHeight: 44)
             }
         }
@@ -131,10 +131,10 @@ public struct UpdateBanner: View {
         if session.versionStatus == .update, let latest = session.appConfig?.latestIosVersion, dismissedVersion != latest {
             HStack(spacing: 12) {
                 Text("A new version of MySetlists is available.")
-                    .font(.subheadline)
+                    .font(.brand(.subheadline))
                 Spacer(minLength: 0)
                 Link("Update", destination: AppVersion.appStoreURL)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.brand(.subheadline, weight: .semibold))
                     .frame(minHeight: 44)
                 Button {
                     dismissedVersion = latest

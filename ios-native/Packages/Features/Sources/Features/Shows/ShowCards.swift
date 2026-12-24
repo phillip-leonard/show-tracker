@@ -172,7 +172,7 @@ struct ShowsSummaryLine: View {
         Button(action: open) {
             HStack(alignment: .firstTextBaseline, spacing: Space.x2) {
                 Text("\(Text(shows).foregroundStyle(Color.brand))\(Text(tail).foregroundStyle(Color.textSecondary))")
-                    .font(.mono(.footnote, weight: .medium))
+                    .font(.number(.footnote, weight: .medium))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -273,10 +273,10 @@ struct ArtistGroupHeader: View {
                 .foregroundStyle(Color.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(group.shows.count == 1 ? "1 show" : "\(group.shows.count) shows")
-                .font(.monoCaption)
+                .font(.smallNumber)
                 .foregroundStyle(Color.textSecondary)
             if let average = group.averageRating {
-                RatingLabel(average, font: .mono(.footnote, weight: .bold))
+                RatingLabel(average, font: .number(.footnote, weight: .bold))
             }
             Image(systemName: "chevron.down")
                 .font(.caption.weight(.semibold))
@@ -301,7 +301,7 @@ struct ArtistGroupHeader: View {
 
 // MARK: Upcoming (SF05)
 
-/// An upcoming show: a mono date block, band, venue, who's going and how
+/// An upcoming show: a date block, band, venue, who's going and how
 /// long until the night.
 struct UpcomingCard: View {
     let show: UpcomingShow
@@ -325,12 +325,12 @@ struct UpcomingCard: View {
                 HStack(spacing: Space.x2) {
                     if let countdown {
                         Text(countdown)
-                            .font(.mono(.caption, weight: .semibold))
+                            .font(.number(.caption, weight: .semibold))
                             .foregroundStyle(Color.brand)
                     }
                     if let time = show.time, !time.isEmpty {
                         Text(time)
-                            .font(.monoCaption)
+                            .font(.smallNumber)
                             .foregroundStyle(Color.textSecondary)
                     }
                 }

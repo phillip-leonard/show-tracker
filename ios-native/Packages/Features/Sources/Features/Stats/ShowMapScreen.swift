@@ -65,7 +65,9 @@ struct ShowMapScreen: View {
                             .listRowBackground(Color.clear)
                             .id("map")
                     } footer: {
-                        Text("Only you can see your map. States are US states. City locations from GeoNames (CC BY 4.0).")
+                        SectionFooter {
+                            Text("Only you can see your map. States are US states. City locations from GeoNames (CC BY 4.0).")
+                        }
                     }
                 }
                 if let place { placeShows(place, shows: shows, venues: venues) }
@@ -180,7 +182,7 @@ struct ShowMapScreen: View {
                             .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                             .foregroundStyle(Color.textPrimary)
                         Text(answered.contains(entry.id) ? "Saved. It moves onto the map in a moment." : entry.explanation)
-                            .font(.footnote)
+                            .font(.brand(.footnote))
                             .foregroundStyle(Color.textSecondary)
                         if !entry.options.isEmpty, !answered.contains(entry.id) {
                             ScrollView(.horizontal, showsIndicators: false) {
@@ -197,7 +199,7 @@ struct ShowMapScreen: View {
                         }
                         if let id = entry.ids.first {
                             NavigationLink("Open the show", value: AppRoute.show(id: id))
-                                .font(.footnote)
+                                .font(.brand(.footnote))
                                 .frame(minHeight: 44)
                         }
                     }
@@ -208,7 +210,9 @@ struct ShowMapScreen: View {
                     .foregroundStyle(Color.textPrimary)
             }
         } footer: {
-            if let problem = store.writeProblem { Text(problem).foregroundStyle(Color.danger) }
+            SectionFooter {
+                if let problem = store.writeProblem { Text(problem).foregroundStyle(Color.danger) }
+            }
         }
         .brandRow()
     }
@@ -280,7 +284,7 @@ struct PlacesMap: UIViewRepresentable {
             layer.cornerRadius = size / 2
             backgroundColor = UIColor(hue: (48 - 48 * heat) / 360, saturation: 0.9, brightness: 0.97, alpha: 0.88)
             count.frame = bounds
-            count.font = .monospacedDigitSystemFont(ofSize: 13, weight: .bold)
+            count.font = .jakarta(size: 13, weight: .bold, fixedWidthDigits: true)
             count.text = shows.formatted()
             accessibilityLabel = label
         }

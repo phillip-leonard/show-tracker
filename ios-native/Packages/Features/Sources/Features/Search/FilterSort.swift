@@ -20,7 +20,7 @@ struct FilterSortButton: View {
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
                         Text("\(count)")
-                            .font(.monoLabel)
+                            .font(.setLabel)
                             .foregroundStyle(Color.onAccent)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 16, minHeight: 16)

@@ -24,10 +24,12 @@ struct FirstLaunchReportView: View {
                 .brandRow()
                 Section {
                     Text(report.summary)
-                        .font(.footnote.monospaced())
+                        .font(.mono(.footnote))
                         .textSelection(.enabled)
                 } footer: {
-                    Text("Recorded once, on the first launch of the native app on this device. Copy this line into the Q-01 results.")
+                    SectionFooter {
+                        Text("Recorded once, on the first launch of the native app on this device. Copy this line into the Q-01 results.")
+                    }
                 }
                 .brandRow()
             } else {

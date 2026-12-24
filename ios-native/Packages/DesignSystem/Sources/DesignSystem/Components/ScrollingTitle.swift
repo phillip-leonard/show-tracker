@@ -46,7 +46,7 @@ struct ScrollingTitle: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(title)
-                        .font(.headline)
+                        .font(.brand(.headline))
                         .foregroundStyle(Color.textPrimary)
                         .lineLimit(1)
                         .opacity(shown ? 1 : 0)

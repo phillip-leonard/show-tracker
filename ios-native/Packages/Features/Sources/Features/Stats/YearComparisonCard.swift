@@ -95,7 +95,7 @@ struct YearComparisonCard: View {
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                         Text("\(year) · ×\(entry.count.formatted())")
-                            .font(.mono(.caption, weight: .semibold))
+                            .font(.number(.caption, weight: .semibold))
                             .foregroundStyle(strong ? Color.brand : Color.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

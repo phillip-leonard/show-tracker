@@ -186,7 +186,7 @@ private struct CommentRow: View {
                     }
                     if let at = comment.createdAt {
                         Text(at, format: .relative(presentation: .named))
-                            .font(.caption).foregroundStyle(Color.textSecondary)
+                            .font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                     }
                     if isNew {
                         Tag("New", style: .tint)
@@ -222,7 +222,7 @@ private struct CommentRow: View {
                         Button("Reply", systemImage: "arrowshape.turn.up.left", action: onReply).tint(Color.textSecondary)
                     }
                 }
-                .font(.caption.weight(.semibold))
+                .font(.brand(.caption, weight: .semibold))
                 .labelStyle(.titleAndIcon)
                 .buttonStyle(.borderless)
             }
@@ -343,7 +343,7 @@ struct ReportContentSheet: View {
                         .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
                 }
                 .brandRow()
-                Section("What's wrong with it?") {
+                Section(titled: "What's wrong with it?") {
                     Picker("Reason", selection: $reason) {
                         ForEach(ReportReason.allCases) { Text($0.label).tag(Optional($0)) }
                     }
@@ -356,9 +356,11 @@ struct ReportContentSheet: View {
                         .lineLimit(3...6)
                         .onChange(of: details) { if details.count > ReportReason.maxDetails { details = String(details.prefix(ReportReason.maxDetails)) } }
                 } header: {
-                    Text(reason?.requiresDetails == true ? "What happened?" : "Anything else we should know?")
+                    SectionTitle(reason?.requiresDetails == true ? "What happened?" : "Anything else we should know?")
                 } footer: {
-                    if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    SectionFooter {
+                        if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    }
                 }
                 .brandRow()
             }
@@ -368,7 +370,7 @@ struct ReportContentSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await submit() } } label: { if sending { ProgressView() } else { Text("Send") } }
                         .disabled(!canSend)
                 }

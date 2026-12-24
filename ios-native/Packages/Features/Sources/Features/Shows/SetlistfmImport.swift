@@ -81,7 +81,9 @@ private struct AccountStep: View {
             } header: {
                 SectionHeader("Your setlist.fm username")
             } footer: {
-                Text("Adds every show you marked \u{201C}I was there\u{201D}. You\u{2019}ll check the list before anything is saved.")
+                SectionFooter {
+                    Text("Adds every show you marked \u{201C}I was there\u{201D}. You\u{2019}ll check the list before anything is saved.")
+                }
             }
             .brandRow()
 
@@ -113,7 +115,7 @@ private struct ConfirmStep: View {
                     ForEach(account.latest) { row in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.artist).font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
-                            Text(rowPlace(row)).font(.caption).foregroundStyle(Color.textSecondary)
+                            Text(rowPlace(row)).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -199,7 +201,7 @@ private struct ReviewStep: View {
         .interactiveDismissDisabled()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Start over") { model.startOver() } }
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button("Import \(model.picked.count.formatted())") { Task { await model.importPicked(into: store) } }
                     .disabled(model.picked.isEmpty)
                     .accessibilityLabel("Import \(showsText(model.picked.count))")
@@ -246,7 +248,7 @@ private struct YearSection: View {
                      label: "Every show from \(year.year)") { model.setPicked(addable, !all) }
                 Button { isOpen.toggle() } label: {
                     HStack {
-                        Text(year.year).font(.mono(.headline, weight: .semibold)).foregroundStyle(Color.textPrimary)
+                        Text(year.year).font(.number(.headline, weight: .semibold)).foregroundStyle(Color.textPrimary)
                         Spacer()
                         Text(addable.isEmpty ? "All in your shows" : "\(ticked) of \(showsText(addable.count))")
                             .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
@@ -280,8 +282,8 @@ private struct AttendedShowRow: View {
                 TickImage(state: picked ? .on : .off, enabled: show.canAdd)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(show.row.artist).font(.brand(.base, weight: .semibold)).foregroundStyle(Color.textPrimary)
-                    Text(rowPlace(show.row)).font(.caption).foregroundStyle(Color.textSecondary)
-                    if let why { Text(why).font(.caption).foregroundStyle(show.review.status == .possible ? Color.attention : Color.textSecondary) }
+                    Text(rowPlace(show.row)).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
+                    if let why { Text(why).font(.brand(.caption)).foregroundStyle(show.review.status == .possible ? Color.attention : Color.textSecondary) }
                 }
                 Spacer(minLength: 0)
             }
@@ -365,7 +367,7 @@ private struct DoneStep: View {
                     ForEach(out.failed.prefix(50)) { row in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.artist).font(.brand(.sm, weight: .semibold))
-                            Text(rowPlace(row)).font(.caption).foregroundStyle(Color.textSecondary)
+                            Text(rowPlace(row)).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                         }
                     }
                 } header: {
@@ -379,7 +381,7 @@ private struct DoneStep: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(out.left > 0 ? "Run it again" : "Another account") { model.startOver() }
             }
-            ToolbarItem(placement: .confirmationAction) { Button("Done") { finish() } }
+            ConfirmToolbarItem { Button("Done") { finish() } }
         }
     }
 

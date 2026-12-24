@@ -146,7 +146,9 @@ struct BucketListScreen: View {
                 } header: {
                     SectionHeader("Already happened", count: "\(past.count)")
                 } footer: {
-                    Text("Went? Tap I went and it moves to your shows, with the setlist when setlist.fm has it.")
+                    SectionFooter {
+                        Text("Went? Tap I went and it moves to your shows, with the setlist when setlist.fm has it.")
+                    }
                 }
                 .brandRow()
             }
@@ -167,7 +169,7 @@ struct BucketListScreen: View {
                 }
             }
             Label(ShowDateText.card(item.date), systemImage: "calendar")
-                .font(.mono(.footnote))
+                .font(.number(.footnote))
                 .foregroundStyle(Color.textSecondary)
                 .accessibilityLabel(item.date.isEmpty ? "No date" : ShowDateText.spoken(item.date))
             if !item.place.isEmpty {
@@ -251,7 +253,9 @@ struct BucketListScreen: View {
                     }
                 }
             } footer: {
-                if !venues.isEmpty { Text("Swipe a venue to remove it.") }
+                SectionFooter {
+                    if !venues.isEmpty { Text("Swipe a venue to remove it.") }
+                }
             }
             .brandRow()
         } else if loadProblem == nil {
@@ -389,7 +393,7 @@ private struct AddBucketShowSheet: View {
                     DatePicker("Date", selection: $day, displayedComponents: .date)
                 }
                 .brandRow()
-                Section("Where (optional)") {
+                Section(titled: "Where (optional)") {
                     TextField("Venue", text: $draft.venue).textInputAutocapitalization(.words)
                     TextField("City", text: $draft.city).textInputAutocapitalization(.words)
                     TextField("State", text: $draft.state).textInputAutocapitalization(.characters)
@@ -402,7 +406,7 @@ private struct AddBucketShowSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button {
                         Task {
                             saving = true
@@ -436,7 +440,9 @@ private struct AddBucketVenueSheet: View {
                     TextField("City", text: $city).textInputAutocapitalization(.words)
                     TextField("State", text: $state).textInputAutocapitalization(.characters)
                 } footer: {
-                    Text("We'll tell you when a band you follow announces a show there.")
+                    SectionFooter {
+                        Text("We'll tell you when a band you follow announces a show there.")
+                    }
                 }
                 .brandRow()
             }
@@ -446,7 +452,7 @@ private struct AddBucketVenueSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button {
                         Task {
                             saving = true

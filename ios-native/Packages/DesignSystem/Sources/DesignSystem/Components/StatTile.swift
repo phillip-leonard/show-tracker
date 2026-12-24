@@ -72,7 +72,7 @@ public struct StatTile: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
                 Text(model.value)
-                    .font(.monoCount)
+                    .font(.tileCount)
                     .foregroundStyle(model.gap ? Color.bustout : model.accent ? Color.brand : Color.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

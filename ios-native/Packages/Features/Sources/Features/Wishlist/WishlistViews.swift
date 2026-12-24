@@ -67,7 +67,9 @@ struct WishlistHome: View {
             } header: {
                 SectionHeader("Your wishlists", count: summaries.flatMap { $0.isEmpty ? nil : "\($0.count)" })
             } footer: {
-                Text("Pick a band, see what you've caught live, and star the songs you're still chasing.")
+                SectionFooter {
+                    Text("Pick a band, see what you've caught live, and star the songs you're still chasing.")
+                }
             }
             .brandRow()
         }
@@ -230,7 +232,9 @@ struct WishlistArtistScreen: View {
         } header: {
             SectionHeader("All songs", count: all.isEmpty ? nil : all.count.formatted())
         } footer: {
-            if !catalogSongs.isEmpty { Text("Song catalog from setlist.fm.") }
+            SectionFooter {
+                if !catalogSongs.isEmpty { Text("Song catalog from setlist.fm.") }
+            }
         }
         .brandRow()
     }
@@ -278,7 +282,7 @@ struct WishlistArtistScreen: View {
                             .multilineTextAlignment(.leading)
                         if let meta {
                             Text(meta)
-                                .font(.mono(.caption))
+                                .font(.number(.caption))
                                 .foregroundStyle(Color.textMuted)
                         }
                     }

@@ -36,7 +36,9 @@ struct DataExportView: View {
         Section {
             Button("Create your account") { showUpgrade = true }
         } footer: {
-            Text("Exporting needs an account, so we know the files go to the person they belong to. Your shows stay with you when you create one.")
+            SectionFooter {
+                Text("Exporting needs an account, so we know the files go to the person they belong to. Your shows stay with you when you create one.")
+            }
         }
         .brandRow()
     }
@@ -76,7 +78,9 @@ struct DataExportView: View {
         } header: {
             SectionHeader("Your files")
         } footer: {
-            Text("Your shows, ratings, notes and lists.\n\nsetlist.fm and phish.net don't let us hand out their setlists. For shows from those sites you get the songs you rated, wrote about or added, and a link to the full setlist. Friends' names and comments aren't included.")
+            SectionFooter {
+                Text("Your shows, ratings, notes and lists.\n\nsetlist.fm and phish.net don't let us hand out their setlists. For shows from those sites you get the songs you rated, wrote about or added, and a link to the full setlist. Friends' names and comments aren't included.")
+            }
         }
         .brandRow()
     }

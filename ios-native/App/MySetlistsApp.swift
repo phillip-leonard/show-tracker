@@ -16,6 +16,9 @@ struct MySetlistsApp: App {
             AppRootView()
                 .environment(session)
                 .environment(router)
+                // Text with no font of its own reads in Plus Jakarta Sans at the
+                // system's body size; sheets, covers and lists inherit it.
+                .font(.brand(.body))
                 .preferredColorScheme(.dark) // dark only in v1 (docs/ios-native/DECISIONS.md)
                 .onAppear { if !AppEnvironment.isHostingTests { session.start() } }
                 .onOpenURL { url in

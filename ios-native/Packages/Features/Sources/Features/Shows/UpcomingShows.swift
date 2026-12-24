@@ -53,7 +53,7 @@ struct UpcomingForm: View {
         .navigationTitle(editing == nil ? "Upcoming show" : "Edit upcoming show")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button { Task { await save() } } label: {
                     if saving { ProgressView() } else { Text(editing == nil ? "Add" : "Save") }
                 }

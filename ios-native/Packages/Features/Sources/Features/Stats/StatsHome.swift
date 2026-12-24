@@ -102,7 +102,9 @@ struct StatsHome: View {
             } header: {
                 SectionHeader(year.map { "Your \($0)" } ?? "All time")
             } footer: {
-                statusNote(stats, numbers: numbers, period: period)
+                SectionFooter {
+                    statusNote(stats, numbers: numbers, period: period)
+                }
             }
 
             if year == nil {
@@ -126,7 +128,9 @@ struct StatsHome: View {
                 } header: {
                     SectionHeader(comparison.title)
                 } footer: {
-                    Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
+                    SectionFooter {
+                        Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
+                    }
                 }
             }
 
@@ -200,8 +204,10 @@ struct StatsHome: View {
         } header: {
             SectionHeader("More")
         } footer: {
-            if year == nil, !store.runs.isEmpty {
-                Text("A run is two or more nights of one band at one venue.")
+            SectionFooter {
+                if year == nil, !store.runs.isEmpty {
+                    Text("A run is two or more nights of one band at one venue.")
+                }
             }
         }
         .brandRow()
@@ -358,7 +364,7 @@ struct PeriodPicker: View {
 }
 
 /// A top band, song or venue: its place, name, a bar against the top
-/// entry and the count in mono (`BrandRow`).
+/// entry and the count (`BrandRow`).
 struct TopRow: View {
     let place: Int
     let entry: TopEntry
@@ -421,7 +427,7 @@ struct MyShowsList: View {
                     }
                     if !shows.isEmpty {
                         Text(shows.count == 1 ? "1 show" : "\(shows.count) shows")
-                            .font(.mono(.footnote, weight: .medium))
+                            .font(.number(.footnote, weight: .medium))
                             .foregroundStyle(Color.textSecondary)
                     }
                 }
