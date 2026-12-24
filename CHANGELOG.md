@@ -4,6 +4,24 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.82] — 2026-12-24
+
+Ships in **iOS 3.13.98** (Capacitor) and **native 4.2.14**.
+
+**The show map always ends in a map or a message.**
+
+- The Apple Maps token on the live site was for `mysetlist.net`, so Apple
+  refused it. It was replaced on 2026-12-24. `tests/utils/pre-deploy-checks.js`
+  now fails a production build whose token isn't for `mysetlists.net`, has
+  expired or can't be read. No token is still fine: the map is OpenStreetMap's.
+- Website: "Placing your shows…" gives up after 20 seconds and offers "Try
+  again". When OpenStreetMap, the last resort, can't load either, the page says
+  so instead of leaving an empty box. A map that's still loading says that too.
+- Native: the same for "Placing your shows". The map is asked for whenever the
+  numbers arrive without one, not only if they were there when the screen
+  opened (`ShowMapLoad`). A `places` that doesn't decode is reported to
+  Crashlytics by field, without its contents, and the other numbers still load.
+
 ## [5.60.81] — 2026-12-23
 
 Ships in **iOS 3.13.97** (Capacitor). The native app is unchanged: it already

@@ -23,6 +23,8 @@ const PlacesMap = dynamic(() => import('@/components/stats/map/PlacesMap'), {
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const NO_VENUES = [];
+// How long the server has to place the shows before the page says it couldn't.
+const PLACES_MS = 20000;
 
 /**
  * Where the signed-in user has seen shows (5.60.78). Everything on it comes
@@ -38,6 +40,7 @@ export default function ShowMapPage() {
   const [venueKey, setVenueKey] = useState(null);
   const [provider, setProvider] = useState(null); // known only in the browser
   const [failed, setFailed] = useState(null);
+  const [noMap, setNoMap] = useState(false); // not even OpenStreetMap's
   const mapTop = useRef(null);
   useEffect(() => setProvider(savedMapProvider()), []);
 
@@ -47,6 +50,16 @@ export default function ShowMapPage() {
   useEffect(() => {
     if (missing) requestStatsRecompute();
   }, [missing, requestStatsRecompute]);
+
+  // The numbers can fail to load, or to be counted, without a word.
+  const waiting = !!user && !guestMode && !places;
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => setLate(true), PLACES_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
 
   const years = useMemo(() => mapYears(places), [places]);
   const { cities, counts } = useMemo(() => placesForYear(places, year), [places, year]);
@@ -92,8 +105,11 @@ export default function ShowMapPage() {
     if (id) mapTop.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, []);
   const pickPin = useCallback((pin) => (pin.venue ? setVenueKey(pin.id) : pickPlace(pin.id)), [pickPlace]);
-  const chooseProvider = (p) => { setFailed(null); setProvider(p); saveMapProvider(p); };
-  const providerFailed = useCallback((p) => { if (p !== 'osm') { setFailed(p); setProvider('osm'); } }, []);
+  const chooseProvider = (p) => { setFailed(null); setNoMap(false); setProvider(p); saveMapProvider(p); };
+  const providerFailed = useCallback((p) => {
+    if (p === 'osm') setNoMap(true);
+    else { setFailed(p); setProvider('osm'); }
+  }, []);
 
   const header = (
     <>
@@ -109,7 +125,9 @@ export default function ShowMapPage() {
   if (!places) {
     return <>{header}{shows?.length === 0
       ? <EmptyState icon={MapPin} title="No shows tracked yet" body="Add some shows to see them on a map." />
-      : <SpinnerBlock label="Placing your shows…" />}</>;
+      : late
+        ? <EmptyState icon={MapPin} title="Couldn't load your map" body="Check your connection and try again." action={<Button onClick={() => window.location.reload()}>Try again</Button>} />
+        : <SpinnerBlock label="Placing your shows…" />}</>;
   }
   if (!places.cities.length && !places.unplaced.length) {
     return <>{header}<EmptyState icon={MapPin} title="No shows tracked yet" body="Add some shows to see them on a map." /></>;
@@ -143,7 +161,13 @@ export default function ShowMapPage() {
             </div>
           )}
           <div className={place ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]' : ''}>
-            <PlacesMap provider={provider} pins={pins} selected={pickedPins} focus={focus} onPick={pickPin} onFail={providerFailed} />
+            {noMap ? (
+              <Card>
+                <EmptyState icon={MapPin} title="The map couldn't load" body="Your places are still listed below." action={<Button onClick={() => { setNoMap(false); setFailed(null); setProvider(savedMapProvider()); }}>Try again</Button>} />
+              </Card>
+            ) : (
+              <PlacesMap provider={provider} pins={pins} selected={pickedPins} focus={focus} onPick={pickPin} onFail={providerFailed} />
+            )}
             {place && (
               <PlaceShows
                 place={place}
@@ -157,7 +181,7 @@ export default function ShowMapPage() {
               />
             )}
           </div>
-          {failed && <p role="status" className="mt-2 text-sm text-secondary">{PROVIDER_NAMES[failed]} {"couldn't load, so this is OpenStreetMap."}</p>}
+          {failed && !noMap && <p role="status" className="mt-2 text-sm text-secondary">{PROVIDER_NAMES[failed]} {"couldn't load, so this is OpenStreetMap."}</p>}
         </div>
       )}
 

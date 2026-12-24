@@ -11,10 +11,18 @@ import 'leaflet/dist/leaflet.css';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 
-export default async function create(el, { onZoom }) {
+export default async function create(el, { onZoom, onFail }) {
   const map = L.map(el, { scrollWheelZoom: false, worldCopyJump: true, minZoom: 1 }).setView([30, 0], 2);
   map.attributionControl.setPrefix(false);
-  L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19, className: 'show-map-tiles', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map);
+  const tiles = L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19, className: 'show-map-tiles', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map);
+  // A tile can fail on its own; several with none drawn means there's no map.
+  let drawn = false;
+  let errors = 0;
+  tiles.on('tileload', () => { drawn = true; });
+  tiles.on('tileerror', () => {
+    errors += 1;
+    if (!drawn && errors === 4) onFail(new Error('OpenStreetMap: no tiles'));
+  });
   const layer = L.layerGroup().addTo(map);
   map.on('zoomend', () => onZoom());
   const resized = new ResizeObserver(() => map.invalidateSize({ pan: false }));

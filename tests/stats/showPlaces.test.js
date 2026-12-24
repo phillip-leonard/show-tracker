@@ -164,4 +164,12 @@ test('the map page never asks for a location, and only it loads the map', () => 
   assert.ok(files[0].includes('geonames.org'));
 });
 
+test('a map that never comes ends in a message, not a spinner or an empty box (5.60.82)', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const page = read('app/stats/map/page.jsx');
+  assert.match(page, /setTimeout\(\(\) => setLate\(true\), PLACES_MS\)/);
+  assert.match(page, /if \(p === 'osm'\) setNoMap\(true\)/);
+  assert.match(read('components/stats/map/providers/osm.js'), /onFail\(new Error/);
+});
+
 run();
