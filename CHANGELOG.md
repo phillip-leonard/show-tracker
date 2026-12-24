@@ -4,6 +4,16 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.83] — 2026-12-24
+
+Ships in **iOS 3.13.99** (Capacitor). The native app is unchanged.
+
+**The homepage is in Plus Jakarta Sans again.** Its stylesheet and Tailwind's
+`font-sans` asked for the font by name, but `next/font/local` registers it under
+generated names, so that text fell back to a system font. `app/layout.jsx` now
+exposes the family as `--font-jakarta`, and both use it.
+`tests/ci/brandFont.test.js` fails if a stylesheet names the font again.
+
 ## [5.60.82] — 2026-12-24
 
 Ships in **iOS 3.13.98** (Capacitor) and **native 4.2.14**.

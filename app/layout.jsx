@@ -73,7 +73,10 @@ export default function RootLayout({ children }) {
             signed-in user. See lib/signedInHint.js. */}
         <script dangerouslySetInnerHTML={{ __html: HINT_SCRIPT }} />
       </head>
-      <body style={{ fontFamily: plusJakartaSansFamily }}>
+      {/* --font-jakarta: next/font registers generated family names, so CSS
+          that wants this font uses the variable, never 'Plus Jakarta Sans'
+          by name (tailwind.config.js, components/LandingPage.css). */}
+      <body style={{ '--font-jakarta': plusJakartaSansFamily, fontFamily: 'var(--font-jakarta)' }}>
         {/* No <Suspense> around the providers, on purpose. One used to sit
             here with a "Loading..." fallback, and because AppProvider read
             useSearchParams(), that fallback was the whole of every exported

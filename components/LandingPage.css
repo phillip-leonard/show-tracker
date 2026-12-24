@@ -27,7 +27,7 @@
   --lp-r-xl: 20px;
   --lp-r-pill: 999px;
 
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--lp-bg-base);
   color: var(--lp-text-primary);
   -webkit-font-smoothing: antialiased;
