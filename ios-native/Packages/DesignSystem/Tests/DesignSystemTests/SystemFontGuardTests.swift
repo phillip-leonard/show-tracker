@@ -31,6 +31,11 @@ import Testing
     static let packages = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
+    /// Xcode Cloud builds the tests on one machine and runs them on another
+    /// without the checkout. There is nothing to read there, so the two tests
+    /// that read the sources are skipped; they run wherever this file exists.
+    static let hasCheckout = FileManager.default.fileExists(atPath: #filePath)
+
     static func sources() throws -> [URL] {
         let roots = ["Features/Sources", "DesignSystem/Sources", "../App"].map { packages.appending(path: $0).standardizedFileURL }
         return roots.flatMap { root in
@@ -39,7 +44,7 @@ import Testing
         }
     }
 
-    @Test func textUsesTheBrandFont() throws {
+    @Test(.enabled(if: hasCheckout, "No checkout on this machine")) func textUsesTheBrandFont() throws {
         let files = try Self.sources()
         #expect(files.count > 60, "Found the sources")
         var used = Set<Int>()
@@ -74,7 +79,7 @@ import Testing
 
     /// The app's default font would flatten the text iOS only styles while it
     /// has no font (SystemStyledText.swift, States.swift), so screens use the shared pieces.
-    @Test func systemStyledTextUsesTheSharedPieces() throws {
+    @Test(.enabled(if: hasCheckout, "No checkout on this machine")) func systemStyledTextUsesTheSharedPieces() throws {
         for file in try Self.sources() where !["SystemStyledText.swift", "States.swift"].contains(file.lastPathComponent) {
             for (line, fix) in Self.flattened(in: try String(contentsOf: file, encoding: .utf8)) {
                 Issue.record("\(file.lastPathComponent):\(line) loses its size or weight. Use \(fix).")
