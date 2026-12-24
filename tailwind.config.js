@@ -36,7 +36,7 @@ module.exports = {
         danger: 'var(--danger)',
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['var(--font-jakarta)', 'sans-serif'],
       },
       spacing: {
         // Device insets, from the tokens in app/globals.css. Use these
