@@ -93,8 +93,9 @@ public extension Font {
 
 /// SF Mono (the system's monospaced design), only where the web's same
 /// element is `font-mono`: a song's position in a setlist, the community
-/// rating, a presale code, the public profile's address; and the
-/// developer's identifiers (push token, first-launch report).
+/// rating, a presale code, the public profile's address, the ranks and counts
+/// in Stats' top lists (`BrandRow`'s `monoNumbers`) and the song list's count
+/// or gap; and the developer's identifiers (push token, first-launch report).
 /// `SystemFontGuardTests` holds the list; anything else is `number`.
 public extension Font {
     static func mono(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {

@@ -188,7 +188,7 @@ struct SongListRow: View {
             Spacer(minLength: Space.x2)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(sort == .gap ? gapText : "×\(row.timesSeen)")
-                    .font(.number(.subheadline, weight: .semibold))
+                    .font(.mono(.subheadline, weight: .semibold))
                     .foregroundStyle(sort == .gap && row.currentGap > 0 ? Color.attention : Color.textPrimary)
                 if let rating = row.averageRating {
                     RatingLabel(rating, font: .number(.caption, weight: .semibold))

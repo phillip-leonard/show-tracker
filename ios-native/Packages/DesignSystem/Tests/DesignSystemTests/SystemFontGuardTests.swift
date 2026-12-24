@@ -21,6 +21,8 @@ import Testing
         .init(file: "ShowDetail.swift", line: "font: .mono(.subheadline, weight: .bold)", why: "The community rating"),
         .init(file: "NotificationsView.swift", line: "Text(code).font(.mono(.caption, weight: .semibold))", why: "A presale code"),
         .init(file: "ProfileExtrasViews.swift", line: ".font(.mono(.caption))", why: "The public profile's address"),
+        .init(file: "BrandRow.swift", line: ".font(monoNumbers ? .mono(", why: "Ranks and counts in the top bands, songs and venues"),
+        .init(file: "SongViews.swift", line: ".font(.mono(.subheadline, weight: .semibold))", why: "The song list's count or gap"),
         // The developer's identifiers.
         .init(file: "PushViews.swift", line: ".font(.mono(.caption))", why: "The push token"),
         .init(file: "FirstLaunchReportView.swift", line: ".font(.mono(.footnote))", why: "The first-launch report"),

@@ -15,7 +15,7 @@ Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, 
 - **Plus Jakarta Sans for all text**, bars included (2026-12-24). It's the default from the app root, so text with no `.font` already has it.
   - Words: `.brand(.caption)` in place of a system text style, `.brand(.sm)` for a step of the web's scale, `.jakarta(size:relativeTo:)` for any other size.
   - Numbers, dates, set labels and counts: `.number`, `.showDate`, `.setLabel`, `.tileCount`, `.smallNumber`. The same face with fixed-width digits.
-  - SF Mono (`.mono`) only for a song's position in a setlist, the community rating, presale codes, the public profile's address and developer identifiers.
+  - SF Mono (`.mono`) only for a song's position in a setlist, the community rating, presale codes, the public profile's address, developer identifiers, and the numbers in Stats' top lists (`BrandRow(…, monoNumbers: true)`) and the song list.
   - Never `.font(.caption)`, `.font(.system(…))` or another system font on text. SF Symbols are sized with them. `SystemFontGuardTests` checks this.
   - Text UIKit draws uses `UIFont.jakarta`. The bars get theirs from `BrandBars`; don't set a bar appearance.
 - **Side margin:** 16pt (`Space.x4`) on every screen. On a List, use `.contentMargins(.horizontal, Space.x4, for: .scrollContent)` where the default differs.

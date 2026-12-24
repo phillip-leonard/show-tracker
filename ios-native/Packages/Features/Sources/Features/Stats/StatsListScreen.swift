@@ -135,7 +135,7 @@ struct StatsListRow: View {
         let shows = row.count == 1 ? "1 show" : "\(row.count) shows"
         HStack(spacing: Space.x2) {
             BrandRow(row.name, subtitle: [row.detail, rating].compactMap { $0 }.joined(separator: " · "),
-                     rank: place, value: "×\(row.count.formatted())",
+                     rank: place, value: "×\(row.count.formatted())", monoNumbers: true,
                      titleColor: row.filter.kind == .band ? .amber : .textPrimary)
             if following { FollowingMark() }
         }

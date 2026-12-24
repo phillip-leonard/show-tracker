@@ -375,7 +375,7 @@ struct TopRow: View {
             let (title, subtitle) = Self.lines(entry)
             BrandRow(title, subtitle: subtitle, rank: place,
                      value: "×\(entry.count.formatted())",
-                     bar: Double(entry.count) / Double(max(most, 1)),
+                     bar: Double(entry.count) / Double(max(most, 1)), monoNumbers: true,
                      titleColor: entry.filter.kind == .band ? .amber : .textPrimary)
             if following { FollowingMark() }
         }
