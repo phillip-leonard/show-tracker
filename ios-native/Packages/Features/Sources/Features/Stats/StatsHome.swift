@@ -34,11 +34,8 @@ struct StatsHome: View {
         } else if !store.showsLoaded || !store.statsLoaded {
             LoadingState("Loading your stats")
         } else if !hasShows {
-            ContentUnavailableView {
-                Label("No stats yet", systemImage: "chart.bar")
-            } description: {
-                Text("Add the shows you've been to, and your bands, songs and venues add up here.")
-            } actions: {
+            UnavailableState("No stats yet", systemImage: "chart.bar",
+                             message: "Add the shows you've been to, and your bands, songs and venues add up here.") {
                 Button { adding = true } label: { Label("Add a show", systemImage: "plus") }
                     .buttonStyle(.brandPrimary)
                 NavigationLink("See the community", value: AppRoute.community)

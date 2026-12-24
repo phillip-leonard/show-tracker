@@ -86,7 +86,7 @@ struct SongListView: View {
                     EmptyState("No songs match", systemImage: "line.3.horizontal.decrease.circle",
                                message: "Remove a filter or two.")
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    EmptyState.search(query)
                 }
             }
         }

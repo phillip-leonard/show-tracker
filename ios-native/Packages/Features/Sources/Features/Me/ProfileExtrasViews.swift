@@ -15,8 +15,8 @@ struct YourNotesScreen: View {
         let notes = MyNotes.list(store.shows)
         Group {
             if notes.isEmpty {
-                ContentUnavailableView("No notes yet", systemImage: "text.bubble",
-                                       description: Text("Notes you write on a show or a song appear here."))
+                EmptyState("No notes yet", systemImage: "text.bubble",
+                           message: "Notes you write on a show or a song appear here.")
             } else {
                 List(notes) { note in
                     NavigationLink(value: AppRoute.show(id: note.showId)) {

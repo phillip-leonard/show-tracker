@@ -445,7 +445,7 @@ private struct VenuePhotoViewer: View {
                     if let image = phase.image {
                         image.resizable().scaledToFit()
                     } else if phase.error != nil {
-                        ContentUnavailableView("Couldn't load the photo", systemImage: "photo")
+                        EmptyState("Couldn't load the photo", systemImage: "photo")
                     } else {
                         ProgressView()
                     }

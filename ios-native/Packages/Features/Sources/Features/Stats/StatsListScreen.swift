@@ -99,7 +99,7 @@ private struct StatsRowsList: View {
                        message: year.map { "You haven't logged a show in \($0)." } ?? "Add a show and it counts here.")
         } else if kind != .topShows, !query.isEmpty,
                   filtered(kind == .bands ? StatsLists.bands(shows) : StatsLists.venues(shows)).isEmpty {
-            ContentUnavailableView.search(text: query)
+            EmptyState.search(query)
         }
     }
 }

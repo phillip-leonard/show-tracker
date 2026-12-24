@@ -100,11 +100,8 @@ private struct SetlistPhotosDirectory: View {
         case .loading where store.items.isEmpty:
             LoadingState("Loading setlist photos…").padding(.top, Space.x2)
         case .failed(let message) where store.items.isEmpty:
-            ContentUnavailableView {
-                Label("Couldn't load setlist photos", systemImage: "wifi.slash")
-            } description: {
-                Text(message)
-            } actions: {
+            UnavailableState("Couldn't load setlist photos", systemImage: "wifi.slash",
+                             message: message) {
                 Button("Try again") { Task { await store.load() } }
                     .buttonStyle(.brandSecondary)
             }
@@ -114,7 +111,7 @@ private struct SetlistPhotosDirectory: View {
                     EmptyState("No setlist photos yet", systemImage: "photo.on.rectangle",
                                message: "Setlist photos shared from any show will be here, searchable by band or venue.")
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    EmptyState.search(query)
                 }
             } else {
                 SectionHeader("Setlist photos", count: "\(items.count)")

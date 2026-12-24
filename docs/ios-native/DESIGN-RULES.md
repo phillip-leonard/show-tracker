@@ -75,6 +75,7 @@ The star and the number are both in primary text, as the show card draws them. N
 | `Tag` | A label that isn't a button: "gap 97", "debut", "Friend", "new for you". | Hidden when it would say 0 (`Tag.counted`). |
 | `.brandPrimary` / `.brandSecondary` / `.brandTertiary` | Every button. | Primary is filled green, at most one per screen. Secondary is a green tint. Tertiary is green text. `role: .destructive` turns any of them red. No `.bordered`, `.borderedProminent` or hand-drawn capsule. |
 | `EmptyState` | Nothing to show. | Icon, short title, one line, optional primary action. |
+| `UnavailableState`, `EmptyState.search(query)` | An empty or failed state with its own buttons, and a search with no results. | Not `ContentUnavailableView`, which draws its text in the system font. |
 | `LoadingState` | Waiting. | "Loading your shows…", always with the ellipsis. |
 | `ProfileHeader` | You on Me, a friend on their screen. | Avatar, name, @handle, optional detail line and tag, optional share button, then their tiles. |
 | `Notice` | A one-off message inside a page ("Saved on this iPhone"). | |

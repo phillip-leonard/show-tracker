@@ -71,9 +71,9 @@ import Testing
     }
 
     /// The app's default font would flatten the text iOS only styles while it
-    /// has no font (SystemStyledText.swift), so screens use the shared pieces.
+    /// has no font (SystemStyledText.swift, States.swift), so screens use the shared pieces.
     @Test func systemStyledTextUsesTheSharedPieces() throws {
-        for file in try Self.sources() where file.lastPathComponent != "SystemStyledText.swift" {
+        for file in try Self.sources() where !["SystemStyledText.swift", "States.swift"].contains(file.lastPathComponent) {
             for (line, fix) in Self.flattened(in: try String(contentsOf: file, encoding: .utf8)) {
                 Issue.record("\(file.lastPathComponent):\(line) loses its size or weight. Use \(fix).")
             }
@@ -88,6 +88,7 @@ import Testing
         ("Section(\"a\") {", 1),
         ("RecapSection(\"a\") {", 0),
         ("ToolbarItem(placement: .confirmationAction) {", 1),
+        ("ContentUnavailableView.search(text: query)", 1),
     ])
     func findsFlattenedText(_ source: String, _ count: Int) {
         #expect(Self.flattened(in: source).count == count)
@@ -99,6 +100,7 @@ import Testing
             (/header: \{\s*Text\(/, "SectionTitle or SectionHeader"),
             (/(?:^|[^A-Za-z])Section\("/, "Section(titled:)"),
             (/placement: \.confirmationAction/, "ConfirmToolbarItem"),
+            (/ContentUnavailableView[\s({.]/, "EmptyState or UnavailableState"),
         ]
         return rules.flatMap { rule, fix in
             text.matches(of: rule).map { (text[..<$0.range.lowerBound].filter { $0 == "\n" }.count + 1, fix) }

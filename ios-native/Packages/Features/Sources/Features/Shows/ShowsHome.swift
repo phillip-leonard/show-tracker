@@ -474,13 +474,10 @@ struct ShowsHome: View {
     }
 
     private var firstShowEmptyState: some View {
-        ContentUnavailableView {
-            Label("Your concert journey starts here", systemImage: "music.note.list")
-        } description: {
-            Text(isGuest
+        UnavailableState("Your concert journey starts here", systemImage: "music.note.list",
+                         message: isGuest
                  ? "Add the shows you've been to, with their setlists, ratings and notes. They stay with you when you create an account."
-                 : "Add the shows you've been to, with their setlists, ratings and notes.")
-        } actions: {
+                 : "Add the shows you've been to, with their setlists, ratings and notes.") {
             addShowButton
             if isGuest {
                 Button("Create your account") { upgrading = true }
@@ -491,23 +488,17 @@ struct ShowsHome: View {
 
     @ViewBuilder private var noResults: some View {
         if let saved = activeSaved {
-            ContentUnavailableView {
-                Label("No shows match", systemImage: "bookmark")
-            } description: {
-                Text("None of your shows match the saved search \u{201C}\(saved.name)\u{201D}.")
-            } actions: {
+            UnavailableState("No shows match", systemImage: "bookmark",
+                             message: "None of your shows match the saved search \u{201C}\(saved.name)\u{201D}.") {
                 Button("Turn off saved search") { activeSavedName = nil }
                     .buttonStyle(.brandTertiary)
             }
         } else {
             let others = filter.activeCount - (filter.text.isEmpty ? 0 : 1)
-            ContentUnavailableView {
-                Label("No shows match", systemImage: "magnifyingglass")
-            } description: {
-                Text(filter.text.isEmpty
+            UnavailableState("No shows match", systemImage: "magnifyingglass",
+                             message: filter.text.isEmpty
                      ? "Nothing matches these filters."
-                     : "No band or venue matches \u{201C}\(filter.text)\u{201D}\(others > 0 ? " with these filters" : "").")
-            } actions: {
+                     : "No band or venue matches \u{201C}\(filter.text)\u{201D}\(others > 0 ? " with these filters" : "").") {
                 Button("Clear search and filters") { filter = ShowList.Filter() }
                     .buttonStyle(.brandTertiary)
                 addShowButton
@@ -526,11 +517,8 @@ struct ShowsHome: View {
                 stateSection { upcomingEmptyState }
             } else if shown.isEmpty {
                 stateSection {
-                    ContentUnavailableView {
-                        Label("No upcoming shows match", systemImage: "magnifyingglass")
-                    } description: {
-                        Text("Nothing matches \u{201C}\(upcomingQuery)\u{201D}.")
-                    } actions: {
+                    UnavailableState("No upcoming shows match", systemImage: "magnifyingglass",
+                                     message: "Nothing matches \u{201C}\(upcomingQuery)\u{201D}.") {
                         Button("Clear search") { upcomingQuery = "" }
                             .buttonStyle(.brandTertiary)
                         addShowButton

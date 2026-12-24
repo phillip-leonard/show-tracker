@@ -212,11 +212,8 @@ struct FriendsList: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("No friends yet", systemImage: "person.2")
-        } description: {
-            Text("Add friends by email or handle to see the shows you've been to together.")
-        } actions: {
+        UnavailableState("No friends yet", systemImage: "person.2",
+                         message: "Add friends by email or handle to see the shows you've been to together.") {
             Button("Add a friend") { adding = true }
                 .buttonStyle(.brandPrimary)
             InviteLinkRow(notice: $notice)

@@ -35,7 +35,7 @@ public extension Font {
 
 public extension Section where Parent == SectionTitle, Content: View, Footer == EmptyView {
     /// `Section("Title")`, in the brand font.
-    init(titled title: String, @ViewBuilder content: () -> Content) {
+    @MainActor init(titled title: String, @ViewBuilder content: () -> Content) {
         self.init(content: content, header: { SectionTitle(title) })
     }
 }

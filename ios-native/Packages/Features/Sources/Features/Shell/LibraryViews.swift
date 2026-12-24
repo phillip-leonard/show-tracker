@@ -86,11 +86,8 @@ struct LibraryTabRoot: View {
     }
 
     private var placeholder: some View {
-        ContentUnavailableView {
-            Label(item.title, systemImage: item.systemImage)
-        } description: {
-            Text("\(item.detail). Coming to the app; for now it opens on mysetlists.net.")
-        } actions: {
+        UnavailableState(item.title, systemImage: item.systemImage,
+                         message: "\(item.detail). Coming to the app; for now it opens on mysetlists.net.") {
             Button("Open on mysetlists.net") { router.show(item.webURL) }
                 .buttonStyle(.brandPrimary)
         }

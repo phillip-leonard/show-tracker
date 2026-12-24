@@ -36,8 +36,8 @@ struct HowToUseScreen: View {
                     }
                 }
             } else if failed {
-                ContentUnavailableView("Couldn't load the guide", systemImage: "book",
-                                       description: Text("Check your connection and try again."))
+                EmptyState("Couldn't load the guide", systemImage: "book",
+                           message: "Check your connection and try again.")
             } else {
                 ProgressView("Loading the guide")
             }

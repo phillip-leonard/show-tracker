@@ -214,9 +214,8 @@ struct ShowsTogetherList: View {
                     .listStyle(.plain)
                 }
             } else if let problem {
-                ContentUnavailableView {
-                    Label("Couldn't load shows together", systemImage: "wifi.exclamationmark")
-                } description: { Text(problem) } actions: {
+                UnavailableState("Couldn't load shows together", systemImage: "wifi.exclamationmark",
+                                 message: problem) {
                     Button("Try again") { Task { await load() } }
                         .buttonStyle(.brandSecondary)
                 }

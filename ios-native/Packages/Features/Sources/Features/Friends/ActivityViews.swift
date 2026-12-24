@@ -98,11 +98,8 @@ struct ActivityScreen: View {
                     .listRowBackground(Color.clear)
             case .failed(let message) where activity.items.isEmpty:
                 Section {
-                    ContentUnavailableView {
-                        Label("Couldn't load activity", systemImage: "wifi.slash")
-                    } description: {
-                        Text(message)
-                    } actions: {
+                    UnavailableState("Couldn't load activity", systemImage: "wifi.slash",
+                                     message: message) {
                         Button("Try again") { Task { await activity.refresh() } }
                             .buttonStyle(.brandSecondary)
                     }

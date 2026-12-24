@@ -150,7 +150,7 @@ struct SearchHome: View {
             Section { LoadingState("Loading your shows") }
                 .listRowBackground(Color.clear)
         } else if nothing(in: r) {
-            Section { ContentUnavailableView.search(text: query) }
+            Section { EmptyState.search(query) }
                 .listRowBackground(Color.clear)
         } else {
             group(.bands, r.bands) { row in

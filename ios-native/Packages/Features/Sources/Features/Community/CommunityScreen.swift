@@ -45,12 +45,9 @@ struct CommunityScreen: View {
             EmptyState("No boards yet", systemImage: "person.3",
                        message: "The community boards are rebuilt every six hours. Check back soon.")
         } else {
-            ContentUnavailableView {
-                Label(Connectivity.shared.isOnline ? "Couldn't load the community" : "You're offline",
-                      systemImage: Connectivity.shared.isOnline ? "exclamationmark.triangle" : "wifi.slash")
-            } description: {
-                Text(problem ?? "Try again in a moment.")
-            } actions: {
+            UnavailableState(Connectivity.shared.isOnline ? "Couldn't load the community" : "You're offline",
+                             systemImage: Connectivity.shared.isOnline ? "exclamationmark.triangle" : "wifi.slash",
+                             message: problem ?? "Try again in a moment.") {
                 Button("Try again") { Task { await load() } }
                     .buttonStyle(.brandSecondary)
             }

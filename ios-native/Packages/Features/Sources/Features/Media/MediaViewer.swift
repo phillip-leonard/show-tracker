@@ -216,7 +216,7 @@ private struct ZoomableImage: View {
                     .accessibilityAddTraits(.isImage)
                     .accessibilityAction(named: scale > 1 ? "Zoom out" : "Zoom in") { toggleZoom() }
             } else if phase.error != nil {
-                ContentUnavailableView("Couldn't load this picture", systemImage: "photo")
+                EmptyState("Couldn't load this picture", systemImage: "photo")
                     .foregroundStyle(Color.onMedia)
             } else {
                 ProgressView().tint(Color.onMedia)
