@@ -34,11 +34,8 @@ struct StatsHome: View {
         } else if !store.showsLoaded || !store.statsLoaded {
             LoadingState("Loading your stats")
         } else if !hasShows {
-            ContentUnavailableView {
-                Label("No stats yet", systemImage: "chart.bar")
-            } description: {
-                Text("Add the shows you've been to, and your bands, songs and venues add up here.")
-            } actions: {
+            UnavailableState("No stats yet", systemImage: "chart.bar",
+                             message: "Add the shows you've been to, and your bands, songs and venues add up here.") {
                 Button { adding = true } label: { Label("Add a show", systemImage: "plus") }
                     .buttonStyle(.brandPrimary)
                 NavigationLink("See the community", value: AppRoute.community)
@@ -102,7 +99,9 @@ struct StatsHome: View {
             } header: {
                 SectionHeader(year.map { "Your \($0)" } ?? "All time")
             } footer: {
-                statusNote(stats, numbers: numbers, period: period)
+                SectionFooter {
+                    statusNote(stats, numbers: numbers, period: period)
+                }
             }
 
             if year == nil {
@@ -126,7 +125,9 @@ struct StatsHome: View {
                 } header: {
                     SectionHeader(comparison.title)
                 } footer: {
-                    Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
+                    SectionFooter {
+                        Text(comparison.isThisYear ? "So far this year, against all of last year." : "\(comparison.year) against \(comparison.previous).")
+                    }
                 }
             }
 
@@ -200,8 +201,10 @@ struct StatsHome: View {
         } header: {
             SectionHeader("More")
         } footer: {
-            if year == nil, !store.runs.isEmpty {
-                Text("A run is two or more nights of one band at one venue.")
+            SectionFooter {
+                if year == nil, !store.runs.isEmpty {
+                    Text("A run is two or more nights of one band at one venue.")
+                }
             }
         }
         .brandRow()
@@ -358,7 +361,7 @@ struct PeriodPicker: View {
 }
 
 /// A top band, song or venue: its place, name, a bar against the top
-/// entry and the count in mono (`BrandRow`).
+/// entry and the count (`BrandRow`).
 struct TopRow: View {
     let place: Int
     let entry: TopEntry
@@ -372,7 +375,7 @@ struct TopRow: View {
             let (title, subtitle) = Self.lines(entry)
             BrandRow(title, subtitle: subtitle, rank: place,
                      value: "×\(entry.count.formatted())",
-                     bar: Double(entry.count) / Double(max(most, 1)),
+                     bar: Double(entry.count) / Double(max(most, 1)), monoNumbers: true,
                      titleColor: entry.filter.kind == .band ? .amber : .textPrimary)
             if following { FollowingMark() }
         }
@@ -421,7 +424,7 @@ struct MyShowsList: View {
                     }
                     if !shows.isEmpty {
                         Text(shows.count == 1 ? "1 show" : "\(shows.count) shows")
-                            .font(.mono(.footnote, weight: .medium))
+                            .font(.number(.footnote, weight: .medium))
                             .foregroundStyle(Color.textSecondary)
                     }
                 }

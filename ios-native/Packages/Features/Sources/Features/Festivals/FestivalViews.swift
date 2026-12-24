@@ -100,7 +100,9 @@ struct FestivalsScreen: View {
                         NavigationLink(value: AppRoute.festival(id: row.festival.id)) { FestivalRow(row: row) }
                     }
                 } footer: {
-                    if filtering { Text("Counting the shows that match.") }
+                    SectionFooter {
+                        if filtering { Text("Counting the shows that match.") }
+                    }
                 }
                 .brandRow()
             }
@@ -440,8 +442,10 @@ private struct FestivalNotesSheet: View {
                         .frame(minHeight: 160)
                         .accessibilityLabel("Your note")
                 } footer: {
-                    Text(problem ?? "Only you can see your notes.")
-                        .foregroundStyle(problem == nil ? Color.textSecondary : Color.danger)
+                    SectionFooter {
+                        Text(problem ?? "Only you can see your notes.")
+                            .foregroundStyle(problem == nil ? Color.textSecondary : Color.danger)
+                    }
                 }
                 .brandRow()
             }
@@ -451,7 +455,7 @@ private struct FestivalNotesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button {
                         Task {
                             saving = true
@@ -553,7 +557,7 @@ struct AttachShowsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button {
                         Task { await submit(force: false) }
                     } label: {

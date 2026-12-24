@@ -187,7 +187,7 @@ private struct MediaGalleryCard: View {
                         }
                     } label: {
                         Label(sort.label, systemImage: "arrow.up.arrow.down")
-                            .font(.caption.weight(.semibold))
+                            .font(.brand(.caption, weight: .semibold))
                     }
                     .tint(Color.textSecondary)
                     .accessibilityLabel("Sort \(category.title)")
@@ -195,7 +195,7 @@ private struct MediaGalleryCard: View {
                 }
                 Button(action: onAdd) {
                     Label("Add", systemImage: "plus")
-                        .font(.caption.weight(.semibold))
+                        .font(.brand(.caption, weight: .semibold))
                 }
                 .buttonStyle(.brandSecondary)
                 .accessibilityLabel(category.addLabel)

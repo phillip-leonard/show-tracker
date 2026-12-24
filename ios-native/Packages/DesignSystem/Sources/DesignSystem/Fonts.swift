@@ -1,5 +1,6 @@
 import CoreText
 import SwiftUI
+import UIKit
 
 /// Plus Jakarta Sans, the brand typeface, bundled as Google Fonts' variable
 /// TTFs (weights 200 to 800, roman and italic; SIL Open Font License, see
@@ -32,5 +33,29 @@ public extension Font {
     /// Plus Jakarta Sans at `size`, scaled with Dynamic Type like `relativeTo`.
     static func jakarta(size: CGFloat, weight: Font.Weight = .regular, relativeTo textStyle: Font.TextStyle = .body) -> Font {
         .custom(BrandFonts.family, size: size, relativeTo: textStyle).weight(weight)
+    }
+
+    /// Plus Jakarta Sans at a size that doesn't scale: a letter drawn to fit
+    /// a fixed shape (an avatar's initial).
+    static func jakarta(fixedSize size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .custom(BrandFonts.family, fixedSize: size).weight(weight)
+    }
+}
+
+public extension UIFont {
+    /// Plus Jakarta Sans for text UIKit draws (the bars, the map's pins).
+    /// Falls back to the system font if the brand font isn't registered.
+    static func jakarta(size: CGFloat, weight: UIFont.Weight = .regular, fixedWidthDigits: Bool = false) -> UIFont {
+        var attributes: [UIFontDescriptor.AttributeName: Any] = [
+            .family: BrandFonts.family,
+            .traits: [UIFontDescriptor.TraitKey.weight: weight],
+        ]
+        if fixedWidthDigits {
+            attributes[.featureSettings] = [[
+                UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+                UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
+            ]]
+        }
+        return UIFont(descriptor: UIFontDescriptor(fontAttributes: attributes), size: size)
     }
 }

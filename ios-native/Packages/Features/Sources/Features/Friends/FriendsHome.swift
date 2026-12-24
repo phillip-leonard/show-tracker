@@ -160,8 +160,10 @@ struct FriendsList: View {
             } header: {
                 SectionHeader("Friends", count: store.friends.isEmpty ? nil : "\(store.friends.count)")
             } footer: {
-                if offlineNote {
-                    Text("You're offline. Showing the friends saved on this device. Requests and invites need a connection.")
+                SectionFooter {
+                    if offlineNote {
+                        Text("You're offline. Showing the friends saved on this device. Requests and invites need a connection.")
+                    }
                 }
             }
             .brandRow()
@@ -189,7 +191,9 @@ struct FriendsList: View {
                 } header: {
                     SectionHeader("Invites")
                 } footer: {
-                    Text("They become your friend when they join with this address.")
+                    SectionFooter {
+                        Text("They become your friend when they join with this address.")
+                    }
                 }
                 .brandRow()
             }
@@ -199,18 +203,17 @@ struct FriendsList: View {
             } header: {
                 SectionHeader("Invite")
             } footer: {
-                Text("Anyone who joins with your link becomes your friend.")
+                SectionFooter {
+                    Text("Anyone who joins with your link becomes your friend.")
+                }
             }
             .brandRow()
         }
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("No friends yet", systemImage: "person.2")
-        } description: {
-            Text("Add friends by email or handle to see the shows you've been to together.")
-        } actions: {
+        UnavailableState("No friends yet", systemImage: "person.2",
+                         message: "Add friends by email or handle to see the shows you've been to together.") {
             Button("Add a friend") { adding = true }
                 .buttonStyle(.brandPrimary)
             InviteLinkRow(notice: $notice)
@@ -234,7 +237,7 @@ private struct FriendRow: View {
                 if let together, together > 0 {
                     // In mono, as every count (Setlist-First); hidden at 0.
                     Text(together == 1 ? "1 show together" : "\(together) shows together")
-                        .font(.mono(.footnote))
+                        .font(.number(.footnote))
                         .foregroundStyle(Color.textSecondary)
                 }
             }

@@ -150,7 +150,7 @@ struct SearchHome: View {
             Section { LoadingState("Loading your shows") }
                 .listRowBackground(Color.clear)
         } else if nothing(in: r) {
-            Section { ContentUnavailableView.search(text: query) }
+            Section { EmptyState.search(query) }
                 .listRowBackground(Color.clear)
         } else {
             group(.bands, r.bands) { row in
@@ -312,7 +312,7 @@ struct AdvancedSearchScreen: View {
                 } header: {
                     HStack(alignment: .firstTextBaseline) {
                         Text(ShowSearch.countLine(results.count))
-                            .font(.mono(.subheadline, weight: .semibold))
+                            .font(.number(.subheadline, weight: .semibold))
                             .foregroundStyle(Color.textPrimary)
                             .contentTransition(.numericText())
                             .accessibilityAddTraits(.updatesFrequently)
@@ -440,7 +440,7 @@ struct AdvancedSearchScreen: View {
             Button { saveName = ""; naming = true } label: { Label("Save search", systemImage: "bookmark") }
                 .disabled(!filters.isActive || uid == nil)
             if !saved.isEmpty {
-                Section("Saved searches") {
+                Section(titled: "Saved searches") {
                     ForEach(saved) { search in
                         Button { filters = search.filters } label: { Label(search.name, systemImage: "bookmark.fill") }
                     }
@@ -448,7 +448,7 @@ struct AdvancedSearchScreen: View {
             }
             let runs = recent.filter { $0.filters != nil }
             if !runs.isEmpty {
-                Section("Recent searches") {
+                Section(titled: "Recent searches") {
                     ForEach(runs) { item in
                         Button { if let f = item.filters { filters = f } } label: { Label(item.summary, systemImage: "clock") }
                     }
@@ -736,7 +736,7 @@ struct ArtistGroupsScreen: View {
                     }
                 }
             } header: {
-                if !groups.isEmpty { Text("\(groups.count) band\(groups.count == 1 ? "" : "s")") }
+                if !groups.isEmpty { SectionTitle("\(groups.count) band\(groups.count == 1 ? "" : "s")") }
             }
             .brandRow()
         }

@@ -15,8 +15,8 @@ struct YourNotesScreen: View {
         let notes = MyNotes.list(store.shows)
         Group {
             if notes.isEmpty {
-                ContentUnavailableView("No notes yet", systemImage: "text.bubble",
-                                       description: Text("Notes you write on a show or a song appear here."))
+                EmptyState("No notes yet", systemImage: "text.bubble",
+                           message: "Notes you write on a show or a song appear here.")
             } else {
                 List(notes) { note in
                     NavigationLink(value: AppRoute.show(id: note.showId)) {
@@ -28,7 +28,7 @@ struct YourNotesScreen: View {
                                 .font(.brand(.base)).foregroundStyle(Color.textSecondary)
                                 .lineLimit(4)
                             Text([note.venue, ShowDateText.display(note.date)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(Color.textMuted)
+                                .font(.brand(.caption)).foregroundStyle(Color.textMuted)
                         }
                         .padding(.vertical, Space.x1)
                     }
@@ -56,7 +56,7 @@ struct PublicProfilePreviewSheet: View {
                 Section {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.jakarta(size: 20, weight: .bold, relativeTo: .title3))
-                        Text("mysetlists.net/u/\(handle.lowercased())").font(.caption.monospaced()).foregroundStyle(Color.textSecondary)
+                        Text("mysetlists.net/u/\(handle.lowercased())").font(.mono(.caption)).foregroundStyle(Color.textSecondary)
                     }
                     FigureGrid(figures: [
                         ("\(preview.shows)", "Shows", nil), ("\(preview.bands)", "Artists", nil),
@@ -72,7 +72,7 @@ struct PublicProfilePreviewSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(show.artist).font(.brand(.base, weight: .medium))
                             Text([show.venue, ShowDateText.display(show.date)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(Color.textSecondary)
+                                .font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                         }
                     }
                 } header: {
@@ -81,12 +81,14 @@ struct PublicProfilePreviewSheet: View {
                 .brandRow()
                 Section {
                 } footer: {
-                    Text("Anyone with the link can see the shows, dates, venues, artists and setlists you've logged, and your own ratings. Your notes, photos, wishlists and friends are never on your public page.")
+                    SectionFooter {
+                        Text("Anyone with the link can see the shows, dates, venues, artists and setlists you've logged, and your own ratings. Your notes, photos, wishlists and friends are never on your public page.")
+                    }
                 }
             }
             .navigationTitle("What strangers would see")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ConfirmToolbarItem { Button("Done") { dismiss() } } }
             .brandScreen()
         }
         .presentationDetents([.medium, .large])

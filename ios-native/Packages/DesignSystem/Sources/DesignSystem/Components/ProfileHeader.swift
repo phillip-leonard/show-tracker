@@ -51,7 +51,7 @@ public struct ProfileHeader<Avatar: View, Accessory: View>: View {
                         .accessibilityAddTraits(.isHeader)
                     if let handle, !handle.isEmpty {
                         Text("@\(handle)")
-                            .font(.mono(.footnote, weight: .medium))
+                            .font(.number(.footnote, weight: .medium))
                             .foregroundStyle(Color.textSecondary)
                     }
                     if let detail, !detail.isEmpty {

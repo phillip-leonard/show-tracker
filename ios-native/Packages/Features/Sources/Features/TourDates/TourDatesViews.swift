@@ -98,7 +98,9 @@ struct TourDatesScreen: View {
             }
             Section {
             } footer: {
-                Text("Checked once a day with Ticketmaster, the emails bands send, and a few bands' own websites. Shows sold elsewhere can be missing, so check the band's site before you make plans.")
+                SectionFooter {
+                    Text("Checked once a day with Ticketmaster, the emails bands send, and a few bands' own websites. Shows sold elsewhere can be missing, so check the band's site before you make plans.")
+                }
             }
         }
         .contentMargins(.top, Space.x2, for: .scrollContent)
@@ -130,7 +132,7 @@ struct TourDateRow: View {
         layout {
             VStack(alignment: .leading, spacing: 3) {
                 Text(ShowDateFormat.short.string(date.date))
-                    .font(.monoDate)
+                    .font(.showDate)
                     .foregroundStyle(Color.textSecondary)
                 Text(band ?? date.venue ?? date.place)
                     .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))

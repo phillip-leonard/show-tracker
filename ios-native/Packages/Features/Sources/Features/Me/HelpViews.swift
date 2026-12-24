@@ -36,8 +36,8 @@ struct HowToUseScreen: View {
                     }
                 }
             } else if failed {
-                ContentUnavailableView("Couldn't load the guide", systemImage: "book",
-                                       description: Text("Check your connection and try again."))
+                EmptyState("Couldn't load the guide", systemImage: "book",
+                           message: "Check your connection and try again.")
             } else {
                 ProgressView("Loading the guide")
             }
@@ -127,7 +127,7 @@ struct WhatsNewPresenter: ViewModifier {
                     }
                     .navigationTitle(release.title)
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.release = nil } } }
+                    .toolbar { ConfirmToolbarItem { Button("Done") { self.release = nil } } }
                     .brandScreen()
                 }
                 .presentationDetents([.medium, .large])
@@ -200,9 +200,11 @@ struct FeedbackScreen: View {
                 } header: {
                     SectionHeader("Your message")
                 } footer: {
-                    Text(isAccount
-                         ? "Your message and first name go to the MySetlists team. No email address is attached."
-                         : "Your message goes to the MySetlists team. Ideas go on the roadmap only from accounts.")
+                    SectionFooter {
+                        Text(isAccount
+                             ? "Your message and first name go to the MySetlists team. No email address is attached."
+                             : "Your message goes to the MySetlists team. Ideas go on the roadmap only from accounts.")
+                    }
                 }
                 .brandRow()
 
@@ -227,7 +229,7 @@ struct FeedbackScreen: View {
             // The keyboard covers the button below on a phone, and Return
             // adds a line, so Send is also up here.
             if !sent {
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button("Send") { Task { await send() } }
                         .disabled(!draft.canSend || sending)
                 }
@@ -278,7 +280,9 @@ struct RoadmapScreen: View {
                 Section {
                     Button("Create your account") { upgrading = true }
                 } footer: {
-                    Text("Anyone can read the roadmap. Voting needs an account.")
+                    SectionFooter {
+                        Text("Anyone can read the roadmap. Voting needs an account.")
+                    }
                 }
                 .brandRow()
             }
@@ -344,7 +348,7 @@ private struct RoadmapRow: View {
                         Text("\(item.status == .shipped ? "Shipped" : "Added") \(date.formatted(.relative(presentation: .named)))")
                     }
                 }
-                .font(.caption).foregroundStyle(Color.textMuted)
+                .font(.brand(.caption)).foregroundStyle(Color.textMuted)
             }
             Spacer(minLength: Space.x2)
             Button(action: vote) {

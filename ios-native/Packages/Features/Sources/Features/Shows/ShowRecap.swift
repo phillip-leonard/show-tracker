@@ -117,7 +117,7 @@ private struct ShowRecapShareSheet: View {
             .brandScreen()
             .navigationTitle("Share your night")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ConfirmToolbarItem { Button("Done") { dismiss() } } }
         }
     }
 }

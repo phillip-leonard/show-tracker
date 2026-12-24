@@ -17,11 +17,8 @@ struct RoutePlaceholder: View {
     let route: AppRoute
 
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: symbol)
-        } description: {
-            Text(detail)
-        } actions: {
+        UnavailableState(title, systemImage: symbol,
+                         message: detail) {
             Button("Open on mysetlists.net") { router.show(route.webURL) }
         }
         .navigationTitle(title)

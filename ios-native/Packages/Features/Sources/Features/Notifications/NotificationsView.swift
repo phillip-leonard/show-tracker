@@ -221,7 +221,7 @@ private struct NotificationRow: View {
             if let code = n.presaleCode {
                 // One run of text, so the source wraps instead of being cut off.
                 (Text("Presale code: ").foregroundStyle(Color.textSecondary)
-                 + Text(code).font(.system(.caption, design: .monospaced).weight(.semibold))
+                 + Text(code).font(.mono(.caption, weight: .semibold))
                  + Text(n.codeSource.map { " (\($0))" } ?? "").foregroundStyle(Color.textMuted))
                     .font(.brand(.xs))
                     .textSelection(.enabled)

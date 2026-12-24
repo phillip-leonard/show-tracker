@@ -78,7 +78,7 @@ public struct SignInView: View {
                     // someone signing in again after the update may not
                     // remember the password (Q-01). Needs no terms tick.
                     Button("Forgot your password?") { showReset = true }
-                        .font(.footnote)
+                        .font(.brand(.footnote))
                         .frame(minHeight: 44)
                         .disabled(busy)
 
@@ -92,13 +92,13 @@ public struct SignInView: View {
                 if busy { ProgressView() }
                 if let error {
                     Text(error)
-                        .font(.footnote)
+                        .font(.brand(.footnote))
                         .foregroundStyle(Color.danger)
                         .multilineTextAlignment(.center)
                 }
 
                 Text("Guests keep their shows on this account until they sign up. Ticket scanning, friends and anything other people see need an account.")
-                    .font(.footnote)
+                    .font(.brand(.footnote))
                     .foregroundStyle(Color.textSecondary)
                     .multilineTextAlignment(.center)
 
@@ -136,7 +136,7 @@ struct TermsAgreement: View {
     var body: some View {
         Toggle(isOn: $ticked) {
             Text("I agree to the [Terms of Service](\(Terms.url.absoluteString)) and [Privacy Policy](\(Terms.privacyURL.absoluteString)), including zero tolerance for objectionable content and abusive users.")
-                .font(.footnote)
+                .font(.brand(.footnote))
         }
         .toggleStyle(CheckboxToggleStyle())
     }
@@ -169,7 +169,7 @@ struct LegalLinks: View {
             Link("Privacy", destination: Terms.privacyURL)
             Link("Support", destination: URL(string: "mailto:\(Terms.supportEmail)")!)
         }
-        .font(.footnote)
+        .font(.brand(.footnote))
         .padding(.bottom, 24)
     }
 }

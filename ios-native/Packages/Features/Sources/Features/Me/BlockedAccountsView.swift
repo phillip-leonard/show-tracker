@@ -36,8 +36,10 @@ struct BlockedAccountsView: View {
                     .frame(minHeight: TouchTarget.minimum)
                 }
             } footer: {
-                if !store.blockedUids.isEmpty {
-                    Text("You don't see activity from anyone here, and you aren't in each other's friends lists. Unblocking doesn't make you friends again.")
+                SectionFooter {
+                    if !store.blockedUids.isEmpty {
+                        Text("You don't see activity from anyone here, and you aren't in each other's friends lists. Unblocking doesn't make you friends again.")
+                    }
                 }
             }
             .brandRow()

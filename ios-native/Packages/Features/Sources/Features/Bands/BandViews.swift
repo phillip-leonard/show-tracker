@@ -114,7 +114,7 @@ struct BandScreen: View {
             if case .ready(let s) = snapshot {
                 let stats = s.band
                 Text(BandText.showsLine(stats))
-                    .font(.mono(.footnote))
+                    .font(.number(.footnote))
                     .foregroundStyle(Color.textSecondary)
                 FigureGrid(figures: [
                     (stats.totalShows.formatted(), "Shows", nil),
@@ -169,12 +169,12 @@ private struct BandStatsSections: View {
                 ForEach(Array(stats.mostPlayed.enumerated()), id: \.offset) { i, song in
                     songRow(song) {
                         Text("×\(song.timesPlayed.formatted())")
-                            .font(.mono(.subheadline, weight: .semibold))
+                            .font(.number(.subheadline, weight: .semibold))
                             .foregroundStyle(Color.textPrimary)
                             .accessibilityLabel("played \(BandText.times(song.timesPlayed))")
                     } leading: {
                         Text("\(i + 1)")
-                            .font(.mono(.caption, weight: .semibold))
+                            .font(.number(.caption, weight: .semibold))
                             .foregroundStyle(Color.textMuted)
                             .frame(minWidth: 20, alignment: .leading)
                     }
@@ -203,7 +203,7 @@ private struct BandStatsSections: View {
                                 .accessibilityLabel("\((song.longestGap ?? 0)) shows without it")
                         } leading: { EmptyView() }
                         Text(RunText.range(song.gapStart?.date ?? "", song.gapEnd?.date ?? ""))
-                            .font(.mono(.caption2))
+                            .font(.number(.caption2))
                             .foregroundStyle(Color.textMuted)
                         if let show = personal.show(on: song.gapEnd?.date) { ThereBadge(showId: show.id) }
                     }
@@ -233,11 +233,11 @@ private struct BandStatsSections: View {
                     songRow(song) {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("gap \(song.currentGap.formatted())")
-                                .font(.mono(.subheadline, weight: .semibold))
+                                .font(.number(.subheadline, weight: .semibold))
                                 .foregroundStyle(Color.attention)
                                 .accessibilityLabel("\(song.currentGap) shows since")
                             Text("last \(ShowDateText.short(song.lastPlayed ?? ""))")
-                                .font(.mono(.caption2))
+                                .font(.number(.caption2))
                                 .foregroundStyle(Color.textMuted)
                         }
                     } leading: { EmptyView() }
@@ -410,7 +410,7 @@ struct BandSongStats: View {
                     HStack(spacing: Space.x2) {
                         Tag("gap \(gap.formatted())", style: .bustout)
                         Text("Longest gap ever, \(RunText.range(from.date, to.date))")
-                            .font(.mono(.caption))
+                            .font(.number(.caption))
                             .foregroundStyle(Color.textMuted)
                     }
                     .accessibilityElement(children: .ignore)
@@ -650,7 +650,7 @@ private struct NightRow: View {
     var body: some View {
         HStack(spacing: Space.x3) {
             Text(ShowDateText.display(night.date))
-                .font(.monoDate)
+                .font(.showDate)
                 .foregroundStyle(Color.textSecondary)
                 .frame(minWidth: 92, alignment: .leading)
                 .accessibilityLabel(ShowDateText.spoken(night.date))

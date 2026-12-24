@@ -168,7 +168,7 @@ private struct PosterRecordView: View {
                 Text(first.date == last.date
                      ? "\(ShowDateText.display(first.date)) at \(first.venue)"
                      : "First show \(ShowDateText.display(first.date)) at \(first.venue) · latest \(ShowDateText.display(last.date)) at \(last.venue)")
-                    .font(.caption).foregroundStyle(Color.textSecondary)
+                    .font(.brand(.caption)).foregroundStyle(Color.textSecondary)
             }
         }
 
@@ -180,7 +180,7 @@ private struct PosterRecordView: View {
                 Text("Add setlists to at least \(MyPoster.minShowsWithSetlist) of your \(record.name) shows to make a poster.")
                     .font(.brand(.sm)).foregroundStyle(Color.textSecondary)
             }
-            Text(MyPoster.archiveNote).font(.caption).foregroundStyle(Color.textMuted)
+            Text(MyPoster.archiveNote).font(.brand(.caption)).foregroundStyle(Color.textMuted)
         }
 
         if !record.top.isEmpty {
@@ -222,7 +222,7 @@ private struct PosterRecordView: View {
             VStack(alignment: .leading, spacing: Space.x2) {
                 SectionHeader("Shows with no setlist", count: answer.noSetlist.count.formatted())
                 Text("Counted in your shows and venues, but no songs yet. Add a setlist and its songs join your record.")
-                    .font(.caption).foregroundStyle(Color.textSecondary)
+                    .font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                 VStack(spacing: 0) {
                     ForEach(answer.noSetlist) { show in
                         NavigationLink(value: AppRoute.show(id: show.id)) {
@@ -356,7 +356,7 @@ struct ServerPosterImages: View {
             if let linkProblem {
                 Text(linkProblem).font(.brand(.sm)).foregroundStyle(Color.danger)
             }
-            Text(linkNote).font(.caption).foregroundStyle(Color.textSecondary)
+            Text(linkNote).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
         }
         .task(id: "\(requestKey)|\(kind.rawValue)") { await drawIfNeeded() }
     }

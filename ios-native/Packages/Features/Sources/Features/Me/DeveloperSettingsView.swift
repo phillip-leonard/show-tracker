@@ -22,7 +22,9 @@ struct DeveloperSettingsView: View {
                 Toggle("Send crash reports from this build", isOn: $collecting)
                     .onChange(of: collecting) { _, on in Diagnostics.setCollectingCrashReports(on) }
             } footer: {
-                Text("Crashlytics keeps this setting across launches. Release builds always send.")
+                SectionFooter {
+                    Text("Crashlytics keeps this setting across launches. Release builds always send.")
+                }
             }
             .brandRow()
 
@@ -34,7 +36,9 @@ struct DeveloperSettingsView: View {
                 .disabled(sentNonFatal)
                 Button("Crash the app", role: .destructive) { confirmCrash = true }
             } footer: {
-                Text("Run without the debugger: Xcode catches the crash otherwise. The report uploads the next time the app opens.")
+                SectionFooter {
+                    Text("Run without the debugger: Xcode catches the crash otherwise. The report uploads the next time the app opens.")
+                }
             }
             .brandRow()
         }

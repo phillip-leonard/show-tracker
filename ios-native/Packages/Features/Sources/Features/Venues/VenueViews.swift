@@ -445,7 +445,7 @@ private struct VenuePhotoViewer: View {
                     if let image = phase.image {
                         image.resizable().scaledToFit()
                     } else if phase.error != nil {
-                        ContentUnavailableView("Couldn't load the photo", systemImage: "photo")
+                        EmptyState("Couldn't load the photo", systemImage: "photo")
                     } else {
                         ProgressView()
                     }
@@ -462,7 +462,7 @@ private struct VenuePhotoViewer: View {
             .brandScreen()
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ConfirmToolbarItem { Button("Done") { dismiss() } } }
         }
     }
 }
@@ -502,13 +502,15 @@ struct VenueRatingSheet: View {
                 Section {
                     StarPicker(label: "Overall rating", value: $draft.overallRating, size: 30)
                 } header: {
-                    Text("Overall rating")
+                    SectionTitle("Overall rating")
                 } footer: {
-                    Text(venueLine(venueName, venueCity))
+                    SectionFooter {
+                        Text(venueLine(venueName, venueCity))
+                    }
                 }
                 .brandRow()
 
-                Section("Optional sub-ratings") {
+                Section(titled: "Optional sub-ratings") {
                     ForEach(VenueRatings.subRatings) { sub in
                         HStack {
                             Text(sub.label)
@@ -527,12 +529,14 @@ struct VenueRatingSheet: View {
                             if draft.review.count > VenueRatings.maxReview { draft.review = String(draft.review.prefix(VenueRatings.maxReview)) }
                         }
                 } header: {
-                    Text("Review (optional)")
+                    SectionTitle("Review (optional)")
                 } footer: {
-                    HStack {
-                        if let problem { Text(problem).foregroundStyle(Color.danger) }
-                        Spacer()
-                        Text("\(draft.review.count)/\(VenueRatings.maxReview)").monospacedDigit()
+                    SectionFooter {
+                        HStack {
+                            if let problem { Text(problem).foregroundStyle(Color.danger) }
+                            Spacer()
+                            Text("\(draft.review.count)/\(VenueRatings.maxReview)").monospacedDigit()
+                        }
                     }
                 }
                 .brandRow()
@@ -543,7 +547,7 @@ struct VenueRatingSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await save() } } label: {
                         if saving { ProgressView() } else { Text(existing == nil ? "Save" : "Update") }
                     }
@@ -626,7 +630,7 @@ struct ReportVenueSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Reason") {
+                Section(titled: "Reason") {
                     Picker("Reason", selection: $reason) {
                         ForEach(VenueReportReason.allCases) { r in Text(r.label).tag(r) }
                     }
@@ -642,9 +646,11 @@ struct ReportVenueSheet: View {
                             if comment.count > VenueReportReason.maxComment { comment = String(comment.prefix(VenueReportReason.maxComment)) }
                         }
                 } header: {
-                    Text("Additional details (optional)")
+                    SectionTitle("Additional details (optional)")
                 } footer: {
-                    if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    SectionFooter {
+                        if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    }
                 }
                 .brandRow()
             }
@@ -654,7 +660,7 @@ struct ReportVenueSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await send() } } label: { if sending { ProgressView() } else { Text("Send") } }
                         .disabled(sending)
                 }

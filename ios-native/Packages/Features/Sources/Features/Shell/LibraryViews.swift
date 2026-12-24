@@ -19,7 +19,7 @@ struct CommunitySection: View {
 }
 
 /// One row: the item's screen, or its web page until that's built, with
-/// its count in mono when there is one (Me → Library, restyle Part 8).
+/// its count when there is one (Me → Library, restyle Part 8).
 struct LibraryRow: View {
     @Environment(AppRouter.self) private var router
     let item: LibraryDestination
@@ -41,7 +41,7 @@ struct LibraryRow: View {
 }
 
 /// A Library row's label: a `BrandRow` (icon, title, a one-line
-/// description, and a mono count, hidden when there's nothing to count),
+/// description, and a count, hidden when there's nothing to count),
 /// with an arrow when the row leaves the app.
 struct MeLibraryLabel: View {
     let title: String
@@ -86,11 +86,8 @@ struct LibraryTabRoot: View {
     }
 
     private var placeholder: some View {
-        ContentUnavailableView {
-            Label(item.title, systemImage: item.systemImage)
-        } description: {
-            Text("\(item.detail). Coming to the app; for now it opens on mysetlists.net.")
-        } actions: {
+        UnavailableState(item.title, systemImage: item.systemImage,
+                         message: "\(item.detail). Coming to the app; for now it opens on mysetlists.net.") {
             Button("Open on mysetlists.net") { router.show(item.webURL) }
                 .buttonStyle(.brandPrimary)
         }

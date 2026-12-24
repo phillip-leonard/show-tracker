@@ -45,12 +45,9 @@ struct CommunityScreen: View {
             EmptyState("No boards yet", systemImage: "person.3",
                        message: "The community boards are rebuilt every six hours. Check back soon.")
         } else {
-            ContentUnavailableView {
-                Label(Connectivity.shared.isOnline ? "Couldn't load the community" : "You're offline",
-                      systemImage: Connectivity.shared.isOnline ? "exclamationmark.triangle" : "wifi.slash")
-            } description: {
-                Text(problem ?? "Try again in a moment.")
-            } actions: {
+            UnavailableState(Connectivity.shared.isOnline ? "Couldn't load the community" : "You're offline",
+                             systemImage: Connectivity.shared.isOnline ? "exclamationmark.triangle" : "wifi.slash",
+                             message: problem ?? "Try again in a moment.") {
                 Button("Try again") { Task { await load() } }
                     .buttonStyle(.brandSecondary)
             }
@@ -131,8 +128,10 @@ struct CommunityScreen: View {
             } header: {
                 header("Everyone on MySetlists")
             } footer: {
-                if let updated = Community.updatedLabel(stats.updatedAt) {
-                    Text("\(updated). Your own numbers update as you log shows.")
+                SectionFooter {
+                    if let updated = Community.updatedLabel(stats.updatedAt) {
+                        Text("\(updated). Your own numbers update as you log shows.")
+                    }
                 }
             }
             .brandRow()
@@ -220,7 +219,7 @@ private struct BoardRank: View {
 
     var body: some View {
         Text("\(rank)")
-            .font(.mono(.subheadline, weight: .bold))
+            .font(.number(.subheadline, weight: .bold))
             .foregroundStyle(rank == 1 ? Color.amber : Color.textMuted)
             .frame(minWidth: 22, alignment: .leading)
             .accessibilityLabel("Number \(rank)")

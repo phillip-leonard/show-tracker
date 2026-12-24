@@ -91,19 +91,19 @@ public enum RatingFormat {
     }
 }
 
-/// A rating in the one style: a star and a mono number, like the show card's.
+/// A rating in the one style: a star and a number, like the show card's.
 public struct RatingLabel: View {
     let value: Double
     let scale: Int
     let font: Font
 
-    public init(_ value: Double, outOf scale: Int = 10, font: Font = .mono(.footnote, weight: .semibold)) {
+    public init(_ value: Double, outOf scale: Int = 10, font: Font = .number(.footnote, weight: .semibold)) {
         self.value = value
         self.scale = scale
         self.font = font
     }
 
-    public init(_ value: Int, outOf scale: Int = 10, font: Font = .mono(.footnote, weight: .semibold)) {
+    public init(_ value: Int, outOf scale: Int = 10, font: Font = .number(.footnote, weight: .semibold)) {
         self.init(Double(value), outOf: scale, font: font)
     }
 

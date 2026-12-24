@@ -50,14 +50,16 @@ struct FestivalFormSheet: View {
                     TextField("Location (optional, e.g. Manchester, TN)", text: $draft.location)
                         .textInputAutocapitalization(.words)
                 } footer: {
-                    if draft.yearOnly { Text("You can add the dates later.") }
+                    SectionFooter {
+                        if draft.yearOnly { Text("You can add the dates later.") }
+                    }
                 }
                 .brandRow()
 
                 if !isEdit { matchSection }
 
                 if !isEdit {
-                    Section("Notes (optional)") {
+                    Section(titled: "Notes (optional)") {
                         TextField("Anything you want to remember about this one", text: $draft.notes, axis: .vertical)
                             .lineLimit(3...6)
                     }
@@ -74,7 +76,7 @@ struct FestivalFormSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await save() } } label: {
                         if saving { ProgressView() } else { Text(isEdit ? "Save" : (matches.isEmpty ? "Create" : "Create anyway")) }
                     }
@@ -128,8 +130,11 @@ struct FestivalFormSheet: View {
                 Label(matches.count > 1 ? "\(matches.count) festivals look like this one"
                       : (matches[0].festival.isSeeded ? "This festival is already listed" : "Someone already added this festival"),
                       systemImage: "person.2")
+                    .font(.sectionTitle)
             } footer: {
-                Text("Joining adds it to your festivals with your own notes and shows. Not the same event? Create yours anyway.")
+                SectionFooter {
+                    Text("Joining adds it to your festivals with your own notes and shows. Not the same event? Create yours anyway.")
+                }
             }
             .brandRow()
         } else if matching {
@@ -206,8 +211,10 @@ struct LineupEditorSheet: View {
                         .textInputAutocapitalization(.words)
                         .accessibilityLabel("Lineup, one band per line")
                 } footer: {
-                    Text(problem ?? "One band per line. Only you can see this.")
-                        .foregroundStyle(problem == nil ? Color.textSecondary : Color.danger)
+                    SectionFooter {
+                        Text(problem ?? "One band per line. Only you can see this.")
+                            .foregroundStyle(problem == nil ? Color.textSecondary : Color.danger)
+                    }
                 }
                 .brandRow()
             }
@@ -216,7 +223,7 @@ struct LineupEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button {
                         Task {
                             saving = true
@@ -277,7 +284,9 @@ struct FestivalPicksSection: View {
                 } header: {
                     groupHeader("Your picks", "Recommended for you", "sparkles")
                 } footer: {
-                    Text("Bands you haven't seen that fans of your bands see often.")
+                    SectionFooter {
+                        Text("Bands you haven't seen that fans of your bands see often.")
+                    }
                 }
                 .brandRow()
             }
@@ -296,7 +305,9 @@ struct FestivalPicksSection: View {
                     groupHeader(picks.recommended.isEmpty && picks.love.isEmpty ? "Your picks" : nil,
                                 picks.recommended.isEmpty && picks.love.isEmpty ? "The lineup" : "Everyone else on the lineup", "music.note.list")
                 } footer: {
-                    credit
+                    SectionFooter {
+                        credit
+                    }
                 }
                 .brandRow()
             }
@@ -309,7 +320,9 @@ struct FestivalPicksSection: View {
             } header: {
                 SectionHeader("Lineup")
             } footer: {
-                credit
+                SectionFooter {
+                    credit
+                }
             }
             .brandRow()
         }
@@ -433,7 +446,9 @@ struct LineupSearchSheet: View {
                         }
                     }
                 } footer: {
-                    if mode == .lineup { Text("Everyone logged on setlist.fm at this festival's city and dates.") }
+                    SectionFooter {
+                        if mode == .lineup { Text("Everyone logged on setlist.fm at this festival's city and dates.") }
+                    }
                 }
                 .brandRow()
 
@@ -468,8 +483,11 @@ struct LineupSearchSheet: View {
                             }
                             .textCase(nil)
                         }
+                        .font(.sectionTitle)
                     } footer: {
-                        Text("Lineup and setlist data from setlist.fm")
+                        SectionFooter {
+                            Text("Lineup and setlist data from setlist.fm")
+                        }
                     }
                     .brandRow()
                 }
@@ -479,7 +497,7 @@ struct LineupSearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await add(move: false) } } label: {
                         if importing { ProgressView() } else { Text(selected.count == 1 ? "Add 1 show" : "Add \(selected.count) shows") }
                     }

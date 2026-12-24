@@ -62,11 +62,13 @@ struct TagFriendsSheet: View {
                         .accessibilityAddTraits(picked.contains(friend.friendUid) ? .isSelected : [])
                     }
                 } header: {
-                    Text(isUpcoming ? "Who's going with you?" : "Who was there?")
+                    SectionTitle(isUpcoming ? "Who's going with you?" : "Who was there?")
                 } footer: {
-                    Text(isUpcoming
-                         ? "They'll be asked to add it to their upcoming shows."
-                         : "They'll be asked to add it to their shows. Your ratings and note aren't shared.")
+                    SectionFooter {
+                        Text(isUpcoming
+                             ? "They'll be asked to add it to their upcoming shows."
+                             : "They'll be asked to add it to their shows. Your ratings and note aren't shared.")
+                    }
                 }
                 .brandRow()
 
@@ -82,10 +84,12 @@ struct TagFriendsSheet: View {
                                 .textContentType(.name)
                         }
                     } header: {
-                        Text("Someone without an account")
+                        SectionTitle("Someone without an account")
                     } footer: {
-                        if emailIsInvalid { Text("That email address doesn't look right.").foregroundStyle(Color.danger) }
-                        else { Text("We'll email them an invite to join and add this show.") }
+                        SectionFooter {
+                            if emailIsInvalid { Text("That email address doesn't look right.").foregroundStyle(Color.danger) }
+                            else { Text("We'll email them an invite to join and add this show.") }
+                        }
                     }
                     .brandRow()
                 }
@@ -101,7 +105,7 @@ struct TagFriendsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await send() } } label: {
                         if sending { ProgressView() } else { Text(picked.count > 1 ? "Tag \(picked.count)" : "Tag") }
                     }

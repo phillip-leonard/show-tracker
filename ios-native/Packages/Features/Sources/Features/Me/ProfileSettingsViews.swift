@@ -60,7 +60,9 @@ struct ProfileSection: View {
         } header: {
             SectionHeader("Profile")
         } footer: {
-            Text("Shown next to anything you share.")
+            SectionFooter {
+                Text("Shown next to anything you share.")
+            }
         }
         .brandRow()
 
@@ -92,12 +94,14 @@ struct ProfileSection: View {
         } header: {
             SectionHeader("Public page")
         } footer: {
-            if profile?.handle == nil {
-                Text("Claim a handle first, for mysetlists.net/u/your-handle.")
-            } else if profile?.publicProfile == true {
-                Text("Anyone with the link sees your shows and ratings. Never your notes.")
-            } else {
-                Text("When on, anyone with the link sees your shows and ratings. Never your notes.")
+            SectionFooter {
+                if profile?.handle == nil {
+                    Text("Claim a handle first, for mysetlists.net/u/your-handle.")
+                } else if profile?.publicProfile == true {
+                    Text("Anyone with the link sees your shows and ratings. Never your notes.")
+                } else {
+                    Text("When on, anyone with the link sees your shows and ratings. Never your notes.")
+                }
             }
         }
         .brandRow()
@@ -120,7 +124,9 @@ struct ProfileSection: View {
         } header: {
             SectionHeader("Privacy")
         } footer: {
-            Text("Friends never see your notes. The leaderboard lists you by first name.")
+            SectionFooter {
+                Text("Friends never see your notes. The leaderboard lists you by first name.")
+            }
         }
         .brandRow()
     }
@@ -146,8 +152,10 @@ struct NameEditor: View {
                     .submitLabel(.done)
                     .onSubmit { Task { await save() } }
             } footer: {
-                if let problem { Text(problem).foregroundStyle(Color.danger) }
-                else { Text("Shown next to anything you share, and to friends. It goes through the same filter as comments.") }
+                SectionFooter {
+                    if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    else { Text("Shown next to anything you share, and to friends. It goes through the same filter as comments.") }
+                }
             }
             .brandRow()
         }
@@ -155,7 +163,7 @@ struct NameEditor: View {
         .navigationTitle("Name")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button { Task { await save() } } label: { if saving { ProgressView() } else { Text("Save") } }
                     .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty || name == current)
             }
@@ -200,9 +208,11 @@ struct HandleClaim: View {
                         .onSubmit { if !handle.isEmpty { confirming = true } }
                 }
             } footer: {
-                VStack(alignment: .leading, spacing: Space.x1) {
-                    if let problem { Text(problem).foregroundStyle(Color.danger) }
-                    Text("3–20 characters: lowercase letters, numbers and underscores. It can't be changed once it's set, so choose carefully.")
+                SectionFooter {
+                    VStack(alignment: .leading, spacing: Space.x1) {
+                        if let problem { Text(problem).foregroundStyle(Color.danger) }
+                        Text("3–20 characters: lowercase letters, numbers and underscores. It can't be changed once it's set, so choose carefully.")
+                    }
                 }
             }
             .brandRow()
@@ -211,7 +221,7 @@ struct HandleClaim: View {
         .navigationTitle("Handle")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button { confirming = true } label: { if saving { ProgressView() } else { Text("Claim") } }
                     .disabled(saving || handle.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -293,9 +303,11 @@ struct PhotoURLEditor: View {
                     .buttonStyle(.borderless)
                 }
             } footer: {
-                if let problem { Text(problem).foregroundStyle(Color.danger) }
-                else if let saved { Text(saved) }
-                else { Text("Shown next to anything you share and on your public profile.") }
+                SectionFooter {
+                    if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    else if let saved { Text(saved) }
+                    else { Text("Shown next to anything you share and on your public profile.") }
+                }
             }
             .brandRow()
 
@@ -316,7 +328,7 @@ struct PhotoURLEditor: View {
         .navigationTitle("Photo")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 Button { Task { await saveLink() } } label: { if saving { ProgressView() } else { Text("Save") } }
                     .disabled(busy || url == current)
             }
@@ -431,10 +443,12 @@ struct EmailPreferencesSection: View {
                         .foregroundStyle(Color.textSecondary)
                 }
             } footer: {
-                if let problem {
-                    HStack {
-                        Text(problem)
-                        if prefs == nil { Button("Try again") { Task { await load() } } }
+                SectionFooter {
+                    if let problem {
+                        HStack {
+                            Text(problem)
+                            if prefs == nil { Button("Try again") { Task { await load() } } }
+                        }
                     }
                 }
             }

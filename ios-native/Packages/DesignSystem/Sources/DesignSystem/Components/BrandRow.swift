@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The one list row (DESIGN-RULES.md): an SF Symbol in a fixed column, a
-/// title, an optional one-line subtitle, and on the right a mono value
+/// title, an optional one-line subtitle, and on the right a value
 /// ("×12", "★ 8.7") or count (hidden at 0 or nil, never "0"). An optional
 /// rank goes first and an optional bar under the title (Stats' tops). Use it
 /// as a `NavigationLink`'s label in a List, which adds the chevron; pass
@@ -16,13 +16,16 @@ public struct BrandRow: View {
     /// 0…1: how full the bar under the title is.
     public var bar: Double?
     public var chevron: Bool
+    /// The rank and value in SF Mono, as the web draws its top bands, top
+    /// venues and song table.
+    public var monoNumbers: Bool
     /// The title's color: primary text, or amber for a band name.
     public var titleColor: Color
     /// What VoiceOver adds after the title and subtitle ("played 12 times").
     public var spokenValue: String?
 
     public init(_ title: String, subtitle: String? = nil, systemImage: String? = nil, rank: Int? = nil,
-                value: String? = nil, count: Int? = nil, bar: Double? = nil, chevron: Bool = false,
+                value: String? = nil, count: Int? = nil, bar: Double? = nil, chevron: Bool = false, monoNumbers: Bool = false,
                 titleColor: Color = .textPrimary, spokenValue: String? = nil) {
         self.title = title
         self.subtitle = subtitle
@@ -32,6 +35,7 @@ public struct BrandRow: View {
         self.count = count
         self.bar = bar
         self.chevron = chevron
+        self.monoNumbers = monoNumbers
         self.titleColor = titleColor
         self.spokenValue = spokenValue
     }
@@ -42,7 +46,7 @@ public struct BrandRow: View {
         HStack(spacing: Space.x3) {
             if let rank {
                 Text("\(rank)")
-                    .font(.mono(.subheadline, weight: .bold))
+                    .font(monoNumbers ? .mono(.subheadline, weight: .bold) : .number(.subheadline, weight: .bold))
                     .foregroundStyle(rank == 1 ? Color.amber : Color.textMuted)
                     .frame(minWidth: 22, alignment: .leading)
                     .accessibilityHidden(true)
@@ -80,13 +84,13 @@ public struct BrandRow: View {
             Spacer(minLength: Space.x2)
             if let value, !value.isEmpty {
                 Text(value)
-                    .font(.mono(.subheadline, weight: .semibold))
+                    .font(monoNumbers ? .mono(.subheadline, weight: .semibold) : .number(.subheadline, weight: .semibold))
                     .foregroundStyle(Color.textSecondary)
                     .monospacedDigit()
                     .fixedSize()
             } else if let count, count > 0 {
                 Text(count.formatted())
-                    .font(.mono(.subheadline, weight: .semibold))
+                    .font(.number(.subheadline, weight: .semibold))
                     .foregroundStyle(Color.textSecondary)
                     .fixedSize()
             }

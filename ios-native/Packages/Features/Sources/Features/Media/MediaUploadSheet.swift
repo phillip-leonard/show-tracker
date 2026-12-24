@@ -74,7 +74,7 @@ struct MediaUploadSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await send() } } label: {
                         if sending { ProgressView() } else { Text(mode == .files ? "Upload" : "Add") }
                     }
@@ -122,7 +122,9 @@ struct MediaUploadSheet: View {
                 }
             }
         } footer: {
-            Text("10MB per file, 50MB per show. Photos are saved as JPEG without their location.")
+            SectionFooter {
+                Text("10MB per file, 50MB per show. Photos are saved as JPEG without their location.")
+            }
         }
         .brandRow()
 
@@ -132,7 +134,7 @@ struct MediaUploadSheet: View {
                     HStack(alignment: .top, spacing: Space.x3) {
                         preview(entry)
                         VStack(alignment: .leading, spacing: Space.x1) {
-                            Text(sizeText(entry.upload.media)).font(.caption).foregroundStyle(Color.textSecondary)
+                            Text(sizeText(entry.upload.media)).font(.brand(.caption)).foregroundStyle(Color.textSecondary)
                             TextField("Caption (optional)", text: $entry.upload.caption, axis: .vertical)
                                 .lineLimit(1...4)
                                 .onChange(of: entry.upload.caption) {
@@ -175,9 +177,11 @@ struct MediaUploadSheet: View {
                     if linkCaption.count > MediaLimits.maxCaption { linkCaption = String(linkCaption.prefix(MediaLimits.maxCaption)) }
                 }
         } header: {
-            Text("YouTube video")
+            SectionTitle("YouTube video")
         } footer: {
-            Text("A link to a video of this show on YouTube.")
+            SectionFooter {
+                Text("A link to a video of this show on YouTube.")
+            }
         }
         .brandRow()
     }

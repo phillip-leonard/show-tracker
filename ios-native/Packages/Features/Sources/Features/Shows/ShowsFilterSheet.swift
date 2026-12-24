@@ -72,8 +72,10 @@ struct ShowsFilterSheet: View {
             } header: {
                 SectionHeader("Filter")
             } footer: {
-                Text("Picking a year clears the day, and a day clears the year.")
-                    .foregroundStyle(Color.textMuted)
+                SectionFooter {
+                    Text("Picking a year clears the day, and a day clears the year.")
+                        .foregroundStyle(Color.textMuted)
+                }
             }
             .brandRow()
 
@@ -86,8 +88,10 @@ struct ShowsFilterSheet: View {
                         .foregroundStyle(Color.textPrimary)
                 }
             } footer: {
-                Text("Ratings, tours, festivals, friends, notes and more.")
-                    .foregroundStyle(Color.textMuted)
+                SectionFooter {
+                    Text("Ratings, tours, festivals, friends, notes and more.")
+                        .foregroundStyle(Color.textMuted)
+                }
             }
             .brandRow()
         }

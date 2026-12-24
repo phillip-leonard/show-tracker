@@ -88,7 +88,7 @@ struct TourBrowseSheet: View {
                 // "Close" once nights were added: they stay added, so it isn't a cancel.
                 ToolbarItem(placement: .cancellationAction) { Button(result == nil ? "Cancel" : "Close") { dismiss() } }
                 if step == .nights, nights != nil {
-                    ToolbarItem(placement: .confirmationAction) {
+                    ConfirmToolbarItem {
                         Button(selected.isEmpty ? "Add" : "Add \(selected.count)") {
                             if selected.count > TourBrowse.bulkWarnThreshold { confirmBulk = true } else { Task { await add(ids: selected) } }
                         }
@@ -132,7 +132,9 @@ struct TourBrowseSheet: View {
         } header: {
             SectionHeader("Band, or band and tour")
         } footer: {
-            Text("Pick a band, then one of its tours, then the nights you were there.")
+            SectionFooter {
+                Text("Pick a band, then one of its tours, then the nights you were there.")
+            }
         }
         .brandRow()
         if !artists.isEmpty {
@@ -142,7 +144,7 @@ struct TourBrowseSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.name).foregroundStyle(Color.textPrimary)
                             if let d = a.disambiguation, !d.isEmpty {
-                                Text(d).font(.footnote).foregroundStyle(Color.textSecondary)
+                                Text(d).font(.brand(.footnote)).foregroundStyle(Color.textSecondary)
                             }
                         }
                     }
@@ -179,14 +181,16 @@ struct TourBrowseSheet: View {
                     Button { Task { await pickTour(tour.name) } } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(TourBrowse.optionLabel(tour, in: browsable)).foregroundStyle(Color.textPrimary)
-                            Text(tourLine(tour)).font(.footnote).foregroundStyle(Color.textSecondary)
+                            Text(tourLine(tour)).font(.brand(.footnote)).foregroundStyle(Color.textSecondary)
                         }
                     }
                 }
             } header: {
                 SectionHeader("Tours")
             } footer: {
-                if tours.truncated { Text("Recent tours, from setlist.fm's latest setlists.") }
+                SectionFooter {
+                    if tours.truncated { Text("Recent tours, from setlist.fm's latest setlists.") }
+                }
             }
             .brandRow()
         } else if problem == nil {
@@ -227,8 +231,10 @@ struct TourBrowseSheet: View {
                     .disabled(saving)
                 }
             } footer: {
-                if alreadyYours > 0 {
-                    Text("\(alreadyYours) of these \(alreadyYours == 1 ? "is" : "are") already in your shows.")
+                SectionFooter {
+                    if alreadyYours > 0 {
+                        Text("\(alreadyYours) of these \(alreadyYours == 1 ? "is" : "are") already in your shows.")
+                    }
                 }
             }
             .brandRow()
@@ -243,7 +249,9 @@ struct TourBrowseSheet: View {
                         Label("Load the rest of the tour", systemImage: "arrow.clockwise")
                     }
                 } footer: {
-                    Text("Showing the first \(nights.shows.count) nights.")
+                    SectionFooter {
+                        Text("Showing the first \(nights.shows.count) nights.")
+                    }
                 }
                 .brandRow()
             }
@@ -255,8 +263,10 @@ struct TourBrowseSheet: View {
                 } header: {
                     SectionHeader(group.label ?? "Tap the nights you were at")
                 } footer: {
-                    if group.id == TourBrowse.grouped(visible).last?.id, nights.truncated, progress == nil {
-                        Text("The first 200 nights of the tour.")
+                    SectionFooter {
+                        if group.id == TourBrowse.grouped(visible).last?.id, nights.truncated, progress == nil {
+                            Text("The first 200 nights of the tour.")
+                        }
                     }
                 }
                 .brandRow()
@@ -281,16 +291,16 @@ struct TourBrowseSheet: View {
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ShowDateText.display(night.date)).foregroundStyle(Color.textPrimary)
-                    Text(venueLine(night.venue, night.city)).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(1)
+                    Text(venueLine(night.venue, night.city)).font(.brand(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
                     if status == .possible {
                         Text("You may already have this night")
-                            .font(.caption.weight(.medium))
+                            .font(.brand(.caption, weight: .medium))
                             .foregroundStyle(Color.attention)
                     }
                 }
                 Spacer(minLength: Space.x2)
                 Text(status == .added ? "Yours" : (night.songCount > 0 ? "\(night.songCount) songs" : "No setlist yet"))
-                    .font(.caption).foregroundStyle(Color.textMuted)
+                    .font(.brand(.caption)).foregroundStyle(Color.textMuted)
             }
             .contentShape(Rectangle())
         }
@@ -566,7 +576,7 @@ private struct SetlistfmCreditLine: View {
     var body: some View {
         Link(destination: URL(string: "https://www.setlist.fm")!) {
             Text("Setlist data from setlist.fm")
-                .font(.footnote)
+                .font(.brand(.footnote))
                 .foregroundStyle(Color.textSecondary)
         }
         .frame(maxWidth: .infinity)

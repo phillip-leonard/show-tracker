@@ -94,6 +94,7 @@ public struct AppShell: View {
         .environment(activity)
         .tabViewStyle(.sidebarAdaptable)
         .tint(.brand)
+        .brandTabLabels(updating: friends.waitingCount + inbox.unreadCount)
         // A window made narrow while a Library item is open: the sidebar is
         // gone, so go to Me, where Library is.
         .onChange(of: sidebarPossible) { _, possible in

@@ -82,9 +82,11 @@ struct PersonSheet: View {
                             .disabled(busy)
                     }
                 } footer: {
-                    Text(isBlocked
-                         ? "You don't see each other's activity, and you can't be friends while they're blocked."
-                         : "Reports are reviewed within 24 hours.")
+                    SectionFooter {
+                        Text(isBlocked
+                             ? "You don't see each other's activity, and you can't be friends while they're blocked."
+                             : "Reports are reviewed within 24 hours.")
+                    }
                 }
                 .brandRow()
             }
@@ -92,7 +94,7 @@ struct PersonSheet: View {
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ConfirmToolbarItem { Button("Done") { dismiss() } }
                 if busy { ToolbarItem(placement: .topBarLeading) { ProgressView() } }
             }
             .confirmationDialog("Remove \(name) from your friends?", isPresented: $confirmRemove, titleVisibility: .visible) {
@@ -250,7 +252,7 @@ struct ReportProfileSheet: View {
                 }
                 .brandRow()
 
-                Section("What's wrong with it?") {
+                Section(titled: "What's wrong with it?") {
                     Picker("Reason", selection: $reason) {
                         ForEach(ReportReason.allCases) { r in
                             Text(r.label).tag(Optional(r))
@@ -266,9 +268,11 @@ struct ReportProfileSheet: View {
                         .lineLimit(3...6)
                         .onChange(of: details) { if details.count > ReportReason.maxDetails { details = String(details.prefix(ReportReason.maxDetails)) } }
                 } header: {
-                    Text(reason?.requiresDetails == true ? "What happened?" : "Anything else we should know?")
+                    SectionTitle(reason?.requiresDetails == true ? "What happened?" : "Anything else we should know?")
                 } footer: {
-                    if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    SectionFooter {
+                        if let problem { Text(problem).foregroundStyle(Color.danger) }
+                    }
                 }
                 .brandRow()
 
@@ -277,7 +281,9 @@ struct ReportProfileSheet: View {
                         Toggle("Also block \(person.name)", isOn: $alsoBlock)
                             .tint(.brand)
                     } footer: {
-                        Text("You won't see their activity, and you'll be removed from each other's friends. You can undo this in Me → Settings → Blocked accounts.")
+                        SectionFooter {
+                            Text("You won't see their activity, and you'll be removed from each other's friends. You can undo this in Me → Settings → Blocked accounts.")
+                        }
                     }
                     .brandRow()
                 }
@@ -288,7 +294,7 @@ struct ReportProfileSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
+                ConfirmToolbarItem {
                     Button { Task { await send() } } label: { if sending { ProgressView() } else { Text("Send") } }
                         .disabled(!canSend)
                 }

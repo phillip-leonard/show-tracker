@@ -55,7 +55,9 @@ struct ScanTicketView: View {
                 }
                 .disabled(images.count >= TicketScan.maxImages)
             } footer: {
-                Text("Ticket stubs, wristbands or mobile tickets, up to \(TicketScan.maxImages). Nothing is sent until you tap Scan, and the photos aren't kept afterwards.")
+                SectionFooter {
+                    Text("Ticket stubs, wristbands or mobile tickets, up to \(TicketScan.maxImages). Nothing is sent until you tap Scan, and the photos aren't kept afterwards.")
+                }
             }
             .brandRow()
 
@@ -180,7 +182,7 @@ struct ScanReview: View {
         }
         .brandScreen()
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ConfirmToolbarItem {
                 if results.count == shows.count || (picked.isEmpty && !results.isEmpty) {
                     Button("Done") { finish() }
                 } else {

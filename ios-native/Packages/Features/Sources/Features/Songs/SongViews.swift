@@ -66,9 +66,11 @@ struct SongListView: View {
                     }
                 }
             } footer: {
-                // No total: rows are per band, and Stats' "Different song titles"
-                // counts a title once, so two numbers would disagree (4-4).
-                if originalsOnly { Text("Originals: songs you've never heard played as a cover.") }
+                SectionFooter {
+                    // No total: rows are per band, and Stats' "Different song titles"
+                    // counts a title once, so two numbers would disagree (4-4).
+                    if originalsOnly { Text("Originals: songs you've never heard played as a cover.") }
+                }
             }
             .brandRow()
         }
@@ -84,7 +86,7 @@ struct SongListView: View {
                     EmptyState("No songs match", systemImage: "line.3.horizontal.decrease.circle",
                                message: "Remove a filter or two.")
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    EmptyState.search(query)
                 }
             }
         }
@@ -117,8 +119,10 @@ struct SongListView: View {
                 } header: {
                     SectionHeader("Filter")
                 } footer: {
-                    Text("Originals: songs you've never heard played as a cover.")
-                        .foregroundStyle(Color.textMuted)
+                    SectionFooter {
+                        Text("Originals: songs you've never heard played as a cover.")
+                            .foregroundStyle(Color.textMuted)
+                    }
                 }
                 .brandRow()
             }
@@ -175,7 +179,7 @@ struct SongListRow: View {
                         .lineLimit(1)
                     if !lastHeard.isEmpty {
                         Text("· last \(lastHeard)")
-                            .font(.mono(.caption))
+                            .font(.number(.caption))
                             .foregroundStyle(Color.textMuted)
                             .lineLimit(1)
                     }
@@ -187,7 +191,7 @@ struct SongListRow: View {
                     .font(.mono(.subheadline, weight: .semibold))
                     .foregroundStyle(sort == .gap && row.currentGap > 0 ? Color.attention : Color.textPrimary)
                 if let rating = row.averageRating {
-                    RatingLabel(rating, font: .mono(.caption, weight: .semibold))
+                    RatingLabel(rating, font: .number(.caption, weight: .semibold))
                 }
             }
         }
@@ -546,7 +550,7 @@ struct PerformanceRow: View {
         HStack(alignment: .top, spacing: Space.x3) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ShowDateText.display(perf.date))
-                    .font(.monoDate)
+                    .font(.showDate)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityLabel(ShowDateText.spoken(perf.date))
                 let place = venueLine(perf.venue, perf.city)
@@ -559,7 +563,7 @@ struct PerformanceRow: View {
                 let marks = self.marks
                 if !marks.isEmpty {
                     Text(marks.joined(separator: " · "))
-                        .font(.mono(.caption))
+                        .font(.number(.caption))
                         .foregroundStyle(Color.textMuted)
                 }
             }

@@ -326,7 +326,7 @@ struct ShowDetailView: View {
 
 // MARK: - Header
 
-/// The mono date, the band (to its page), the venue and city (to the venue
+/// The date, the band (to its page), the venue and city (to the venue
 /// page), and the festival it was part of.
 struct ShowHeader: View {
     let date: String
@@ -348,7 +348,7 @@ struct ShowHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x1) {
             Text(dateLine)
-                .font(.mono(.footnote, weight: .semibold))
+                .font(.number(.footnote, weight: .semibold))
                 .foregroundStyle(Color.brand)
                 .accessibilityLabel(ShowDateText.spoken(date) + (time.map { ", \($0)" } ?? ""))
             if let bandSlug {
@@ -411,7 +411,7 @@ struct ShowHeader: View {
         ChipLabel(name, systemImage: "tent", state: .info)
     }
 
-    /// "Sun · Nov 8, 2026" in mono (`ShowDateFormat.card`, as on the show's
+    /// "Sun · Nov 8, 2026" (`ShowDateFormat.card`, as on the show's
     /// card), then the time when there is one.
     private var dateLine: String {
         let when = time.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : " · \($0)" } ?? ""
@@ -703,7 +703,7 @@ struct NoteEditor: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
+                    ConfirmToolbarItem {
                         Button("Save") {
                             if text.trimmingCharacters(in: .whitespacesAndNewlines) != original { onSave(text) }
                             dismiss()
@@ -972,7 +972,7 @@ struct SongRow: View {
                     .frame(minWidth: 22, alignment: .trailing)
                 VStack(alignment: .leading, spacing: 3) {
                     (Text(song.name.isEmpty ? "Untitled" : song.name).foregroundStyle(Color.textPrimary)
-                     + Text(segue.map { " \($0)" } ?? "").font(.mono(.body, weight: .bold)).foregroundStyle(Color.brand))
+                     + Text(segue.map { " \($0)" } ?? "").font(.number(.body, weight: .bold)).foregroundStyle(Color.brand))
                         .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
                     let tags = self.tags
                     if !tags.isEmpty || seen != nil {
@@ -1021,7 +1021,7 @@ struct SongRow: View {
     private var ratingLabel: some View {
         Group {
             if let rating = song.rating {
-                RatingLabel(rating, font: .mono(.footnote, weight: .bold))
+                RatingLabel(rating, font: .number(.footnote, weight: .bold))
             } else {
                 Text("Rate")
                     .font(.jakarta(size: 13, relativeTo: .footnote))

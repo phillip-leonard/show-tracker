@@ -18,7 +18,9 @@ struct RunListView: View {
                     NavigationLink(value: AppRoute.run(key: run.key)) { RunRow(run: run) }
                 }
             } footer: {
-                if !runs.isEmpty { Text("Two or more nights in a row at one venue.") }
+                SectionFooter {
+                    if !runs.isEmpty { Text("Two or more nights in a row at one venue.") }
+                }
             }
             .brandRow()
         }
@@ -45,7 +47,7 @@ private struct RunRow: View {
                     .font(.jakarta(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(Color.textPrimary)
                 Text("\(run.nightCount) nights")
-                    .font(.mono(.footnote, weight: .semibold))
+                    .font(.number(.footnote, weight: .semibold))
                     .foregroundStyle(Color.brand)
                 if run.noRepeat == true { Tag("no repeats", style: .tint) }
             }
@@ -54,7 +56,7 @@ private struct RunRow: View {
                 .foregroundStyle(Color.textSecondary)
                 .lineLimit(1)
             Text(RunText.range(run.start, run.end))
-                .font(.monoDate)
+                .font(.showDate)
                 .foregroundStyle(Color.textMuted)
                 .accessibilityLabel(RunText.range(run.start, run.end))
         }
@@ -148,7 +150,7 @@ struct RunPage: View {
                                 .font(.jakarta(size: 15, weight: .bold, relativeTo: .body))
                                 .foregroundStyle(Color.textPrimary)
                             Text(ShowDateText.display(night.date))
-                                .font(.monoDate)
+                                .font(.showDate)
                                 .foregroundStyle(Color.textSecondary)
                                 .accessibilityLabel(ShowDateText.spoken(night.date))
                             if i == run.bestNightIndex { Tag("Best night", style: .tint) }

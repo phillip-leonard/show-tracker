@@ -122,7 +122,7 @@ private struct TourRow: View {
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(1)
                 Text("\(RunText.range(tour.start, tour.end)) · \(tour.stopCount) stop\(tour.stopCount == 1 ? "" : "s")")
-                    .font(.monoDate)
+                    .font(.showDate)
                     .foregroundStyle(Color.textMuted)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -274,10 +274,10 @@ struct TourPage: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: Space.x2) {
                                         Text("\(i + 1)")
-                                            .font(.mono(.footnote, weight: .semibold))
+                                            .font(.number(.footnote, weight: .semibold))
                                             .foregroundStyle(Color.textMuted)
                                         Text(ShowDateText.display(stop.date))
-                                            .font(.monoDate)
+                                            .font(.showDate)
                                             .foregroundStyle(Color.textPrimary)
                                     }
                                     .accessibilityElement(children: .ignore)
@@ -386,7 +386,7 @@ struct TourInfoSheet: View {
             .navigationTitle("\(artistName) tours")
             .navigationBarTitleDisplayMode(.inline)
             // It only shows something: just Done, on the trailing side.
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ConfirmToolbarItem { Button("Done") { dismiss() } } }
             .brandScreen()
         }
         .presentationDetents([.medium, .large])
@@ -436,7 +436,9 @@ struct TourInfoSheet: View {
                     LabeledContent("Shows tracked", value: tours.totalShows.formatted())
                     LabeledContent("Tours found", value: tours.tours.count.formatted())
                 } footer: {
-                    if tours.truncated { Text("From setlist.fm's most recent setlists.") }
+                    SectionFooter {
+                        if tours.truncated { Text("From setlist.fm's most recent setlists.") }
+                    }
                 }
                 .brandRow()
                 Section {
@@ -464,7 +466,9 @@ struct TourInfoSheet: View {
             Section {
                 TextField("Search songs", text: $songQuery)
             } footer: {
-                Text("\(songs.songs.count) songs, from \(songs.totalSetlistsFetched) of \(songs.totalSetlistsAvailable) setlists")
+                SectionFooter {
+                    Text("\(songs.songs.count) songs, from \(songs.totalSetlistsFetched) of \(songs.totalSetlistsAvailable) setlists")
+                }
             }
             .brandRow()
             Section {
@@ -480,7 +484,7 @@ struct TourInfoSheet: View {
                             HStack {
                                 Text(song.name).foregroundStyle(Color.textPrimary)
                                 Spacer()
-                                Text("×\(song.count)").font(.mono(.footnote)).foregroundStyle(Color.textSecondary)
+                                Text("×\(song.count)").font(.number(.footnote)).foregroundStyle(Color.textSecondary)
                             }
                             .font(.jakarta(size: 14, relativeTo: .subheadline))
                             GeometryReader { geo in
@@ -555,13 +559,13 @@ private struct ArtistPicker: View {
                     Button { picked(artist) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(artist.name).foregroundStyle(Color.textPrimary)
-                            if let d = artist.disambiguation, !d.isEmpty { Text(d).font(.footnote).foregroundStyle(Color.textSecondary) }
+                            if let d = artist.disambiguation, !d.isEmpty { Text(d).font(.brand(.footnote)).foregroundStyle(Color.textSecondary) }
                         }
                     }
                 }
                 if results == nil, problem == nil { ProgressView() }
             } header: {
-                Text("Which \(name)?")
+                SectionTitle("Which \(name)?")
             }
             .brandRow()
         }
