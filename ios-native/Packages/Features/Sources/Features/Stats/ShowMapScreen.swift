@@ -15,22 +15,46 @@ struct ShowMapScreen: View {
     @State private var venue: String?
     @State private var venuePins: [PlacesMap.VenuePin] = []
     @State private var answered: Set<String> = []
+    @State private var load = ShowMapLoad()
 
     var body: some View {
         content
             .navigationTitle("Your show map")
             .navigationBarTitleDisplayMode(.inline)
-            .task { if store.stats != nil, store.stats?.places == nil { store.refreshStats() } }
+            .onAppear { load.start() }
+            // Whenever that becomes true: a link can open this before the numbers are here.
+            .onChange(of: needsPlaces, initial: true) { _, needs in if needs { ask() } }
+            .onChange(of: Connectivity.shared.isOnline) { _, online in if online { retry() } }
+    }
+
+    /// The server's numbers are here, and the map isn't in them.
+    private var needsPlaces: Bool {
+        store.statsLoaded && !store.statsFromCache && !store.shows.isEmpty && store.stats?.places?.hasShows != true
+    }
+
+    private func ask() {
+        guard Connectivity.shared.isOnline else { return }
+        load.ask { try await store.recomputeStats() }
+    }
+
+    private func retry() {
+        load.retry()
+        if needsPlaces { ask() }
     }
 
     @ViewBuilder private var content: some View {
-        if let map = store.stats?.places, !map.cities.isEmpty || !map.unplaced.isEmpty {
+        switch load.phase(places: store.stats?.places, showsLoaded: store.showsLoaded, hasShows: !store.shows.isEmpty,
+                          online: Connectivity.shared.isOnline) {
+        case .map(let map):
             list(map)
-        } else if store.showsLoaded, store.shows.isEmpty {
+        case .noShows:
             EmptyState("No shows yet", systemImage: "map", message: "Add the shows you've been to and they appear here on a map.")
-        } else if !Connectivity.shared.isOnline {
+        case .offline:
             EmptyState("You're offline", systemImage: "wifi.slash", message: "Your map loads the next time you're online.")
-        } else {
+        case .failed:
+            EmptyState("Couldn't load your map", systemImage: "map", message: "Your shows are safe. Check your connection and try again.",
+                       actionTitle: "Try again") { retry() }
+        case .placing:
             LoadingState("Placing your shows")
         }
     }

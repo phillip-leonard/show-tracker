@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SpinnerBlock } from '@/components/ui';
 import { boundsOf, clusterPins, heat, pinSize } from '@/lib/showMap';
 
 const PROVIDERS = {
@@ -117,6 +118,7 @@ export default function PlacesMap({ provider, pins, selected, focus, onPick, onF
   return (
     <div data-no-swipe className="show-map relative z-0 rounded-2xl overflow-hidden border border-subtle">
       <div ref={box} role="region" aria-label="Map of the places where you've seen shows. The same places are listed below." className="relative h-[340px] md:h-[560px] bg-surface" />
+      {!map && <SpinnerBlock label="Loading the map…" className="absolute inset-0 pointer-events-none" />}
     </div>
   );
 }
