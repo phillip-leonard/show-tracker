@@ -67,6 +67,7 @@ public final class ShowsStore {
     private var upcomingLoad: LiveLoad<Snapshot<UpcomingShow>>?
     private var statsListener: ListenerRegistration?
     private var reportedDecodeFailure = false
+    private var reportedUnreadablePlaces = false
     var api: APIClient?
     private var sources: SetlistSourceCache?
     private var communityRatings: CommunityRatingCache?
@@ -228,6 +229,7 @@ public final class ShowsStore {
                 // the count from the list and leaves the rest out.
                 if snapshot.exists, let stats = try? snapshot.data(as: UserStats.self) {
                     self.stats = stats
+                    self.noteUnreadablePlaces(stats.placesProblem)
                 } else if !snapshot.metadata.isFromCache, !self.askedForStats {
                     // The server says there's none yet (a new account, or a
                     // guest who hasn't added a show): ask once, as the web does.
@@ -348,8 +350,16 @@ public final class ShowsStore {
         return fields
     }
 
-    /// The numbers again, for a document from before the show map.
-    public func refreshStats() { requestStatsRecompute() }
+    /// The numbers again, now, for a document without a show map. In place of
+    /// a recompute that's waiting its turn. Unlike that one, it says when it fails.
+    public func recomputeStats() async throws {
+        guard let api else { throw APIError.offline }
+        recompute?.cancel()
+        do { try await api.post("recompute-my-stats", [String: String]()) } catch {
+            Self.log(error, stage: "recompute-my-stats")
+            throw error
+        }
+    }
 
     /// Asks `friends.js` for the "rated" entry (Stage 6, 6-6). Accounts
     /// only; best effort, never shown as an error on the rating. The
@@ -685,6 +695,15 @@ public final class ShowsStore {
         // model (DECISIONS.md, "Data"); counts only, no document content.
         Crashlytics.crashlytics().record(error: NSError(domain: "ShowsStore.decode", code: count, userInfo: [
             NSLocalizedDescriptionKey: "\(count) \(collection) document(s) didn't decode",
+        ]))
+    }
+
+    /// Once per launch: the listener answers often.
+    private func noteUnreadablePlaces(_ problem: String?) {
+        guard let problem, !reportedUnreadablePlaces else { return }
+        reportedUnreadablePlaces = true
+        Crashlytics.crashlytics().record(error: NSError(domain: "ShowsStore.decode", code: 1, userInfo: [
+            NSLocalizedDescriptionKey: "userStats.places didn't decode: \(problem)",
         ]))
     }
 

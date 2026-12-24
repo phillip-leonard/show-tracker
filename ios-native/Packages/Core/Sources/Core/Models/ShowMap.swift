@@ -150,6 +150,9 @@ public struct ShowMap: Decodable, Hashable, Sendable {
     public var placedShows: Int
     public var unplacedShows: Int
 
+    /// False for a map counted before the first show was added.
+    public var hasShows: Bool { !cities.isEmpty || !unplaced.isEmpty }
+
     /// Every year with a show on the map, newest first.
     public var years: [String] {
         Set(cities.flatMap(\.years.keys)).sorted(by: >)

@@ -38,6 +38,8 @@ public struct UserStats: Decodable, Hashable, Sendable {
     /// The show map (5.60.78). Nil on a document from before then, until the
     /// next recompute.
     public var places: ShowMap?
+    /// Why `places` is there but didn't decode, for the log. Not stored.
+    public var placesProblem: String?
 
     enum CodingKeys: String, CodingKey {
         case statsVersion, showCount, songCount, ratedSongCount, uniqueSongCount, bandCount, venueCount,
@@ -69,7 +71,27 @@ public struct UserStats: Decodable, Hashable, Sendable {
         computedAt = try c.moment(.computedAt)
         // One year that doesn't decode drops the block, not the document.
         years = (try? c.decodeIfPresent([String: YearStats].self, forKey: .years)) ?? [:]
-        places = try? c.decodeIfPresent(ShowMap.self, forKey: .places)
+        // A map that doesn't decode drops the map, not the numbers, and says so.
+        do { places = try c.decodeIfPresent(ShowMap.self, forKey: .places) } catch {
+            places = nil
+            placesProblem = Self.reason(error)
+        }
+    }
+}
+
+extension UserStats {
+    /// The field and what was wrong with it, never the value: it's where
+    /// someone has been.
+    static func reason(_ error: Error) -> String {
+        let (kind, context): (String, DecodingError.Context?) = switch error as? DecodingError {
+        case .keyNotFound(let key, let c): ("missing \(key.stringValue)", c)
+        case .typeMismatch(let type, let c): ("not \(type)", c)
+        case .valueNotFound(let type, let c): ("null, not \(type)", c)
+        case .dataCorrupted(let c): ("corrupted", c)
+        default: ("unreadable", nil)
+        }
+        let path = context?.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".") ?? ""
+        return path.isEmpty ? kind : "\(path): \(kind)"
     }
 }
 

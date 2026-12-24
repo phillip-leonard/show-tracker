@@ -8,7 +8,8 @@
  * Checks:
  *   1. Required environment variables are present
  *   2. External APIs (setlist.fm, Spotify auth) are reachable
- *   3. Netlify function files exist and have no obvious syntax errors
+ *   3. The Apple Maps token, when set, is for our domain and hasn't expired
+ *   4. Netlify function files exist and have no obvious syntax errors
  *
  * Exit code 0 = all checks passed (deploy proceeds)
  * Exit code 1 = one or more checks failed (deploy is blocked)
@@ -20,6 +21,7 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { appleMapsTokenProblem } = require('./appleMapsToken');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -108,6 +110,22 @@ function checkEnvVars() {
   }
   if (process.env.UNSUBSCRIBE_SECRET && process.env.UNSUBSCRIBE_SECRET.length < 32) {
     console.warn('  ⚠  UNSUBSCRIBE_SECRET is shorter than 32 characters — use a long random string.');
+  }
+}
+
+// The website's Apple Maps token is built into the bundle, so a wrong one
+// ships. Only production fails: Apple refuses our token on a preview's own
+// address anyway, and the map falls back to OpenStreetMap there.
+function checkAppleMapsToken() {
+  const name = 'NEXT_PUBLIC_APPLE_MAPS_TOKEN';
+  const token = process.env[name];
+  const problem = appleMapsTokenProblem(token);
+  if (problem && process.env.CONTEXT === 'production') {
+    fail(name, `the token ${problem}. Make one for mysetlists.net (Apple Developer → Services → Maps → Tokens), or remove it to use OpenStreetMap`);
+  } else if (problem) {
+    console.warn(`  ⚠  ${name}: the token ${problem}. A production deploy would be blocked.`);
+  } else {
+    pass(`${name} (${token ? 'for mysetlists.net' : 'not set: the map is OpenStreetMap'})`);
   }
 }
 
@@ -347,6 +365,7 @@ async function main() {
   console.log(`   Node.js:     ${process.version}`);
 
   checkEnvVars();
+  checkAppleMapsToken();
   checkFunctionFiles();
   await checkExternalApis();
   await checkEnvVarSize();

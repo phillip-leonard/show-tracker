@@ -1,3 +1,4 @@
+import FirebaseFirestore
 import Foundation
 import Testing
 @testable import Core
@@ -92,5 +93,84 @@ struct ShowMapTests {
 
     @Test func theLinkOpensTheMap() {
         #expect(AppRoute.showMap.webURL.path().hasPrefix("/stats/map"))
+    }
+}
+
+/// The wait for `userStats.places` (4.2.14) always ends: a map, or "Try again".
+@MainActor struct ShowMapLoadTests {
+    private struct Refused: Error {}
+
+    private func places() throws -> ShowMap {
+        struct File: Decodable { var places: ShowMap }
+        let url = try #require(try FixtureLoader.files(in: "show-map").first)
+        return try JSONDecoder().decode(File.self, from: Data(contentsOf: url)).places
+    }
+
+    private func phase(_ load: ShowMapLoad, places: ShowMap? = nil, showsLoaded: Bool = true, hasShows: Bool = true, online: Bool = true) -> ShowMapLoad.Phase {
+        load.phase(places: places, showsLoaded: showsLoaded, hasShows: hasShows, online: online)
+    }
+
+    /// Waits for the give-up, for at most two seconds.
+    private func failed(_ load: ShowMapLoad) async -> Bool {
+        for _ in 0..<200 where !load.failed { try? await Task.sleep(for: .milliseconds(10)) }
+        return load.failed
+    }
+
+    @Test func missingPlacesAreAskedForOncePerVisit() async throws {
+        let load = ShowMapLoad(patience: .seconds(60), grace: .milliseconds(20))
+        var asks = 0
+        load.start()
+        for _ in 0..<3 { load.ask { asks += 1 } }
+        #expect(phase(load) == .placing)
+        #expect(await failed(load), "the server answered and no map came")
+        #expect(asks == 1)
+        #expect(phase(load) == .failed)
+        let map = try places()
+        #expect(phase(load, places: map) == .map(map), "a late map still shows")
+    }
+
+    @Test func aFailedRecomputeEndsInTryAgain() async throws {
+        let load = ShowMapLoad(patience: .seconds(60), grace: .seconds(60))
+        load.start()
+        load.ask { throw Refused() }
+        #expect(await failed(load))
+        load.retry()
+        #expect(phase(load) == .placing)
+        var asked = false
+        load.ask { asked = true; throw Refused() }
+        #expect(await failed(load))
+        #expect(asked, "Try again asks again")
+    }
+
+    /// A link opened the map first: nothing has loaded, and maybe nothing will.
+    @Test func aColdStartEndsToo() async throws {
+        let load = ShowMapLoad(patience: .milliseconds(30))
+        load.start()
+        #expect(phase(load, showsLoaded: false, hasShows: false) == .placing)
+        #expect(await failed(load))
+        #expect(phase(load, showsLoaded: false, hasShows: false) == .failed)
+        let map = try places()
+        #expect(phase(load, places: map) == .map(map))
+    }
+
+    @Test func noShowsAndOfflineSaySo() throws {
+        let load = ShowMapLoad()
+        #expect(phase(load, hasShows: false) == .noShows)
+        #expect(phase(load, online: false) == .offline)
+        var empty = try places()
+        empty.cities = []; empty.unplaced = []
+        #expect(phase(load, places: empty) == .placing, "a map from before the first show isn't one")
+    }
+
+    @Test func placesThatDoNotDecodeKeepTheNumbersAndSayWhy() throws {
+        let document: [String: Any] = ["showCount": 12, "places": ["cities": [["name": "Secretville"]]]]
+        let stats = try Firestore.Decoder().decode(UserStats.self, from: document)
+        #expect(stats.showCount == 12)
+        #expect(stats.places == nil)
+        let problem = try #require(stats.placesProblem)
+        #expect(problem.contains("places.cities.0"))
+        #expect(!problem.contains("Secretville"))
+        let fine = try Firestore.Decoder().decode(UserStats.self, from: ["showCount": 1])
+        #expect(fine.places == nil && fine.placesProblem == nil, "not computed yet isn't an error")
     }
 }
