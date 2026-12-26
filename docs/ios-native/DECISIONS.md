@@ -617,3 +617,16 @@ Phillip's call: no row of stat tiles has a single tile, and every row fills the 
 - **So widths can differ between rows**, but the outer edges line up and the tiles in a row share a width and a height.
 - **The year comparison** follows the same rule (it was fixed at three across): 2 + 2.
 - **In a List**, a grid's row is `.statGridRow()`: 12pt above and below keeps the section's rounded corners from clipping the tiles' corners.
+
+## A map on every upcoming show (2026-12-26, native 4.2.18)
+
+Phillip's call: an upcoming show always has a map or says why not. Before this the venue sections drew nothing without a city, and nothing where the map would be when the venue wasn't found.
+
+- **What the map shows** (`VenueMapState`, Core): the venue with a pin (Ticketmaster's coordinates, else Apple Maps when name and city both match); else the city from `venue-info`'s `cityAt`, with no pin and "We couldn't find the exact spot"; else a line saying it wasn't found, or that it couldn't load, with "Try again". The address line and Directions stay in every case.
+- **Apple Maps is asked twice** when the first answer isn't the venue, the second time without the state: "The Fillmore, San Francisco, CA" finds only a Shake Shack. What counts as the venue is as strict as before.
+- **No nearby list from a city's center.** Bars and restaurants are only listed around a known venue. The list says when Apple Maps found none and when it couldn't be reached (`VenueNearbyState`).
+- **The city is asked for, not required.** The form's field is "City", and it offers the city of a venue in your shows or bucket list as a button; two cities of one venue name are both offered and none is filled in (`VenueCities`). A saved show without one has an "Add city" card where the map goes.
+- **Order on the page:** header, "Did you go?", map, nearby, before you go, who's going, notes.
+- **A listed tour date opens a sheet** (`UpcomingDateSheet`) with the same sections and its ticket link. The link on the row still opens straight away.
+- **No location permission.** Everything is measured from the venue.
+- **Screenshots** of each state are in [`screenshots/upcoming-map/`](screenshots/upcoming-map/).

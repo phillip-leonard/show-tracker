@@ -47,6 +47,11 @@ public struct TourDate: Codable, Hashable, Sendable {
         default: "Band's email"
         }
     }
+
+    /// "31 mi from home · Ticketmaster"
+    public var note: String {
+        [miles.map { "\($0.formatted()) mi from home" }, sourceLabel].compactMap { $0 }.joined(separator: " · ")
+    }
 }
 
 /// A followed band and its dates, or why there are none.

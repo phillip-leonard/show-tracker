@@ -14,6 +14,7 @@ struct TourDatesScreen: View {
     @State private var problem: String?
     @State private var band: String?
     @State private var nearOnly = false
+    @State private var picked: PickedTourDate?
 
     private var follows: [FollowedBand] { session.profile?.favoriteArtists ?? [] }
 
@@ -22,6 +23,7 @@ struct TourDatesScreen: View {
             .navigationTitle("Tour dates")
             .navigationBarTitleDisplayMode(.inline)
             .task(id: follows.map(\.name)) { await load() }
+            .sheet(item: $picked) { UpcomingDateSheet(picked: $0) }
     }
 
     @ViewBuilder
@@ -73,7 +75,9 @@ struct TourDatesScreen: View {
             }
             ForEach(months) { month in
                 Section {
-                    ForEach(month.rows) { TourDateRow(date: $0.date, band: $0.band) }
+                    ForEach(month.rows) { row in
+                        TourDateRow(date: row.date, band: row.band) { picked = PickedTourDate(band: row.band, date: row.date) }
+                    }
                 } header: {
                     SectionHeader(month.title)
                 }
@@ -99,7 +103,7 @@ struct TourDatesScreen: View {
             Section {
             } footer: {
                 SectionFooter {
-                    Text("Checked once a day with Ticketmaster, the emails bands send, and a few bands' own websites. Shows sold elsewhere can be missing, so check the band's site before you make plans.")
+                    Text("Tap a date for its map and what's nearby. Checked once a day with Ticketmaster, the emails bands send, and a few bands' own websites. Shows sold elsewhere can be missing, so check the band's site before you make plans.")
                 }
             }
         }
@@ -120,38 +124,22 @@ struct TourDatesScreen: View {
 }
 
 /// One upcoming date: the day, the band (left out on that band's own page),
-/// the venue and city, where it came from, and its link.
+/// the venue and city, where it came from, and its link. Tapping the date
+/// opens it (`UpcomingDateSheet`); the link keeps its own button.
 struct TourDateRow: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
     let date: TourDate
     var band: String?
+    let open: () -> Void
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x2)) : AnyLayout(HStackLayout(spacing: Space.x3))
         layout {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(ShowDateFormat.short.string(date.date))
-                    .font(.showDate)
-                    .foregroundStyle(Color.textSecondary)
-                Text(band ?? date.venue ?? date.place)
-                    .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
-                    .foregroundStyle(band == nil ? Color.textPrimary : Color.amber)
-                if !detail.isEmpty {
-                    Text(detail)
-                        .font(.jakarta(size: 13, relativeTo: .footnote))
-                        .foregroundStyle(Color.textSecondary)
-                }
-                HStack(spacing: Space.x2) {
-                    if date.isPostponed { Text("Postponed").foregroundStyle(Color.danger) }
-                    Text(note)
-                        .foregroundStyle(Color.textMuted)
-                }
-                .font(.jakarta(size: 12, relativeTo: .caption))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            Button(action: open) { text }
+                .buttonStyle(.plain)
+                .accessibilityLabel(spoken)
+                .accessibilityHint("Shows the map and what's nearby")
             if let link = date.link {
                 Button(date.linkTitle) { router.show(link) }
                     .buttonStyle(.brandTertiary)
@@ -160,12 +148,39 @@ struct TourDateRow: View {
         }
     }
 
-    private var detail: String {
-        [band == nil ? nil : date.venue, date.place.isEmpty ? nil : date.place].compactMap { $0 }.joined(separator: " · ")
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(ShowDateFormat.short.string(date.date))
+                .font(.showDate)
+                .foregroundStyle(Color.textSecondary)
+            HStack(spacing: Space.x1) {
+                Text(band ?? date.venue ?? (date.place.isEmpty ? "Venue not listed" : date.place))
+                    .font(.jakarta(size: 16, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(band == nil ? Color.textPrimary : Color.amber)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.textMuted)
+            }
+            if !detail.isEmpty {
+                Text(detail)
+                    .multilineTextAlignment(.leading)
+                    .font(.jakarta(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color.textSecondary)
+            }
+            HStack(spacing: Space.x2) {
+                if date.isPostponed { Text("Postponed").foregroundStyle(Color.danger) }
+                Text(date.note)
+                    .foregroundStyle(Color.textMuted)
+            }
+            .font(.jakarta(size: 12, relativeTo: .caption))
+        }
+        .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
-    private var note: String {
-        [date.miles.map { "\($0.formatted()) mi from home" }, date.sourceLabel].compactMap { $0 }.joined(separator: " · ")
+    private var detail: String {
+        [band == nil ? nil : date.venue, date.place.isEmpty ? nil : date.place].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var spoken: String {
@@ -184,6 +199,7 @@ struct BandTourDatesSection: View {
     let name: String
     @State private var dates: BandTourDates?
     @State private var showAll = false
+    @State private var picked: PickedTourDate?
     private static let first = 5
 
     private var follows: [FollowedBand] { session.profile?.favoriteArtists ?? [] }
@@ -200,7 +216,7 @@ struct BandTourDatesSection: View {
                     VStack(spacing: 0) {
                         let shown = showAll ? dates.dates : Array(dates.dates.prefix(Self.first))
                         ForEach(shown, id: \.self) { d in
-                            TourDateRow(date: d).padding(.vertical, Space.x2)
+                            TourDateRow(date: d) { picked = PickedTourDate(band: name, date: d) }.padding(.vertical, Space.x2)
                             if d != shown.last { Divider() }
                         }
                     }
@@ -217,6 +233,7 @@ struct BandTourDatesSection: View {
                 }
             }
         }
+        .sheet(item: $picked) { UpcomingDateSheet(picked: $0) }
         .task(id: follows.map(\.name)) {
             guard let uid = session.user?.uid, BandFollows.isFollowing(name, in: follows) else { return }
             if let answer = try? await TourDatesService.shared.load(uid: uid, follows: follows, api: session.api) {

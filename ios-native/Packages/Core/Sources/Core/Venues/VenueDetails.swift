@@ -83,6 +83,15 @@ public enum VenueDetails {
         return parts?.url
     }
 
+    /// What to ask Apple Maps, in turn, until an answer is the venue. With the
+    /// state, "The Fillmore, San Francisco, CA" finds only a Shake Shack;
+    /// without it, the Fillmore.
+    public static func searches(name: String, city: String, state: String?) -> [String] {
+        let short = "\(name), \(city)"
+        guard let state, !state.isEmpty else { return [short] }
+        return ["\(short), \(state)", short]
+    }
+
     /// Whether a place Apple Maps found is this venue: the same city, and every
     /// word of one name in the other ("Red Rocks Amphitheatre" is Apple's
     /// "Red Rocks Park and Amphitheatre"). Anything else isn't shown as the venue.
@@ -106,7 +115,7 @@ public enum VenueDetails {
 /// "Morrison, CO" or "London, UK" in `city`; venues, their keys and
 /// `venue-info` take the city by itself. The web twin is `showPlace`
 /// (lib/venueDetails.js); `fixtures/venues/show-places.json` checks both.
-public struct ShowPlace: Equatable, Sendable {
+public struct ShowPlace: Hashable, Sendable {
     public var city = ""
     public var state = ""
     public var country = ""
@@ -160,11 +169,10 @@ public struct ShowPlace: Equatable, Sendable {
 }
 
 public extension VenueService {
-    /// Ticketmaster's side of the venue, or nil when it has none.
-    static func visitInfo(name: String, city: String, state: String?, country: String?, api: APIClient) async throws(APIError) -> VenueVisitInfo? {
+    /// Ticketmaster's side of the venue, and the city's place without one.
+    static func visitInfo(name: String, city: String, state: String?, country: String?, api: APIClient) async throws(APIError) -> VenueVisitAnswer {
         struct Body: Encodable, Sendable { var name: String; var city: String; var state: String?; var country: String? }
-        struct Answer: Decodable, Sendable { var venue: VenueVisitInfo? }
-        guard !name.isEmpty, !city.isEmpty else { return nil }
-        return try await api.post("venue-info", Body(name: name, city: city, state: state, country: country), as: Answer.self).venue
+        guard !name.isEmpty, !city.isEmpty else { return VenueVisitAnswer() }
+        return try await api.post("venue-info", Body(name: name, city: city, state: state, country: country), as: VenueVisitAnswer.self)
     }
 }

@@ -82,6 +82,7 @@ The star and the number are both in primary text, as the show card draws them. N
 | `LoadingState` | Waiting. | "Loading your shows…", always with the ellipsis. |
 | `ProfileHeader` | You on Me, a friend on their screen. | Avatar, name, @handle, optional detail line and tag, optional share button, then their tiles. |
 | `Notice` | A one-off message inside a page ("Saved on this iPhone"). | |
+| `ShowVenueSections` | The map, nearby and before you go for a show that hasn't happened: an upcoming show's page and `UpcomingDateSheet`. | Always a map or a line saying why not, never a gap. A 220pt placeholder while it loads. |
 | Segmented control | The system `Picker(.segmented)`, as it is (`BrandBars` gives it the font). | |
 
 ## Words

@@ -151,8 +151,8 @@ struct ShowMapScreen: View {
         guard case .city = selection else { return }
         var found: [PlacesMap.VenuePin] = []
         for venue in venues.prefix(10) {
-            guard let at = await VenuePlaces.locate(name: venue.name, city: venue.city, state: venue.state, info: nil) else { continue }
-            found.append(PlacesMap.VenuePin(id: venue.id, name: venue.name, latitude: at.latitude, longitude: at.longitude))
+            guard let at = await VenuePlaces.locate(name: venue.name, city: venue.city, state: venue.state, answer: nil).nearbyCenter else { continue }
+            found.append(PlacesMap.VenuePin(id: venue.id, name: venue.name, latitude: at.lat, longitude: at.lng))
         }
         if !Task.isCancelled { venuePins = found }
     }

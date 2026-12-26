@@ -8,20 +8,41 @@ import SwiftUI
 // finds the places around it, from the venue's own coordinates: the app never
 // asks where you are.
 
-/// Where the venue is: Ticketmaster's coordinates, else the place Apple Maps
-/// has under that name in that city. Nothing when neither is sure.
+/// Asks Apple Maps about a venue. What to show for the answers is
+/// `VenueMapState` and `VenueNearbyState` in Core.
 @MainActor
 enum VenuePlaces {
-    static func locate(name: String, city: String, state: String?, info: VenueVisitInfo?) async -> CLLocationCoordinate2D? {
-        if let lat = info?.lat, let lng = info?.lng { return CLLocationCoordinate2D(latitude: lat, longitude: lng) }
-        guard !city.isEmpty else { return nil }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = [name, city, state ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
-        request.resultTypes = .pointOfInterest
-        guard let items = try? await MKLocalSearch(request: request).start().mapItems else { return nil }
-        return items.first {
-            VenueDetails.isSamePlace(name: name, city: city, foundName: $0.name, foundCity: $0.placemark.locality)
-        }?.placemark.coordinate
+    /// Where the venue is: Ticketmaster's coordinates, else the place Apple
+    /// Maps has under that name in that city, else the city.
+    static func locate(name: String, city: String, state: String?, answer: VenueVisitAnswer?) async -> VenueMapState {
+        if answer?.venue?.lat != nil, answer?.venue?.lng != nil { return .decide(answer: answer, search: .none) }
+        return .decide(answer: answer, search: await search(name: name, city: city, state: state))
+    }
+
+    private static func search(name: String, city: String, state: String?) async -> VenueSearch {
+        guard !name.isEmpty, !city.isEmpty else { return .none }
+        for query in VenueDetails.searches(name: name, city: city, state: state) {
+            let request = MKLocalSearch.Request()
+            request.naturalLanguageQuery = query
+            request.resultTypes = .pointOfInterest
+            guard let items = await items(MKLocalSearch(request: request)) else { return .failed }
+            if let match = items.first(where: {
+                VenueDetails.isSamePlace(name: name, city: city, foundName: $0.name, foundCity: $0.placemark.locality)
+            }) {
+                return .found(GeoPoint(lat: match.placemark.coordinate.latitude, lng: match.placemark.coordinate.longitude))
+            }
+        }
+        return .none
+    }
+
+    /// What a search found; nil when Apple Maps couldn't be reached. It
+    /// reports finding nothing as an error of its own.
+    private static func items(_ search: MKLocalSearch) async -> [MKMapItem]? {
+        do {
+            return try await search.start().mapItems
+        } catch {
+            return (error as? MKError)?.code == .placemarkNotFound ? [] : nil
+        }
     }
 
     struct Nearby: Identifiable {
@@ -33,17 +54,22 @@ enum VenuePlaces {
         }
     }
 
-    /// The nearest places of one kind within about a ten minute walk.
-    static func nearby(_ center: CLLocationCoordinate2D, _ kinds: [MKPointOfInterestCategory], except name: String) async -> [Nearby] {
-        let request = MKLocalPointsOfInterestRequest(center: center, radius: 800)
+    /// The nearest places of one kind within about a ten minute walk; nil
+    /// when Apple Maps couldn't be reached.
+    static func nearby(_ center: GeoPoint, _ kinds: [MKPointOfInterestCategory], except name: String) async -> [Nearby]? {
+        let request = MKLocalPointsOfInterestRequest(center: center.coordinate, radius: 800)
         request.pointOfInterestFilter = MKPointOfInterestFilter(including: kinds)
-        guard let items = try? await MKLocalSearch(request: request).start().mapItems else { return [] }
-        let here = CLLocation(latitude: center.latitude, longitude: center.longitude)
+        guard let items = await items(MKLocalSearch(request: request)) else { return nil }
+        let here = CLLocation(latitude: center.lat, longitude: center.lng)
         return items
             .filter { ($0.name ?? "").isEmpty == false && VenueDetails.isSamePlace(name: name, city: "x", foundName: $0.name, foundCity: "x") == false }
             .map { Nearby(item: $0, meters: here.distance(from: CLLocation(latitude: $0.placemark.coordinate.latitude, longitude: $0.placemark.coordinate.longitude))) }
             .sorted { $0.meters < $1.meters }
     }
+}
+
+private extension GeoPoint {
+    var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
 }
 
 struct VenueLocationSection: View {
@@ -54,7 +80,9 @@ struct VenueLocationSection: View {
     let place: String
     let venue: VenueInfo?
     let info: VenueVisitInfo?
-    let coordinate: CLLocationCoordinate2D?
+    let map: VenueMapState
+    var retry: () -> Void = {}
+    private static let mapHeight: CGFloat = 220
 
     var body: some View {
         let address = VenueDetails.addressLine(venue, info)
@@ -62,16 +90,7 @@ struct VenueLocationSection: View {
             VStack(alignment: .leading, spacing: Space.x2) {
                 SectionHeader("Location")
                 VStack(alignment: .leading, spacing: Space.x3) {
-                    if let coordinate {
-                        Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: 900, longitudinalMeters: 900)),
-                            interactionModes: [.pan, .zoom]) {
-                            Marker(name, coordinate: coordinate).tint(Color.brand)
-                        }
-                        .mapStyle(.standard(pointsOfInterest: .including([.restaurant, .nightlife, .brewery, .cafe, .parking, .publicTransport])))
-                        .frame(height: 220)
-                        .clipShape(RoundedRectangle.brand(Radius.card))
-                        .accessibilityLabel("Map of \(name)")
-                    }
+                    mapOrMessage
                     Label(address ?? place, systemImage: "mappin.and.ellipse")
                         .font(.jakarta(size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Color.textSecondary)
@@ -98,6 +117,48 @@ struct VenueLocationSection: View {
                 .brandCard(radius: Radius.card)
             }
         }
+    }
+
+    @ViewBuilder private var mapOrMessage: some View {
+        switch map {
+        case .hidden:
+            EmptyView()
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.mapHeight)
+                .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.card))
+                .accessibilityLabel("Loading the map")
+        case .venue(let point):
+            Map(initialPosition: .region(MKCoordinateRegion(center: point.coordinate, latitudinalMeters: 900, longitudinalMeters: 900)),
+                interactionModes: [.pan, .zoom]) {
+                Marker(name, coordinate: point.coordinate).tint(Color.brand)
+            }
+            .mapStyle(.standard(pointsOfInterest: .including([.restaurant, .nightlife, .brewery, .cafe, .parking, .publicTransport])))
+            .frame(height: Self.mapHeight)
+            .clipShape(RoundedRectangle.brand(Radius.card))
+            .accessibilityLabel("Map of \(name)")
+        case .city(let point):
+            Map(initialPosition: .region(MKCoordinateRegion(center: point.coordinate, latitudinalMeters: 9000, longitudinalMeters: 9000)),
+                interactionModes: [.pan, .zoom])
+                .mapStyle(.standard(pointsOfInterest: .excludingAll))
+                .frame(height: Self.mapHeight)
+                .clipShape(RoundedRectangle.brand(Radius.card))
+                .accessibilityLabel("Map of \(place)")
+            message("We couldn't find the exact spot, so this is a map of \(place).")
+        case .notFound:
+            message("We couldn't find this venue on the map. Check its name and city, or use Directions.")
+        case .unreachable:
+            message("The map couldn't load. Check your connection.")
+            Button("Try again", action: retry).buttonStyle(.brandTertiary)
+        }
+    }
+
+    private func message(_ text: String) -> some View {
+        Text(text)
+            .font(.jakarta(size: 14, relativeTo: .subheadline))
+            .foregroundStyle(Color.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -151,22 +212,35 @@ struct VenueVisitSection: View {
     }
 }
 
-/// Bars and restaurants around the venue, from Apple Maps. Nothing when it
-/// finds none or can't be reached.
+/// Bars and restaurants around the venue, from Apple Maps, or a line saying
+/// it found none or couldn't be reached.
 struct VenueNearbySection: View {
     let name: String
-    let coordinate: CLLocationCoordinate2D
+    let center: GeoPoint
     @State private var bars: [VenuePlaces.Nearby] = []
     @State private var restaurants: [VenuePlaces.Nearby] = []
+    @State private var state = VenueNearbyState.loading
+    @State private var attempt = 0
     @State private var showBars = true
     @State private var showAll = false
     private static let first = 5
 
+    private struct Search: Hashable { var center: GeoPoint; var attempt: Int }
+
     var body: some View {
         let list = showBars ? bars : restaurants
         VStack(alignment: .leading, spacing: Space.x2) {
-            if !bars.isEmpty || !restaurants.isEmpty {
-                SectionHeader("Nearby")
+            SectionHeader("Nearby")
+            switch state {
+            case .loading:
+                LoadingState("Looking for bars and restaurants").brandCard(radius: Radius.card)
+            case .nothing:
+                message("Apple Maps has no bars or restaurants within a ten minute walk.")
+            case .unreachable:
+                message("Apple Maps couldn't be reached. Check your connection.") {
+                    Button("Try again") { attempt += 1 }.buttonStyle(.brandTertiary)
+                }
+            case .places:
                 if !bars.isEmpty && !restaurants.isEmpty {
                     HStack(spacing: Space.x2) {
                         Chip("Bars", state: showBars ? .selected : .unselected) { showBars = true; showAll = false }
@@ -207,50 +281,91 @@ struct VenueNearbySection: View {
                     .foregroundStyle(Color.textMuted)
             }
         }
-        .task(id: "\(coordinate.latitude),\(coordinate.longitude)") {
-            bars = await VenuePlaces.nearby(coordinate, [.nightlife, .brewery, .winery], except: name)
-            restaurants = await VenuePlaces.nearby(coordinate, [.restaurant, .cafe], except: name)
+        .task(id: Search(center: center, attempt: attempt)) {
+            state = .loading
+            let foundBars = await VenuePlaces.nearby(center, [.nightlife, .brewery, .winery], except: name)
+            let foundRestaurants = await VenuePlaces.nearby(center, [.restaurant, .cafe], except: name)
+            guard !Task.isCancelled else { return }
+            bars = foundBars ?? []
+            restaurants = foundRestaurants ?? []
             showBars = !bars.isEmpty
+            state = .decide(bars: foundBars?.count, restaurants: foundRestaurants?.count)
         }
+    }
+
+    private func message(_ text: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
+        VStack(alignment: .leading, spacing: Space.x2) {
+            Text(text)
+                .font(.jakarta(size: 14, relativeTo: .subheadline))
+                .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            action()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard(radius: Radius.card)
     }
 }
 
-/// The venue of a show you haven't been to yet (4.2.13): the venue page's
-/// map, directions, visiting details and nearby places, on the show itself.
-/// Nothing without a venue and a city.
+/// The venue of a show you haven't been to yet (4.2.13): the map and
+/// directions, what's nearby, then what to know before you go. It always
+/// says why when there's no map (4.2.18).
 struct ShowVenueSections: View {
     @Environment(SessionStore.self) private var session
     let name: String
     let place: ShowPlace
+    /// Opens the show to add its city. Without it (someone else's listing)
+    /// a missing city is only said.
+    let addCity: (() -> Void)?
     @State private var venue: VenueInfo?
     @State private var visit: VenueVisitInfo?
-    @State private var coordinate: CLLocationCoordinate2D?
+    @State private var map = VenueMapState.loading
+    @State private var attempt = 0
 
-    init(venue: String, city: String, state: String? = nil, country: String? = nil) {
+    init(venue: String, city: String, state: String? = nil, country: String? = nil, addCity: (() -> Void)? = nil) {
         name = venue.trimmingCharacters(in: .whitespacesAndNewlines)
         place = ShowPlace(city: city, state: state, country: country)
+        self.addCity = addCity
     }
 
     var body: some View {
-        if !name.isEmpty, !place.city.isEmpty {
-            VStack(alignment: .leading, spacing: Space.x6) {
-                VenueLocationSection(name: name, place: place.label, venue: venue, info: visit, coordinate: coordinate)
-                VenueVisitSection(venue: venue, info: visit)
-                if let coordinate { VenueNearbySection(name: name, coordinate: coordinate) }
+        if name.isEmpty {
+            Notice(title: "No venue listed", text: "There's no map until the venue is known.", symbol: "map", tint: .textSecondary)
+        } else if place.city.isEmpty {
+            if let addCity {
+                Notice(title: "No map yet", text: "Add the city to see the map and what's nearby.", symbol: "map", tint: .brand,
+                       action: ("Add city", addCity))
+            } else {
+                Notice(title: "No city listed", text: "There's no map until the city is known.", symbol: "map", tint: .textSecondary)
             }
-            .task(id: "\(session.user?.uid ?? "")|\(name)|\(place.label)") { await load() }
+        } else {
+            VStack(alignment: .leading, spacing: Space.x6) {
+                VenueLocationSection(name: name, place: place.label, venue: venue, info: visit, map: map) { attempt += 1 }
+                if let center = map.nearbyCenter { VenueNearbySection(name: name, center: center) }
+                VenueVisitSection(venue: venue, info: visit)
+            }
+            .task(id: "\(session.user?.uid ?? "")|\(name)|\(place.label)|\(attempt)") { await load() }
         }
     }
 
     /// Each part on its own: a failure leaves the address line and directions.
     private func load() async {
-        (venue, visit, coordinate) = (nil, nil, nil)
+        (venue, visit, map) = (nil, nil, .loading)
         guard session.user != nil else { return }
         let state = place.state.isEmpty ? nil : place.state
-        if let key = VenueNames.venueKey(name: name, city: place.city) { venue = try? await VenueService.venue(key) }
-        visit = try? await VenueService.visitInfo(name: name, city: place.city, state: state,
-                                                  country: place.country.isEmpty ? nil : place.country, api: session.api)
+        let country = place.country.isEmpty ? nil : place.country
+        let (name, city, api) = (self.name, place.city, session.api)
+        async let own = Self.venue(name: name, city: city)
+        let answer = try? await VenueService.visitInfo(name: name, city: city, state: state, country: country, api: api)
         guard !Task.isCancelled else { return }
-        coordinate = await VenuePlaces.locate(name: name, city: place.city, state: state ?? visit?.state, info: visit)
+        visit = answer?.venue
+        let found = await VenuePlaces.locate(name: name, city: city, state: state ?? visit?.state, answer: answer)
+        guard !Task.isCancelled else { return }
+        map = found
+        venue = await own
+    }
+
+    private static func venue(name: String, city: String) async -> VenueInfo? {
+        guard let key = VenueNames.venueKey(name: name, city: city) else { return nil }
+        return try? await VenueService.venue(key)
     }
 }
