@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The one chip (DESIGN-RULES.md), in three states: `.selected` (filled
+/// The one chip (DESIGN-RULES.md), in these states: `.selected` (filled
 /// green), `.unselected` (outlined), `.info` (green tint: a count or a
-/// link). Compact to look at, with a 44pt tap area. A chip that removes
-/// something shows an "×". `Tag` stays the label that isn't a button
-/// ("gap 97", "debut", "Friend").
+/// link), `.highlight` (amber tint: a show's night in a run). Compact to
+/// look at, with a 44pt tap area. A chip that removes something shows an
+/// "×". `Tag` stays the label that isn't a button ("gap 97", "debut",
+/// "Friend").
 public struct Chip: View {
-    public enum State: Sendable { case selected, unselected, info }
+    public enum State: Sendable { case selected, unselected, info, highlight }
 
     public let title: String
     public var systemImage: String?
@@ -77,6 +78,7 @@ public struct ChipLabel: View {
         case .selected: .onAccent
         case .unselected: .textPrimary
         case .info: .brandText
+        case .highlight: .amber
         }
     }
 
@@ -85,12 +87,13 @@ public struct ChipLabel: View {
         case .selected: .brand
         case .unselected: .surface
         case .info: .brandSubtle
+        case .highlight: .amberSubtle
         }
     }
 
     private var border: Color {
         switch state {
-        case .selected, .info: .clear
+        case .selected, .info, .highlight: .clear
         case .unselected: .borderActive
         }
     }
@@ -106,6 +109,7 @@ public struct ChipLabel: View {
         FlowLayout {
             Chip("Red Rocks runs", state: .info, removable: true) {}
             Chip("Fall Tour 2025", systemImage: "map", state: .info) {}
+            Chip("Night 2 of 3", state: .highlight) {}
         }
     }
     .padding()

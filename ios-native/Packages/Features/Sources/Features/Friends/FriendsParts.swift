@@ -11,11 +11,13 @@ struct PersonRef: Identifiable, Hashable {
     var id: String { uid }
 }
 
-/// A photo when there is one, else the first letter of the name.
+/// A photo when there is one, else the first letter of the name: green, or
+/// dark on amber for you (Me and your profile photo).
 struct PersonAvatar: View {
     let name: String
     var photoURL: String?
     var size: CGFloat = 40
+    var isYou = false
 
     var body: some View {
         Group {
@@ -36,11 +38,11 @@ struct PersonAvatar: View {
 
     private var initial: some View {
         Circle()
-            .fill(Color.brand.opacity(0.25))
+            .fill(isYou ? Color.amber : Color.brand.opacity(0.25))
             .overlay(
                 Text(name.first.map { String($0).uppercased() } ?? "?")
                     .font(.jakarta(fixedSize: size * 0.42, weight: .semibold))
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(isYou ? Color.onAccent : Color.brand)
             )
     }
 }

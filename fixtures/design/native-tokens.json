@@ -1,17 +1,17 @@
 {
-  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, with bgBase and surface used the other way round since 4.0.100 (the screen darker than the cards, so cards sit above it) and a neutral hairline. Plus native-only bustout, attention, onAccent, onBustout, brandText and verified. textMuted and danger are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). Dark only for now.",
+  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, with the web's surfaces and green hairline since 4.2.16 (4.0.100 to 4.2.15 used bgBase and surface the other way round, and a neutral hairline). Plus native-only bustout, attention, onAccent, onBustout, brandText and verified. textMuted, danger and cover are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). Dark only for now.",
   "colors": [
     {
       "name": "bgBase",
-      "hex": "#1F1F3A",
+      "hex": "#2A2A4E",
       "alpha": 1,
-      "use": "Screen background, the darkest level (the web's --bg-surface, used here behind the cards)"
+      "use": "Screen background (--bg-base)"
     },
     {
       "name": "surface",
-      "hex": "#2A2A4E",
+      "hex": "#1F1F3A",
       "alpha": 1,
-      "use": "Raised surface: cards, rows, sheets' rows, tiles (the web's --bg-base, raised here)"
+      "use": "Cards, rows, sheets' rows, tiles: darker than the screen, as on the web (--bg-surface)"
     },
     {
       "name": "surfaceHover",
@@ -21,9 +21,9 @@
     },
     {
       "name": "borderSubtle",
-      "hex": "#FFFFFF",
-      "alpha": 0.07,
-      "use": "Separators and hairline card and tile edges: white at 7%, neutral"
+      "hex": "#10B981",
+      "alpha": 0.15,
+      "use": "Separators and hairline card and tile edges: green at 15% (--border-subtle)"
     },
     {
       "name": "borderActive",
@@ -90,6 +90,18 @@
       "hex": "#FFB700",
       "alpha": 0.12,
       "use": "Amber at 12% (--amber-subtle)"
+    },
+    {
+      "name": "cover",
+      "hex": "#E879F9",
+      "alpha": 1,
+      "use": "Covers and jam charts in a setlist: the web's --accent-purple #D946EF lightened to pass 4.5:1 on surfaceHover"
+    },
+    {
+      "name": "seen",
+      "hex": "#4BC86A",
+      "alpha": 1,
+      "use": "\"Seen N×\" in a setlist (--success)"
     },
     {
       "name": "attention",

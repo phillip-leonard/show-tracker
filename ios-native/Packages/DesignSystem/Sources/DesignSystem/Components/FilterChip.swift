@@ -22,7 +22,7 @@ public struct FilterChip: View {
                     .font(.system(size: 10, weight: .bold))
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(Color.brand)
+            .foregroundStyle(Color.brandText)
             .padding(.horizontal, Space.x3)
             .padding(.vertical, 6)
             .background(Color.brandSubtle, in: RoundedRectangle.brand(Radius.lg))

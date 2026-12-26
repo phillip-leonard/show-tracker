@@ -358,7 +358,7 @@ private struct MeProfileHeader: View {
                     .scaledToFit()
                     .foregroundStyle(Color.brand)
             } else {
-                PersonAvatar(name: name, photoURL: profile?.photoURL, size: ProfileHeader<EmptyView, EmptyView>.avatarSize)
+                PersonAvatar(name: name, photoURL: profile?.photoURL, size: ProfileHeader<EmptyView, EmptyView>.avatarSize, isYou: true)
             }
         } accessory: {
             if let shareURL {

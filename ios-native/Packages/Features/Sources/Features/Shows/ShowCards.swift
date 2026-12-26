@@ -311,7 +311,7 @@ struct UpcomingCard: View {
         let countdown = ShowCardFacts.countdown(show.date, today: today)
         let friends = show.taggedFriendUids.count
         HStack(alignment: .top, spacing: Space.x3) {
-            DateBlock(date: show.date)
+            DateBlock(date: show.date, upcoming: true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(show.artist.isEmpty ? "Unknown band" : show.artist)
                     .font(.jakarta(size: 17, weight: .bold, relativeTo: .headline))

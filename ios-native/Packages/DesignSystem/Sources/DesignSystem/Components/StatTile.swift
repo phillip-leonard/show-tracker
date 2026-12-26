@@ -11,6 +11,8 @@ public struct StatTile: View {
         public var label: String
         /// Green for the headline number; `textPrimary` otherwise.
         public var accent: Bool
+        /// Amber for a second rating (your venue rating), over `accent`.
+        public var amber: Bool
         /// A line under the label ("Red Rocks" under a first-seen date).
         public var detail: String?
         /// Orange for a gap ("gap 97"), over `accent`.
@@ -24,11 +26,12 @@ public struct StatTile: View {
         public var hint: String?
         public var id: String { key ?? label }
 
-        public init(value: String, label: String, accent: Bool = false, detail: String? = nil, gap: Bool = false,
+        public init(value: String, label: String, accent: Bool = false, amber: Bool = false, detail: String? = nil, gap: Bool = false,
                     spoken: String? = nil, key: String? = nil, hint: String? = nil) {
             self.value = value
             self.label = label
             self.accent = accent
+            self.amber = amber
             self.detail = detail
             self.gap = gap
             self.spoken = spoken
@@ -73,7 +76,7 @@ public struct StatTile: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
                 Text(model.value)
                     .font(.tileCount)
-                    .foregroundStyle(model.gap ? Color.bustout : model.accent ? Color.brand : Color.textPrimary)
+                    .foregroundStyle(model.gap ? Color.bustout : model.amber ? Color.amber : model.accent ? Color.brand : Color.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if tappable {
