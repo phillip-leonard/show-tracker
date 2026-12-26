@@ -104,10 +104,13 @@ public enum UpcomingShowRules {
     /// (trimmed, any case) on the same day.
     public static func duplicate(of input: UpcomingInput, in shows: [UpcomingShow]) -> UpcomingShow? {
         let f = fields(input)
-        let band = (f["artist"]?.stringValue ?? "").lowercased()
+        let band = bandKey(input.artist)
         let date = f["date"]?.stringValue ?? ""
-        return shows.first { $0.artist.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == band && $0.date == date }
+        return shows.first { bandKey($0.artist) == band && $0.date == date }
     }
+
+    /// A band's name for telling two upcoming shows apart: trimmed, any case.
+    static func bandKey(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
     /// "I went" opens the morning after: the day itself still counts as upcoming.
     public static func canMarkAttended(_ show: UpcomingShow, today: String = ShowDate.today()) -> Bool {

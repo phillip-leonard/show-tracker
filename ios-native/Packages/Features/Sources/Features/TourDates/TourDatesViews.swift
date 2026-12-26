@@ -14,7 +14,7 @@ struct TourDatesScreen: View {
     @State private var problem: String?
     @State private var band: String?
     @State private var nearOnly = false
-    @State private var picked: PickedTourDate?
+    @State private var flow = TourDateFlow()
 
     private var follows: [FollowedBand] { session.profile?.favoriteArtists ?? [] }
 
@@ -23,7 +23,7 @@ struct TourDatesScreen: View {
             .navigationTitle("Tour dates")
             .navigationBarTitleDisplayMode(.inline)
             .task(id: follows.map(\.name)) { await load() }
-            .sheet(item: $picked) { UpcomingDateSheet(picked: $0) }
+            .tourDateList(flow)
     }
 
     @ViewBuilder
@@ -76,7 +76,7 @@ struct TourDatesScreen: View {
             ForEach(months) { month in
                 Section {
                     ForEach(month.rows) { row in
-                        TourDateRow(date: row.date, band: row.band) { picked = PickedTourDate(band: row.band, date: row.date) }
+                        TourDateRow(picked: PickedTourDate(band: row.band, date: row.date), flow: flow)
                     }
                 } header: {
                     SectionHeader(month.title)
@@ -124,27 +124,42 @@ struct TourDatesScreen: View {
 }
 
 /// One upcoming date: the day, the band (left out on that band's own page),
-/// the venue and city, where it came from, and its link. Tapping the date
-/// opens it (`UpcomingDateSheet`); the link keeps its own button.
+/// the venue and city, where it came from, its link and "I'm going".
+/// Tapping the date opens it (`UpcomingDateSheet`).
 struct TourDateRow: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
-    let date: TourDate
-    var band: String?
-    let open: () -> Void
+    let picked: PickedTourDate
+    var namesBand = true
+    let flow: TourDateFlow
+
+    private var date: TourDate { picked.date }
+    private var band: String? { namesBand ? picked.band : nil }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Space.x2) {
+            row
+            if flow.offer == picked { TicketOffer(picked: picked, flow: flow, onCard: true) }
+        }
+    }
+
+    private var row: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x2)) : AnyLayout(HStackLayout(spacing: Space.x3))
-        layout {
-            Button(action: open) { text }
+        return layout {
+            Button { flow.opened = picked } label: { text }
                 .buttonStyle(.plain)
                 .accessibilityLabel(spoken)
                 .accessibilityHint("Shows the map and what's nearby")
-            if let link = date.link {
-                Button(date.linkTitle) { router.show(link) }
-                    .buttonStyle(.brandTertiary)
-                    .accessibilityLabel("\(date.linkTitle), \(band ?? date.venue ?? ""), \(ShowDateFormat.spoken(date.date))")
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
+                if let link = date.link {
+                    Button(date.linkTitle) { flow.show(link, for: picked) }
+                        .accessibilityLabel("\(date.linkTitle), \(band ?? date.venue ?? ""), \(ShowDateFormat.spoken(date.date))")
+                }
+                // The question has its own "I'm going".
+                if flow.offer != picked { GoingButton(picked: picked, flow: flow) { router.push(.upcomingShow(id: $0)) } }
             }
+            .buttonStyle(.brandTertiary)
+            .fixedSize()
         }
     }
 
@@ -199,7 +214,7 @@ struct BandTourDatesSection: View {
     let name: String
     @State private var dates: BandTourDates?
     @State private var showAll = false
-    @State private var picked: PickedTourDate?
+    @State private var flow = TourDateFlow()
     private static let first = 5
 
     private var follows: [FollowedBand] { session.profile?.favoriteArtists ?? [] }
@@ -216,7 +231,7 @@ struct BandTourDatesSection: View {
                     VStack(spacing: 0) {
                         let shown = showAll ? dates.dates : Array(dates.dates.prefix(Self.first))
                         ForEach(shown, id: \.self) { d in
-                            TourDateRow(date: d) { picked = PickedTourDate(band: name, date: d) }.padding(.vertical, Space.x2)
+                            TourDateRow(picked: PickedTourDate(band: name, date: d), namesBand: false, flow: flow).padding(.vertical, Space.x2)
                             if d != shown.last { Divider() }
                         }
                     }
@@ -233,7 +248,7 @@ struct BandTourDatesSection: View {
                 }
             }
         }
-        .sheet(item: $picked) { UpcomingDateSheet(picked: $0) }
+        .tourDateList(flow)
         .task(id: follows.map(\.name)) {
             guard let uid = session.user?.uid, BandFollows.isFollowing(name, in: follows) else { return }
             if let answer = try? await TourDatesService.shared.load(uid: uid, follows: follows, api: session.api) {

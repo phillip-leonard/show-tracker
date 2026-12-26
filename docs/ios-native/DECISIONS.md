@@ -630,3 +630,14 @@ Phillip's call: an upcoming show always has a map or says why not. Before this t
 - **A listed tour date opens a sheet** (`UpcomingDateSheet`) with the same sections and its ticket link. The link on the row still opens straight away.
 - **No location permission.** Everything is measured from the venue.
 - **Screenshots** of each state are in [`screenshots/upcoming-map/`](screenshots/upcoming-map/).
+
+## Adding a show you have tickets for (2026-12-26, native 4.2.19)
+
+Phillip's call: a show still to come is as quick to add as one you went to. Every way in ends at `store.addUpcoming`, and the same band on the same day is never listed twice.
+
+- **The add sheet has two headings,** "A show you went to" and "A show you have tickets for". From Upcoming the second comes first. Scanning is under both.
+- **A scanned ticket goes where its date says** (`ScannedShow.destination`): before today to your shows, otherwise to Upcoming. Each row says which before anything is added. Today counts as upcoming, as it does everywhere else: "I went" opens the next morning. Accounts only and the daily limit are unchanged.
+- **"I'm going"** is on every listed tour date and in `UpcomingDateSheet`. It opens the form filled in, to check first. A date already listed says "On your list" and opens it. `source` is `ticketmaster` only for Ticketmaster's dates, and `sourceEventId` stays empty. The ticket link is dropped if the band or day is changed in the form.
+- **"Got tickets?"** shows under a date after its ticket page closes, once per date while the app runs and never for a show on the list (`TicketOffers`). It asks; the app can't know whether anyone bought a ticket.
+- **After a single add the new show opens,** where its map is.
+- **Two tickets for one night in one scan** are one show: the store remembers what it just saved until the list has it.
