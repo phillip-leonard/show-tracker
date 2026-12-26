@@ -23,6 +23,14 @@ public enum UpcomingSaveOutcome: Equatable, Sendable {
     case problem(String)
     /// The same band on the same day is already listed.
     case duplicate(existingId: String)
+
+    /// The show to open: the new one, or the one already there.
+    public var showId: String? {
+        switch self {
+        case .saved(let id), .duplicate(let id): id
+        case .problem: nil
+        }
+    }
 }
 
 // Adding shows (Stage 1, Part 4): every new show is an input sent to
@@ -323,12 +331,15 @@ extension ShowsStore {
         if let problem = UpcomingShowRules.problem(input) { return .problem(problem) }
         if let existing = UpcomingShowRules.duplicate(of: input, in: upcoming) { return .duplicate(existingId: existing.id) }
         let ref = await upcomingCollection(uid).document()
+        if let justSaved = recentUpcoming.duplicate(of: input) { return .duplicate(existingId: justSaved) }
         let doc = Self.firestoreData(UpcomingShowRules.newRecord(input, now: .null), timestamps: ["createdAt", "updatedAt"])
         guard self.uid == uid else { return .problem("Sign in to add shows.") }
+        let id = ref.documentID
+        recentUpcoming.remember(id: id, input)
         Task { [weak self] in
-            do { try await ref.setData(doc) } catch { self?.writeProblem = "The upcoming show wasn't saved. \(error.localizedDescription)" }
+            do { try await ref.setData(doc) } catch { self?.recentUpcoming.forget(id: id); self?.writeProblem = "The upcoming show wasn't saved. \(error.localizedDescription)" }
         }
-        return .saved(id: ref.documentID)
+        return .saved(id: id)
     }
 
     /// An edit (`upcomingUpdate`): every field, so a cleared one is cleared.
@@ -338,6 +349,7 @@ extension ShowsStore {
         if let existing = UpcomingShowRules.duplicate(of: input, in: upcoming.filter { $0.id != id }) {
             return .duplicate(existingId: existing.id)
         }
+        recentUpcoming.forget(id: id)
         let ref = await upcomingCollection(uid).document(id)
         let doc = Self.firestoreData(UpcomingShowRules.update(input, now: .null), timestamps: ["updatedAt"])
         let tagged = !(upcomingShow(id: id)?.taggedFriendUids.isEmpty ?? true)
@@ -354,6 +366,7 @@ extension ShowsStore {
 
     public func deleteUpcoming(id: String) {
         guard let uid else { return }
+        recentUpcoming.forget(id: id)
         let tagged = !(upcomingShow(id: id)?.taggedFriendUids.isEmpty ?? true)
         Task { [weak self] in
             do {

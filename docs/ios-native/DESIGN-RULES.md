@@ -81,7 +81,8 @@ The star and the number are both in primary text, as the show card draws them. N
 | `UnavailableState`, `EmptyState.search(query)` | An empty or failed state with its own buttons, and a search with no results. | Not `ContentUnavailableView`, which draws its text in the system font. |
 | `LoadingState` | Waiting. | "Loading your shows…", always with the ellipsis. |
 | `ProfileHeader` | You on Me, a friend on their screen. | Avatar, name, @handle, optional detail line and tag, optional share button, then their tiles. |
-| `Notice` | A one-off message inside a page ("Saved on this iPhone"). | |
+| `Notice` | A one-off message inside a page ("Saved on this iPhone"). | `onCard` for one inside a card; `dismiss` adds an ×. |
+| `TourDateRow` with `TourDateFlow` | Any listed upcoming date. | `.tourDateList(flow)` on the screen gives every row its sheet, tickets, "I'm going" and "Got tickets?". |
 | `ShowVenueSections` | The map, nearby and before you go for a show that hasn't happened: an upcoming show's page and `UpcomingDateSheet`. | Always a map or a line saying why not, never a gap. A 220pt placeholder while it loads. |
 | Segmented control | The system `Picker(.segmented)`, as it is (`BrandBars` gives it the font). | |
 

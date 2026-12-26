@@ -113,13 +113,13 @@ public struct ScannedShow: Identifiable, Hashable, Sendable {
     public var date: String
     public var selected: Bool
 
-    public init(_ found: TicketScan.Found, today: String = ShowDate.today()) {
+    public init(_ found: TicketScan.Found) {
         artist = found.artist.trimmingCharacters(in: .whitespacesAndNewlines)
         venue = found.venue.trimmingCharacters(in: .whitespacesAndNewlines)
         city = found.city.trimmingCharacters(in: .whitespacesAndNewlines)
         date = ShowDate.isoDay(found.date)
         selected = true
-        selected = problem(today: today) == nil
+        selected = problem() == nil
     }
 
     public init(artist: String, venue: String, city: String, date: String, selected: Bool = true) {
@@ -127,12 +127,27 @@ public struct ScannedShow: Identifiable, Hashable, Sendable {
     }
 
     /// What has to be fixed before it can be added, or nil.
-    public func problem(today: String = ShowDate.today()) -> String? {
+    public func problem() -> String? {
         if artist.trimmingCharacters(in: .whitespaces).isEmpty { return "Add the band." }
         if venue.trimmingCharacters(in: .whitespaces).isEmpty { return "Add the venue." }
         if ShowDate.isoDay(date).isEmpty { return "Add the date." }
-        if ShowDate.isoDay(date) > today { return "This show hasn't happened yet. Add it as an upcoming show instead." }
         return nil
+    }
+
+    public enum Destination: Hashable, Sendable { case past, upcoming }
+
+    /// Where it's added: a show still to come to Upcoming, one that has been
+    /// to your shows. The day itself is still upcoming, as everywhere else
+    /// ("I went" opens the next morning). Nil without a date.
+    public func destination(today: String = ShowDate.today()) -> Destination? {
+        let day = ShowDate.isoDay(date)
+        return day.isEmpty ? nil : day < today ? .past : .upcoming
+    }
+
+    /// What's saved for one still to come.
+    public var upcomingInput: UpcomingInput {
+        let d = display
+        return UpcomingInput(artist: d.artist, venue: d.venue, city: d.city, date: d.date)
     }
 
     public var display: QueuedShow.Display {

@@ -41,14 +41,31 @@ import UIKit
     }
 
     @Test func aScannedShowIsPickedOnlyWhenItCanBeAdded() {
+        let full = ScannedShow(.init(artist: " Goose ", venue: "Red Rocks", date: "2026-06-12", city: "Morrison"))
+        #expect(full.selected && full.artist == "Goose" && full.problem() == nil)
+        #expect(ScannedShow(.init(artist: "Goose", venue: "", date: "2026-06-12", city: "")).problem() == "Add the venue.")
+        let noDate = ScannedShow(.init(artist: "Goose", venue: "Red Rocks", date: "sometime in June", city: ""))
+        #expect(!noDate.selected && noDate.date.isEmpty && noDate.problem() == "Add the date.")
+        #expect(noDate.destination() == nil, "nobody knows where it goes yet")
+    }
+
+    @Test func theDateDecidesWhereAScannedShowGoes() {
         let today = "2026-11-16"
-        let full = ScannedShow(.init(artist: " Goose ", venue: "Red Rocks", date: "2026-06-12", city: "Morrison"), today: today)
-        #expect(full.selected && full.artist == "Goose" && full.problem(today: today) == nil)
-        #expect(ScannedShow(.init(artist: "Goose", venue: "", date: "2026-06-12", city: ""), today: today).problem(today: today) == "Add the venue.")
-        let noDate = ScannedShow(.init(artist: "Goose", venue: "Red Rocks", date: "sometime in June", city: ""), today: today)
-        #expect(!noDate.selected && noDate.date.isEmpty && noDate.problem(today: today) == "Add the date.")
-        #expect(ScannedShow(.init(artist: "Goose", venue: "Red Rocks", date: "2026-12-31", city: ""), today: today).problem(today: today)?
-                .hasPrefix("This show hasn't happened yet") == true)
+        let batch = ["2026-11-15", "2026-11-16", "2026-11-17", "2027-06-12", "", "soon"].map {
+            ScannedShow(.init(artist: "Goose", venue: "Red Rocks", date: $0, city: "Morrison"))
+        }
+        #expect(batch.map { $0.destination(today: today) } == [.past, .upcoming, .upcoming, .upcoming, nil, nil])
+        #expect(batch.map(\.selected) == [true, true, true, true, false, false], "one still to come is picked, not an error")
+        var fixed = batch[4]
+        fixed.date = "2026-01-02"
+        #expect(fixed.destination(today: today) == .past)
+    }
+
+    @Test func oneStillToComeIsSavedAsAnyUpcomingShow() {
+        let input = ScannedShow(artist: " Goose ", venue: "Red Rocks", city: "Morrison", date: "2027-06-12").upcomingInput
+        #expect(input == UpcomingInput(artist: "Goose", venue: "Red Rocks", city: "Morrison", date: "2027-06-12"))
+        #expect(UpcomingShowRules.problem(input, today: "2027-06-12") == nil, "today still counts as upcoming")
+        #expect(UpcomingShowRules.fields(input)["source"] == .string("manual"))
     }
 
     @Test func aMatchSendsSetlistfmsSetlistOtherwiseTheReviewedFields() throws {

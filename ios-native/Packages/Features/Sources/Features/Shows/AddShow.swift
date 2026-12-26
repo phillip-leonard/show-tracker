@@ -12,6 +12,8 @@ struct AddShowSheet: View {
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    /// From Upcoming: "A show you have tickets for" comes first.
+    var ticketsFirst = false
     @State private var flow = AddFlow()
     @State private var upgrading = false
 
@@ -20,42 +22,7 @@ struct AddShowSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    NavigationLink { SetlistfmSearchView() } label: {
-                        row("Search setlist.fm", "Find the night and its setlist.", "magnifyingglass")
-                    }
-                    NavigationLink { ManualShowForm() } label: {
-                        row("Add by hand", "Band, venue and date. The setlist comes from the band's archive when it has one.", "square.and.pencil")
-                    }
-                    if isGuest {
-                        Button { upgrading = true } label: {
-                            row("Scan a ticket", "Create an account to scan tickets.", "ticket")
-                        }
-                    } else {
-                        NavigationLink {
-                            ScanTicketView { route in
-                                dismiss()
-                                if let route { router.tab = .shows; router.paths[.shows, default: []].append(route) }
-                            }
-                        } label: {
-                            row("Scan a ticket", "A photo of a ticket stub, wristband or mobile ticket.", "ticket")
-                        }
-                    }
-                } header: { SectionHeader("A show you went to") }
-                .brandRow()
-
-                Section {
-                    NavigationLink {
-                        UpcomingForm(editing: nil) { id in
-                            dismiss()
-                            router.tab = .shows
-                            router.paths[.shows, default: []].append(.upcomingShow(id: id))
-                        }
-                    } label: {
-                        row("Add an upcoming show", "A show you have tickets for.", "calendar.badge.plus")
-                    }
-                }
-                .brandRow()
+                if ticketsFirst { ticketsSection; wentSection } else { wentSection; ticketsSection }
 
                 Section {
                     if isGuest {
@@ -78,11 +45,48 @@ struct AddShowSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .environment(flow)
-        .addOutcomeHandling(flow) { route in
-            dismiss()
-            if let route { router.tab = .shows; router.paths[.shows, default: []].append(route) }
-        }
+        .addOutcomeHandling(flow, finish: close)
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
+    }
+
+    private var wentSection: some View {
+        Section {
+            NavigationLink { SetlistfmSearchView() } label: {
+                row("Search setlist.fm", "Find the night and its setlist.", "magnifyingglass")
+            }
+            NavigationLink { ManualShowForm() } label: {
+                row("Add by hand", "Band, venue and date. The setlist comes from the band's archive when it has one.", "square.and.pencil")
+            }
+            scanRow("A photo of a ticket stub, wristband or mobile ticket.")
+        } header: { SectionHeader("A show you went to") }
+        .brandRow()
+    }
+
+    private var ticketsSection: some View {
+        Section {
+            NavigationLink {
+                UpcomingForm(editing: nil) { id in close(.upcomingShow(id: id)) }
+            } label: {
+                row("Add an upcoming show", "Its page has the map and what's nearby.", "calendar.badge.plus")
+            }
+            scanRow("A photo or screenshot of your ticket.")
+        } header: { SectionHeader("A show you have tickets for") }
+        .brandRow()
+    }
+
+    /// Under both headings: the ticket's date decides where each show goes.
+    @ViewBuilder private func scanRow(_ detail: String) -> some View {
+        if isGuest {
+            Button { upgrading = true } label: { row("Scan a ticket", "Create an account to scan tickets.", "ticket") }
+        } else {
+            NavigationLink { ScanTicketView(close: close) } label: { row("Scan a ticket", detail, "ticket") }
+        }
+    }
+
+    /// Closes the sheet and opens the show, when there is one to open.
+    private func close(_ route: AppRoute?) {
+        dismiss()
+        if let route { router.tab = .shows; router.paths[.shows, default: []].append(route) }
     }
 
     private func row(_ title: String, _ detail: String, _ symbol: String) -> some View {
