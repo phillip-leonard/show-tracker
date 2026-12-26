@@ -55,6 +55,8 @@ public struct StatTile: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     public let model: Model
     /// Drawn as a button: a chevron, and the pressed fill while held.
     let tappable: Bool
@@ -77,7 +79,8 @@ public struct StatTile: View {
                 Text(model.value)
                     .font(.tileCount)
                     .foregroundStyle(model.gap ? Color.bustout : model.amber ? Color.amber : model.accent ? Color.brand : Color.textPrimary)
-                    .lineLimit(1)
+                    // A date doesn't fit half a small iPhone at the largest sizes.
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     .minimumScaleFactor(0.6)
                 if tappable {
                     Spacer(minLength: 0)
@@ -95,7 +98,8 @@ public struct StatTile: View {
                 Text(detail)
                     .font(.jakarta(size: 12, relativeTo: .caption))
                     .foregroundStyle(Color.textMuted)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, maxHeight: .infinity, alignment: .topLeading)
@@ -122,15 +126,15 @@ struct StatTileButtonStyle: ButtonStyle {
     }
 }
 
-/// Tiles in a grid of 2 or 3 equal columns, never mixed (decided
-/// 2026-12-10): every tile in the app is the same width, and a last row
-/// that isn't full keeps its tiles at that width, on the left. Four tiles
-/// are 2 + 2; every other count is three across (seven are 3 + 3 + 1).
-/// Two across at accessibility text sizes. The tiles in a row share one
-/// height, so a label that wraps doesn't leave its neighbours short.
+/// Tiles in rows that each fill the full width, with no tile left alone
+/// (decided 2026-12-26): three across, ending in a row of two, or two rows
+/// of two when one would be left over. Seven are 3 + 2 + 2, eight 3 + 3 + 2,
+/// four 2 + 2; a single tile takes the whole row. Two across with
+/// `columns: 2` and at accessibility text sizes, where an odd last tile
+/// takes the whole row. The tiles in a row share one width and one height.
 public struct StatGrid: View {
     public let tiles: [StatTile.Model]
-    /// 2 or 3; nil picks by count (`columns(for:)`).
+    /// 2 keeps every row at two across; nil (or 3) is up to three.
     public let columns: Int?
     /// Called with a tile's `key` when it's tapped. Tiles with a key are
     /// buttons (with their `hint` for VoiceOver); the rest are plain.
@@ -150,18 +154,23 @@ public struct StatGrid: View {
         return v.isEmpty || v == "0" || v == "–" || v == "-" || v == "--"
     }
 
-    /// Two across for four tiles (2 + 2), three for any other count.
-    nonisolated public static func columns(for count: Int) -> Int { count == 4 ? 2 : 3 }
-
-    /// How many tiles go in each row: full rows of `columns`, then the rest.
-    nonisolated public static func rowSizes(count: Int, columns: Int) -> [Int] {
+    /// How many tiles go in each row, for a count with the empty tiles
+    /// already dropped.
+    nonisolated public static func rowSizes(count: Int, columns: Int = 3) -> [Int] {
         guard count > 0 else { return [] }
-        let perRow = max(columns, 1)
-        return stride(from: 0, to: count, by: perRow).map { min(perRow, count - $0) }
+        guard count > 1 else { return [1] }
+        guard columns > 2 else {
+            return Array(repeating: 2, count: count / 2) + (count % 2 == 1 ? [1] : [])
+        }
+        switch count % 3 {
+        case 0: return Array(repeating: 3, count: count / 3)
+        case 2: return Array(repeating: 3, count: count / 3) + [2]
+        default: return Array(repeating: 3, count: (count - 4) / 3) + [2, 2]
+        }
     }
 
     private var columnCount: Int {
-        typeSize.isAccessibilitySize ? 2 : (columns ?? Self.columns(for: tiles.count))
+        typeSize.isAccessibilitySize ? 2 : (columns ?? 3)
     }
 
     private var rows: [ArraySlice<StatTile.Model>] {
@@ -173,14 +182,10 @@ public struct StatGrid: View {
     }
 
     public var body: some View {
-        let perRow = columnCount
         VStack(alignment: .leading, spacing: Space.x2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: Space.x2) {
                     ForEach(row) { tile($0) }
-                    ForEach(0 ..< (perRow - row.count), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity).accessibilityHidden(true)
-                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -220,7 +225,7 @@ public struct StatGrid: View {
     .background(Color.bgBase)
 }
 
-#Preview("Seven tiles, three across") {
+#Preview("Seven tiles, 3 + 2 + 2") {
     StatGrid([
         .init(value: "212", label: "Shows", accent: true),
         .init(value: "68", label: "Bands"),

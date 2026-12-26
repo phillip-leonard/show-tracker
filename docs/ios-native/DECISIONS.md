@@ -542,7 +542,7 @@ Phillip's polish pass on the Setlist-First look: tweaks for usability, not a red
 
 Every screen builds from the same pieces, written down in [`DESIGN-RULES.md`](DESIGN-RULES.md). The Part 1 audit is in [`consistency-audit/`](consistency-audit/README.md). Phillip's answers to its nine questions:
 
-- **Tiles (native 4.0.102):** 2 or 3 equal columns, never mixed. Four tiles are 2 + 2; any other count is three across, and a short last row keeps column width (Stats' seven totals are 3 + 3 + 1). Labels are lowercase, set by the tile. A tile with no data isn't shown.
+- **Tiles (native 4.0.102):** ~~2 or 3 equal columns, never mixed. Four tiles are 2 + 2; any other count is three across, and a short last row keeps column width (Stats' seven totals are 3 + 3 + 1).~~ **Changed 2026-12-26, native 4.2.17** ("No tile alone" below). Labels are lowercase, set by the tile. A tile with no data isn't shown.
 - **Dates:** two shapes. `.card` ("Sun · Nov 22, 2026") on show cards and a show's header; `.short` ("Nov 22, 2026") everywhere else. Ranges read "Jul 4 – 5, 2025". No ISO date on screen.
 - **Ratings:** "★ 8", "★ 8.7", "★ 4.5/5" for venues. The star is in primary text, as on the card. Never "8/10".
 - **Components:** `StatGrid`, `SectionHeader` and `SetLabel`, `BrandRow`, `Chip`, the three button styles (`.brandPrimary`, `.brandSecondary`, `.brandTertiary`), `EmptyState` and `LoadingState`, `ProfileHeader`, `ShowDateFormat`, `RatingFormat` and `RatingLabel`.
@@ -607,3 +607,13 @@ Phillip's call: the native app's colors match the website's. Layout doesn't chan
 - **Stats:** "songs heard" is green.
 - **Blocks that were `surfaceHover` on the screen** (`Notice`, setlist notes) are `surface`, like every other card. Blocks inside a card (recordings, streaming links) stay `surfaceHover`.
 - **Kept on purpose:** an upcoming show's band name in amber, the filled year chip, the filled "debut" tag.
+
+## No tile alone (2026-12-26, native 4.2.17)
+
+Phillip's call: no row of stat tiles has a single tile, and every row fills the full width. This replaces the 2026-12-10 rule that kept one column width and left a short last row.
+
+- **Rows** (`StatGrid.rowSizes`): 1 is full width, 2, 3, 4 is 2 + 2, 5 is 3 + 2, 6 is 3 + 3, 7 is 3 + 2 + 2, 8 is 3 + 3 + 2. Above that, rows of three ending in a two, or in 2 + 2 when one would be left. Counted after tiles with no data are dropped.
+- **Two across** with `columns: 2` and at accessibility text sizes: an odd last tile takes the whole row. At those sizes a tile's number takes up to two lines and its detail wraps, so nothing is cut off.
+- **So widths can differ between rows**, but the outer edges line up and the tiles in a row share a width and a height.
+- **The year comparison** follows the same rule (it was fixed at three across): 2 + 2.
+- **In a List**, a grid's row is `.statGridRow()`: 12pt above and below keeps the section's rounded corners from clipping the tiles' corners.

@@ -94,8 +94,7 @@ struct StatsHome: View {
 
             Section {
                 TotalsGrid(numbers: numbers, yearsActive: year == nil ? stats.yearsActive : nil, year: year) { openTotal($0, year: year) }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .statGridRow()
             } header: {
                 SectionHeader(year.map { "Your \($0)" } ?? "All time")
             } footer: {
@@ -120,8 +119,7 @@ struct StatsHome: View {
             if let comparison = YearComparison.make(stats, period: period, today: ShowDate.today()) {
                 Section {
                     YearComparisonCard(comparison: comparison)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .statGridRow()
                 } header: {
                     SectionHeader(comparison.title)
                 } footer: {
@@ -326,7 +324,6 @@ struct TotalsGrid: View {
 
     var body: some View {
         StatGrid(tiles, action: open)
-            .padding(.vertical, Space.x1)
     }
 }
 

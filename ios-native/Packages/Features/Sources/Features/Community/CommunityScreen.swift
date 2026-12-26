@@ -123,8 +123,7 @@ struct CommunityScreen: View {
                 // The user total is in this list only from 1,000 users
                 // (`UserCount.shouldShow`, Community.totals).
                 StatGrid(Community.totals(stats).map { StatTile.Model(value: $0.value.formatted(), label: $0.label) })
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .statGridRow()
             } header: {
                 header("Everyone on MySetlists")
             } footer: {

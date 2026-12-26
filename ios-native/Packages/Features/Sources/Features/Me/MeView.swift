@@ -38,7 +38,7 @@ struct MeView: View {
             // scrolls away with the list instead of sitting as a card.
             Section {
                 MeProfileHeader(user: session.user, profile: session.profile)
-                    .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x2, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x3, trailing: 0))
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)

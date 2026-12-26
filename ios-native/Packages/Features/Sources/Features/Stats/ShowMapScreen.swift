@@ -77,8 +77,7 @@ struct ShowMapScreen: View {
                     StatGrid([.count(counts.cities, one: "city", many: "cities"),
                               .count(counts.states, one: "state", many: "states"),
                               .count(counts.countries, one: "country", many: "countries")])
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .statGridRow()
                 }
                 if !cities.isEmpty {
                     Section {

@@ -19,12 +19,11 @@ struct YearComparisonCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x4) {
             // The same tiles as All time (DESIGN-RULES.md): this year's
-            // number, the year before under it. 3 + 1 with the average.
-            StatGrid(tiles, columns: 3)
+            // number, the year before under it. 2 + 2 with the average.
+            StatGrid(tiles)
             topPair("Top band", current.topBands.first, prior?.topBands.first, kind: .band)
             topPair("Top venue", current.topVenues.first, prior?.topVenues.first, kind: .venue)
         }
-        .padding(.vertical, Space.x1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(comparison.title)
     }

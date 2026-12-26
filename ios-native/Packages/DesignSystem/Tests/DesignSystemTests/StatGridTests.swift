@@ -1,28 +1,37 @@
 import Testing
 @testable import DesignSystem
 
-/// Tiles sit in 2 or 3 equal columns, never mixed; a short last row keeps
-/// its tiles at column width (decided 2026-12-10: "3 columns" for Stats'
-/// seven totals, 3 + 3 + 1).
+/// Every row of tiles fills the width, and none holds a single tile
+/// (decided 2026-12-26), except a grid of one, or an odd last tile when
+/// rows are two across.
 @MainActor @Suite struct StatGridTests {
-    @Test func sevenTilesThreeAcrossAreThreeThreeOne() {
-        #expect(StatGrid.rowSizes(count: 7, columns: 3) == [3, 3, 1])
+    @Test(arguments: [
+        (1, [1]), (2, [2]), (3, [3]), (4, [2, 2]), (5, [3, 2]), (6, [3, 3]), (7, [3, 2, 2]), (8, [3, 3, 2]),
+        (9, [3, 3, 3]), (10, [3, 3, 2, 2]), (11, [3, 3, 3, 2]), (12, [3, 3, 3, 3]),
+    ])
+    func rowsUpToThreeAcross(count: Int, rows: [Int]) {
+        #expect(StatGrid.rowSizes(count: count) == rows)
+        #expect(rows.reduce(0, +) == count)
+        #expect(count == 1 || !rows.contains(1), "no tile alone")
     }
 
-    @Test func rowsAreFullExceptTheLast() {
-        for columns in 2...3 {
-            for count in 1...12 {
-                let sizes = StatGrid.rowSizes(count: count, columns: columns)
-                #expect(sizes.reduce(0, +) == count)
-                #expect(sizes.dropLast().allSatisfy { $0 == columns })
-                #expect((sizes.last ?? 0) <= columns)
-            }
-        }
+    @Test(arguments: 1...12)
+    func rowsTwoAcross(count: Int) {
+        let rows = StatGrid.rowSizes(count: count, columns: 2)
+        #expect(rows.reduce(0, +) == count)
+        #expect(rows.dropLast().allSatisfy { $0 == 2 })
+        #expect(rows.last == (count % 2 == 0 ? 2 : 1), "an odd last tile takes the whole row")
     }
 
-    @Test func columnsByCount() {
-        #expect(StatGrid.columns(for: 4) == 2, "four tiles are 2 + 2")
-        for count in [1, 2, 3, 5, 6, 7, 8, 9] { #expect(StatGrid.columns(for: count) == 3) }
+    @Test func noTilesNoRows() {
+        #expect(StatGrid.rowSizes(count: 0) == [])
+        #expect(StatGrid.rowSizes(count: 0, columns: 2) == [])
+    }
+
+    /// Seven tiles with one empty are laid out as six.
+    @Test func rowsAreCountedAfterEmptyTilesAreDropped() {
+        let grid = StatGrid((1...7).map { StatTile.Model(value: $0 == 4 ? "0" : "\($0)", label: "tile \($0)") })
+        #expect(StatGrid.rowSizes(count: grid.tiles.count) == [3, 3])
     }
 
     @Test func noDataIsNeverATile() {
