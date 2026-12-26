@@ -15,6 +15,9 @@ struct PickedTourDate: Identifiable, Hashable {
 struct UpcomingDateSheet: View {
     @Environment(\.dismiss) private var dismiss
     let picked: PickedTourDate
+    /// Closes the sheet and opens an upcoming show: this one, added or there already.
+    let finish: (String) -> Void
+    @State private var flow = TourDateFlow()
     /// The sheet's own: the app's can't open a web page over this sheet.
     @State private var router = AppRouter()
 
@@ -32,13 +35,17 @@ struct UpcomingDateSheet: View {
                         }
                         .font(.jakarta(size: 13, relativeTo: .footnote))
                         .accessibilityElement(children: .combine)
-                        if let link = date.link {
-                            Button { router.show(link) } label: {
-                                Label(date.linkTitle, systemImage: date.linkTitle == "Tickets" ? "ticket" : "arrow.up.forward.square")
+                        FlowLayout(spacing: Space.x2) {
+                            if let link = date.link {
+                                Button { flow.show(link, for: picked) } label: {
+                                    Label(date.linkTitle, systemImage: date.linkTitle == "Tickets" ? "ticket" : "arrow.up.forward.square")
+                                }
+                                .buttonStyle(.brandPrimary)
+                                .accessibilityHint("Opens \(link.host ?? "the listing")")
                             }
-                            .buttonStyle(.brandPrimary)
-                            .accessibilityHint("Opens \(link.host ?? "the listing")")
+                            if flow.offer != picked { GoingButton(picked: picked, flow: flow, open: finish).buttonStyle(.brandSecondary) }
                         }
+                        if flow.offer == picked { TicketOffer(picked: picked, flow: flow) }
                     }
                     ShowVenueSections(venue: date.venue ?? "", city: date.city ?? "", state: date.state, country: date.country)
                 }
@@ -56,6 +63,7 @@ struct UpcomingDateSheet: View {
             }
         }
         .environment(router)
+        .tourDateHandling(flow, finish: finish)
         .sheet(item: $router.web) { SafariView(url: $0.url).ignoresSafeArea() }
         .presentationDragIndicator(.visible)
     }

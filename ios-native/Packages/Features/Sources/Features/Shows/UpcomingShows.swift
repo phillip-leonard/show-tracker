@@ -12,6 +12,8 @@ struct UpcomingForm: View {
     let editing: UpcomingShow?
     /// Where to start typing: the city, from the page's "Add city".
     var startAt: Field?
+    /// A listed date to fill the form from ("I'm going"), in a sheet of its own.
+    var listing: UpcomingInput?
     var onSaved: (String) -> Void = { _ in }
 
     @State private var band = ""
@@ -73,7 +75,7 @@ struct UpcomingForm: View {
                 }
                 .disabled(saving || !canSave)
             }
-            if editing != nil {
+            if editing != nil || listing != nil {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
@@ -108,8 +110,8 @@ struct UpcomingForm: View {
     private func load() {
         guard !loaded else { return }
         loaded = true
-        guard let show = editing else { return }
-        band = show.artist; venue = show.venue; city = show.city; time = show.time ?? ""; notes = show.notes ?? ""
+        guard let show = editing.map(UpcomingInput.init) ?? listing else { return }
+        band = show.artist; venue = show.venue; city = show.city; time = show.time; notes = show.notes
         if let d = ShowDateText.date(show.date) { date = d }
     }
 
@@ -118,9 +120,14 @@ struct UpcomingForm: View {
         saving = true
         defer { saving = false }
         focus = nil
+        let day = ManualShowForm.isoDay(date)
         var input = editing.map(UpcomingInput.init) ?? UpcomingInput()
-        input.artist = band; input.venue = venue; input.city = city
-        input.date = ManualShowForm.isoDay(date); input.time = time; input.notes = notes
+        if let listing {
+            input = listing.reviewed(artist: band, venue: venue, city: city, date: day, time: time, notes: notes)
+        } else {
+            input.artist = band; input.venue = venue; input.city = city
+            input.date = day; input.time = time; input.notes = notes
+        }
         let outcome = editing == nil ? await store.addUpcoming(input) : await store.updateUpcoming(id: editing!.id, input)
         switch outcome {
         case .saved(let id):

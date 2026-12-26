@@ -9,7 +9,8 @@ import SwiftUI
 /// band, date, venue and city editable, each one picked or not, and the
 /// setlist.fm setlist for that night when there is one. "Add" sends the
 /// picked shows one at a time through the outbox → `normalize-show`, with
-/// Part 4's duplicate question.
+/// Part 4's duplicate question. One still to come goes to Upcoming instead
+/// (4.2.19), and each row says where it's going.
 struct ScanTicketView: View {
     @Environment(ShowsStore.self) private var store
     @Environment(SessionStore.self) private var session
@@ -158,7 +159,7 @@ struct ScanReview: View {
     @State private var adding = false
     @State private var question: (text: String, answer: CheckedContinuation<Bool, Never>)?
     /// Shows that have a page now (added, already logged, or saved to finish later).
-    @State private var opened: [String] = []
+    @State private var opened: [AppRoute] = []
 
     private var picked: [ScannedShow] { shows.filter { $0.selected && results[$0.id] == nil } }
 
@@ -208,7 +209,7 @@ struct ScanReview: View {
         try? await Task.sleep(for: .milliseconds(600))
         guard !Task.isCancelled else { return }
         let date = ShowDate.isoDay(show.date)
-        guard !show.artist.isEmpty, !date.isEmpty, let search = store.setlistfmSearch else { matches[show.id] = nil; return }
+        guard !show.artist.isEmpty, show.destination() == .past, let search = store.setlistfmSearch else { matches[show.id] = nil; return }
         let found = await search.setlist(artist: show.artist, date: date, venue: show.venue)
         guard !Task.isCancelled else { return }
         matches[show.id] = found
@@ -221,6 +222,12 @@ struct ScanReview: View {
         adding = true
         defer { adding = false }
         for show in picked {
+            if show.destination() == .upcoming {
+                let outcome = await store.addUpcoming(show.upcomingInput)
+                results[show.id] = describe(outcome)
+                if let id = outcome.showId { opened.append(.upcomingShow(id: id)) }
+                continue
+            }
             let match = (useMatch[show.id] ?? true) ? matches[show.id] : nil
             var outcome = await store.addShow(show.input(match: match), display: show.display)
             if case .possibleDuplicate(let id, let text) = outcome {
@@ -229,7 +236,7 @@ struct ScanReview: View {
             }
             results[show.id] = describe(outcome)
             switch outcome {
-            case .added(let id), .alreadyThere(let id), .queued(let id): opened.append(id)
+            case .added(let id), .alreadyThere(let id), .queued(let id): opened.append(.show(id: id))
             case .refused, .possibleDuplicate: break
             }
         }
@@ -251,10 +258,19 @@ struct ScanReview: View {
         }
     }
 
+    private func describe(_ outcome: UpcomingSaveOutcome) -> ScanAddResult {
+        switch outcome {
+        case .saved: .init(text: "Added to Upcoming.", kind: .added)
+        case .duplicate: .init(text: "Already in Upcoming.", kind: .added)
+        case .problem(let text): .init(text: text, kind: .notAdded)
+        }
+    }
+
     /// Closes the add sheet; when exactly one show has a page, opens it
     /// (as the other add paths do for added, already-logged and saved shows).
     private func finish() {
-        done(opened.count == 1 ? opened.first.map { .show(id: $0) } : nil)
+        let shows = Set(opened)
+        done(shows.count == 1 ? shows.first : nil)
     }
 }
 
@@ -288,12 +304,11 @@ struct ScannedShowEditor: View {
             TextField("Venue", text: $show.venue).textInputAutocapitalization(.words)
             TextField("City", text: $show.city).textInputAutocapitalization(.words)
             if let day = ShowDateText.date(show.date) {
-                DatePicker("Date", selection: Binding(get: { day }, set: { show.date = ManualShowForm.isoDay($0) }),
-                           in: ...Date(), displayedComponents: .date)
+                DatePicker("Date", selection: Binding(get: { day }, set: { show.date = ManualShowForm.isoDay($0) }), displayedComponents: .date)
             } else {
                 Button("Set the date") { show.date = ShowDate.today() }
             }
-            if let match {
+            if let match, show.destination() == .past {
                 Toggle(isOn: $useMatch) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Use setlist.fm's setlist").font(.jakarta(size: 14, weight: .semibold, relativeTo: .subheadline))
@@ -309,6 +324,12 @@ struct ScannedShowEditor: View {
             } else if let problem = show.problem() {
                 Label(problem, systemImage: "exclamationmark.circle").font(.jakarta(size: 13, relativeTo: .footnote))
                     .foregroundStyle(Color.danger)
+            }
+            if result == nil, let destination = show.destination() {
+                Label(destination == .past ? "Goes to your past shows" : "Goes to Upcoming",
+                      systemImage: destination == .past ? "clock.arrow.circlepath" : "calendar")
+                    .font(.jakarta(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Color.textSecondary)
             }
         }
         .padding(.vertical, Space.x1)

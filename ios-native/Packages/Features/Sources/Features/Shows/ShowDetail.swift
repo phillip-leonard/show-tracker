@@ -1141,6 +1141,10 @@ struct Notice: View {
     /// The action is the screen's one main action (`.brandPrimary`);
     /// otherwise `.brandSecondary`.
     var prominent = false
+    /// On a card, where `surface` wouldn't show.
+    var onCard = false
+    /// An × to put it away.
+    var dismiss: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.x3) {
@@ -1164,9 +1168,21 @@ struct Notice: View {
                 }
             }
             Spacer(minLength: 0)
+            if let dismiss {
+                Button(action: dismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.textSecondary)
+                        .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
+                .padding([.top, .trailing], -Space.x3)
+            }
         }
         .padding(Space.x3)
-        .background(Color.surface, in: RoundedRectangle.brand(Radius.xl))
+        .background(onCard ? Color.surfaceHover : Color.surface, in: RoundedRectangle.brand(Radius.xl))
         .overlay(RoundedRectangle.brand(Radius.xl).strokeBorder(Color.borderSubtle))
     }
 }

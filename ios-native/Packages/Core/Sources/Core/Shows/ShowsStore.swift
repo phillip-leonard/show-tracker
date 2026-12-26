@@ -96,6 +96,8 @@ public final class ShowsStore {
     /// first show opens the account prompt, as on the web. Taken once with
     /// `takeFirstShow(_:)`.
     var firstShowId: String?
+    /// Upcoming shows just saved, until `upcoming` has them.
+    var recentUpcoming = RecentUpcoming()
 
     struct Snapshot<T> {
         var items: [T]
@@ -152,6 +154,7 @@ public final class ShowsStore {
         queuedEdits = []
         justAdded = []
         firstShowId = nil
+        recentUpcoming = RecentUpcoming()
         outboxFlushAgain = false
         pendingSetlists = [:]
         settleTasks.values.forEach { $0.cancel() }

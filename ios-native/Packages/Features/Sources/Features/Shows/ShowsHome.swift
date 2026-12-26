@@ -80,7 +80,7 @@ struct ShowsHome: View {
                     .tint(.brand)
             }
         }
-        .sheet(isPresented: $adding) { AddShowSheet() }
+        .sheet(isPresented: $adding) { AddShowSheet(ticketsFirst: segment == .upcoming) }
         .sheet(isPresented: $upgrading) { GuestUpgradeView() }
         .sheet(isPresented: $filtering) {
             ShowsFilterSheet(filter: $filter, sort: $sort, view: $viewMode,
@@ -557,7 +557,7 @@ struct ShowsHome: View {
         } else {
             EmptyState("No upcoming shows", systemImage: "calendar",
                        message: "Add the shows you have tickets for. After the night, move each one to your shows with its setlist.",
-                       actionTitle: "Add a show") { adding = true }
+                       actionTitle: "Add an upcoming show") { adding = true }
         }
     }
 }
