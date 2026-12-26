@@ -7,8 +7,11 @@ import SwiftUI
 /// (`UpcomingShowRules`, fixtures/upcoming-shows/).
 struct UpcomingForm: View {
     @Environment(ShowsStore.self) private var store
+    @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     let editing: UpcomingShow?
+    /// Where to start typing: the city, from the page's "Add city".
+    var startAt: Field?
     var onSaved: (String) -> Void = { _ in }
 
     @State private var band = ""
@@ -21,6 +24,8 @@ struct UpcomingForm: View {
     @State private var duplicateId: String?
     @State private var loaded = false
     @State private var saving = false
+    @State private var bucketList: [BucketListVenue] = []
+    @State private var cities: [String] = []
     @FocusState private var focus: Field?
 
     enum Field { case band, venue, city, time, notes }
@@ -36,11 +41,20 @@ struct UpcomingForm: View {
                     .focused($focus, equals: .band).submitLabel(.next).onSubmit { focus = .venue }
                 TextField("Venue", text: $venue).textInputAutocapitalization(.words)
                     .focused($focus, equals: .venue).submitLabel(.next).onSubmit { focus = .city }
-                TextField("City (optional)", text: $city).textInputAutocapitalization(.words)
+                TextField("City", text: $city).textInputAutocapitalization(.words)
                     .focused($focus, equals: .city).submitLabel(.next).onSubmit { focus = .time }
+                if city.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ForEach(cities, id: \.self) { place in
+                        Button { city = place } label: { Label("Use \(place)", systemImage: "mappin.and.ellipse") }
+                            .buttonStyle(.brandTertiary)
+                            .accessibilityHint("Fills in the city")
+                    }
+                }
                 DatePicker("Date", selection: $date, in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
                 TextField("Time (optional)", text: $time)
                     .focused($focus, equals: .time).submitLabel(.done).onSubmit { Task { await save() } }
+            } footer: {
+                SectionFooter { Text("The city brings the map and what's nearby.") }
             }
             .brandRow()
             Section {
@@ -71,7 +85,25 @@ struct UpcomingForm: View {
             Button("OK", role: .cancel) {}
         } message: { Text("You already have this band on this day as an upcoming show.") }
         .onAppear(perform: load)
+        .task(id: session.user?.uid) {
+            guard let uid = session.user?.uid else { return }
+            bucketList = (try? await BucketListService.venues(uid: uid)) ?? []
+        }
+        .task(id: Suggesting(venue: venue, venues: bucketList.count, shows: store.shows.count)) {
+            // A pause in the typing.
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            cities = VenueCities.suggestions(for: venue, in: VenueCities.known(shows: store.shows, bucketList: bucketList))
+        }
+        .task {
+            guard let startAt else { return }
+            // A field in a sheet takes the keyboard once the sheet is up.
+            try? await Task.sleep(for: .milliseconds(500))
+            focus = startAt
+        }
     }
+
+    private struct Suggesting: Hashable { var venue: String; var venues: Int; var shows: Int }
 
     private func load() {
         guard !loaded else { return }
@@ -100,8 +132,9 @@ struct UpcomingForm: View {
     }
 }
 
-/// An upcoming show: when and where, notes, then Edit, Delete, and, the
-/// morning after, "I went", which moves it to your shows with its setlist.
+/// An upcoming show: when and where; the morning after, "I went", which
+/// moves it to your shows with its setlist; the venue's map, what's nearby
+/// and what to know; who's going; notes. Edit and Delete are in the menu.
 struct UpcomingDetail: View {
     @Environment(ShowsStore.self) private var store
     @Environment(FriendsStore.self) private var friends
@@ -109,12 +142,17 @@ struct UpcomingDetail: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     let id: String
-    @State private var editing = false
+    @State private var editing: Edit?
     @State private var confirmingDelete = false
     @State private var flow = AddFlow()
     @State private var tagging = false
     @State private var statuses: [String: String] = [:]
     @State private var notice: String?
+
+    private struct Edit: Identifiable {
+        var startAt: UpcomingForm.Field?
+        var id: Int { startAt.hashValue }
+    }
 
     var body: some View {
         Group {
@@ -135,12 +173,13 @@ struct UpcomingDetail: View {
             VStack(alignment: .leading, spacing: Space.x6) {
                 ShowHeader(date: show.date, time: show.time, artist: show.artist, venue: show.venue, city: show.city, state: nil, festival: nil,
                            bandSlug: show.artist.isEmpty ? nil : BandDirectory.slug(forArtist: show.artist))
-                if let notes = show.notes, !notes.isEmpty {
-                    Text(notes)
-                        .font(.jakarta(size: 15, relativeTo: .body))
-                        .foregroundStyle(Color.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .brandCard(radius: Radius.xl2)
+                if UpcomingShowRules.canMarkAttended(show) {
+                    Notice(title: "Did you go?", text: "Move it to your shows. The setlist comes from setlist.fm or the band's archive when there is one.",
+                           symbol: "checkmark.seal", tint: .brand,
+                           action: ("I went", { flow.run { await store.markAttended(show) } }), prominent: true)
+                }
+                if show.date >= ShowDate.today() {
+                    ShowVenueSections(venue: show.venue, city: show.city) { editing = Edit(startAt: .city) }
                 }
                 if session.user?.isAnonymous != true {
                     // Who's going (Stage 3, Part 3b): accounts only. What each
@@ -150,12 +189,13 @@ struct UpcomingDetail: View {
                                    onRemove: { uid, name in Task { notice = await friends.untag(upcomingId: show.id, friendUid: uid, name: name) } })
                         .task(id: show.taggedFriendUids) { statuses = await friends.sentTagStatuses(upcomingId: show.id) }
                 }
-                if UpcomingShowRules.canMarkAttended(show) {
-                    Notice(title: "Did you go?", text: "Move it to your shows. The setlist comes from setlist.fm or the band's archive when there is one.",
-                           symbol: "checkmark.seal", tint: .brand,
-                           action: ("I went", { flow.run { await store.markAttended(show) } }), prominent: true)
+                if let notes = show.notes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.jakarta(size: 15, relativeTo: .body))
+                        .foregroundStyle(Color.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .brandCard(radius: Radius.xl2)
                 }
-                if show.date >= ShowDate.today() { ShowVenueSections(venue: show.venue, city: show.city) }
             }
             .padding(.horizontal, Space.x4)
             .padding(.top, Space.x2)
@@ -167,7 +207,7 @@ struct UpcomingDetail: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button { editing = true } label: { Label("Edit show", systemImage: "pencil") }
+                    Button { editing = Edit() } label: { Label("Edit show", systemImage: "pencil") }
                     Divider()
                     Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete show", systemImage: "trash") }
                 } label: { Label("More", systemImage: "ellipsis") }
@@ -177,7 +217,7 @@ struct UpcomingDetail: View {
             }
         }
         .overlay { if flow.busy { ProgressView("Finding the setlist").padding().background(.regularMaterial, in: RoundedRectangle.brand()) } }
-        .sheet(isPresented: $editing) { NavigationStack { UpcomingForm(editing: show) } }
+        .sheet(item: $editing) { edit in NavigationStack { UpcomingForm(editing: show, startAt: edit.startAt) } }
         .sheet(isPresented: $tagging) {
             TagFriendsSheet(target: .upcoming(show.id), band: show.artist, alreadyTagged: show.taggedFriendUids) { notice = $0 }
         }

@@ -36,6 +36,8 @@ struct TourDatesTests {
         let dates = try #require(try decoded().band("GOOSE")).dates
         #expect(dates[0].place == "Morrison, CO")
         #expect(dates[0].linkTitle == "Tickets" && dates[0].link != nil)
+        #expect(dates[0].note == "31 mi from home · Ticketmaster")
+        #expect(dates[1].note == "Band's email")
         #expect(dates[1].place == "Amsterdam, NL")
         #expect(dates[1].link == nil, "only web links open")
         #expect(dates[1].isPostponed && dates[1].sourceLabel == "Band's email")

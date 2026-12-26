@@ -33,7 +33,7 @@ struct VenueScreen: View {
     @State private var photo: VenuePhoto?
     @State private var notice: String?
     @State private var visit: VenueVisitInfo?
-    @State private var coordinate: CLLocationCoordinate2D?
+    @State private var coordinate: GeoPoint?
 
     private var uid: String? { session.user?.uid }
     private var isAccount: Bool { session.user.map { !$0.isAnonymous } ?? false }
@@ -59,9 +59,9 @@ struct VenueScreen: View {
                 if loadFailed { loadProblem }
                 if isAccount { yourRating }
                 about
-                VenueLocationSection(name: name, place: place, venue: venue, info: visit, coordinate: coordinate)
+                VenueLocationSection(name: name, place: place, venue: venue, info: visit, map: coordinate.map(VenueMapState.venue) ?? .hidden)
                 VenueVisitSection(venue: venue, info: visit)
-                if let coordinate { VenueNearbySection(name: name, coordinate: coordinate) }
+                if let coordinate { VenueNearbySection(name: name, center: coordinate) }
                 if isAccount {
                     VenueAnnouncementsSection(announcements: announcements)
                     VenuePhotosSection(photos: photos, name: name) { photo = $0 }
@@ -134,10 +134,10 @@ struct VenueScreen: View {
         let state = venue?.state ?? mine.first { $0.state != nil }?.state
         let country = venue?.country ?? mine.first { $0.country != nil }?.country
         if visit == nil {
-            visit = try? await VenueService.visitInfo(name: name, city: city, state: state, country: country, api: session.api)
+            visit = (try? await VenueService.visitInfo(name: name, city: city, state: state, country: country, api: session.api))?.venue
         }
         if coordinate == nil {
-            coordinate = await VenuePlaces.locate(name: name, city: city, state: state ?? visit?.state, info: visit)
+            coordinate = await VenuePlaces.locate(name: name, city: city, state: state ?? visit?.state, answer: VenueVisitAnswer(venue: visit)).nearbyCenter
         }
     }
 
