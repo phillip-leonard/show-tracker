@@ -14,17 +14,24 @@
 // from jobTriggers/{nonce} (deleted before the run, ignored after 10
 // minutes). A background function: Netlify answers 202 at once and allows
 // 15 minutes; the run stops taking new bands at 12.
+//
+// Then, with the time left (to 13.5 minutes), the shows at every venue on
+// someone's venue bucket list (lib/venueDates.js, 5.60.84). Bands go first,
+// and nothing that goes wrong there touches them.
 
 const { getDb } = require('./lib/firebaseAdmin');
 const { sendNotificationEmail } = require('./lib/outgoingEmail');
-const { fetchArtistEvents } = require('./lib/ticketmasterEvents');
+const { fetchArtistEvents, fetchVenueEvents, httpsGetJson } = require('./lib/ticketmasterEvents');
 const { runFollowedBandJob } = require('./lib/followedBandAlerts');
 const { saveTourDates } = require('./lib/tourDates');
+const { lookupVenueIds } = require('./lib/venueLookup');
+const { runVenueDates } = require('./lib/venueDates');
 const { fetchSiteEvents } = require('./lib/bandSiteEvents');
 const { fcmMessage } = require('./lib/pushDelivery');
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
 const RUN_BUDGET_MS = 12 * 60 * 1000;
+const VENUE_BUDGET_MS = 13.5 * 60 * 1000;
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -68,5 +75,21 @@ exports.handler = async function (event) {
     deadline: started + RUN_BUDGET_MS,
   });
   console.log('[followedBands] run finished', JSON.stringify({ ...totals, ms: Date.now() - started }));
+
+  try {
+    let calls = 0;
+    const tm = { apiKey, pause: () => sleep(500), get: (url) => { calls++; return httpsGetJson(url); } };
+    const venues = await runVenueDates({
+      db,
+      findIds: (venue) => lookupVenueIds(venue, tm),
+      fetchEvents: (ids) => fetchVenueEvents(ids, tm),
+      calls: () => calls,
+      pause: tm.pause,
+      deadline: started + VENUE_BUDGET_MS,
+    });
+    console.log('[venueDates] run finished', JSON.stringify({ ...venues, ms: Date.now() - started }));
+  } catch (err) {
+    console.error('[venueDates] run failed:', err.message);
+  }
   return { statusCode: 200, body: '' };
 };

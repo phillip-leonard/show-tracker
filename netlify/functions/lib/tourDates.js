@@ -21,7 +21,8 @@
  */
 
 const { ledgerId } = require('./followedBandAlerts');
-const { normalizeCity, venuesMatch, haversineMiles } = require('./onsaleAlerts');
+const { isoDay } = require('./cacheGuard');
+const { DEFAULT_RADIUS_MILES, normalizeCity, venuesMatch, haversineMiles } = require('./onsaleAlerts');
 
 const BAND_TOUR_DATES = 'bandTourDates';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,6 +31,7 @@ const MAX_DATES = 300;
 // Ticketmaster sells these as events of the band's own, on the same night.
 const EXTRA_LISTING = /\b(parking|vip|package|upgrade|shuttle|suites?|camping|locker)\b/i;
 
+const isCancelled = (e) => /^cancell?ed$/.test(e.status || '');
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
 
 function sameNight(a, b) {
@@ -68,7 +70,7 @@ function mergeTourDates({ ticketmaster = [], website = [], intel = [], from }) {
     ...emailed.map((e) => ({ e, source: 'email' })),
   ].filter(({ e }) => isDay(e.date) && e.date >= from && (e.venue || e.city));
 
-  const off = all.filter(({ e }) => /^cancell?ed$/.test(e.status || '')).map(({ e }) => e);
+  const off = all.filter(({ e }) => isCancelled(e)).map(({ e }) => e);
   const out = [];
   for (const { e, source } of all) {
     if (off.some((o) => sameNight(o, e))) continue;
@@ -98,4 +100,18 @@ function forViewer(d, home) {
   return { ...rest, miles: near ? Math.round(haversineMiles(home, { lat, lng })) : null };
 }
 
-module.exports = { BAND_TOUR_DATES, STALE_MS, mergeTourDates, saveTourDates, forViewer };
+/** The caller's day, when it's a day it could be somewhere; else UTC's. */
+function viewerDay(asked, nowMs) {
+  const day = isoDay(asked);
+  const near = day && Math.abs(Date.parse(`${day}T12:00:00Z`) - nowMs) < 48 * 60 * 60 * 1000;
+  return near ? day : new Date(nowMs).toISOString().slice(0, 10);
+}
+
+/** From alertSettings: { home: { lat, lng } | null, nearMiles }. */
+function viewerHome(alert) {
+  const at = alert?.homeLocation;
+  const home = Number.isFinite(at?.lat) && Number.isFinite(at?.lng) ? { lat: at.lat, lng: at.lng } : null;
+  return { home, nearMiles: home ? alert.alertRadiusMiles || DEFAULT_RADIUS_MILES : null };
+}
+
+module.exports = { BAND_TOUR_DATES, STALE_MS, MAX_DATES, EXTRA_LISTING, isDay, isCancelled, row, mergeTourDates, saveTourDates, forViewer, viewerDay, viewerHome };

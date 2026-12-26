@@ -641,3 +641,15 @@ Phillip's call: a show still to come is as quick to add as one you went to. Ever
 - **"Got tickets?"** shows under a date after its ticket page closes, once per date while the app runs and never for a show on the list (`TicketOffers`). It asks; the app can't know whether anyone bought a ticket.
 - **After a single add the new show opens,** where its map is.
 - **Two tickets for one night in one scan** are one show: the store remembers what it just saved until the list has it.
+
+## Upcoming shows at your venues: the server (2026-12-26, 5.60.84)
+
+Phillip's call: the venues you follow are your venue bucket list (`bucketListVenues`), with no second list, and you see every upcoming concert there, by any band. The screens are a later PR. No new alerts: `venue_bucket_list_match` is still only for bands you follow.
+
+- **Stored in `venueDates`**, server only, by `netlify/functions/lib/venueDates.js`. The daily followed-band job fills it after the bands are done, each distinct venue once, least recently tried first. There is no separate scheduled function.
+- **Limits:** about 400 Ticketmaster calls a run, 13.5 minutes for the whole job, 200 venues a person. A second refusal for the quota ends the run.
+- **Which venue:** by Ticketmaster id, looked up once and kept 30 days (7 when there was none). Several records of one building are all used. Same-named records in different places, or a venue saved with no city, get no answer rather than a guess.
+- **One show, not one night.** Two bands on one day are two shows. Listings are one show when each names the other's headliner.
+- **Gaps** come from `bandTourDates` at the same venue and city, so only for bands somebody follows.
+- **`venue-dates`** answers `ok`, `pending`, `stale` or `unlisted` for each of the caller's own venues, with a `reason` when unlisted (`not_found`, `ambiguous`, `no_city`). An unlisted venue can still have dates from followed bands. Guests may ask.
+- **Ticket links carry no affiliate parameter.**

@@ -84,6 +84,27 @@ function mapEvent(e, affiliateId) {
 const PAGE_SIZE = 200;
 const MAX_PAGES = 5;
 
+/** Every page of one events search, as Ticketmaster's own rows. Throws, with `statusCode`, when a page is refused. */
+async function pageEvents(search, { apiKey, get, pause = async () => {} }) {
+  const rows = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    if (page) await pause();
+    const params = new URLSearchParams({
+      ...search,
+      apikey: apiKey,
+      size: String(PAGE_SIZE),
+      page: String(page),
+      sort: 'date,asc',
+      startDateTime: `${new Date().toISOString().split('T')[0]}T00:00:00Z`,
+    });
+    const { statusCode, body } = await get(`https://app.ticketmaster.com/discovery/v2/events.json?${params}`);
+    if (statusCode !== 200) throw Object.assign(new Error(`events ${statusCode}`), { statusCode });
+    (body?._embedded?.events || []).forEach((e) => { if (e.id) rows.push(e); });
+    if (page + 1 >= (body?.page?.totalPages || 1)) break;
+  }
+  return rows;
+}
+
 async function fetchArtistEvents(name, { apiKey, affiliateId, attractionId = null, get = httpsGetJson } = {}) {
   if (!apiKey) return null;
   try {
@@ -92,25 +113,39 @@ async function fetchArtistEvents(name, { apiKey, affiliateId, attractionId = nul
       : await resolveAttraction(name, apiKey, get);
     // Not on Ticketmaster at all: a real answer (no dates), not a failure.
     if (!attraction.id) return { events: [], attractionId: null };
-    const events = [];
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const params = new URLSearchParams({
-        attractionId: attraction.id,
-        apikey: apiKey,
-        size: String(PAGE_SIZE),
-        page: String(page),
-        sort: 'date,asc',
-        startDateTime: `${new Date().toISOString().split('T')[0]}T00:00:00Z`,
-      });
-      const { statusCode, body } = await get(`https://app.ticketmaster.com/discovery/v2/events.json?${params}`);
-      if (statusCode !== 200) throw new Error(`events ${statusCode}`);
-      (body?._embedded?.events || []).forEach((e) => { if (e.id) events.push(mapEvent(e, affiliateId)); });
-      if (page + 1 >= (body?.page?.totalPages || 1)) break;
-    }
-    return { events, attractionId: attraction.id, attractionConfidence: attraction.confidence };
+    const rows = await pageEvents({ attractionId: attraction.id }, { apiKey, get });
+    return {
+      events: rows.map((e) => mapEvent(e, affiliateId)),
+      attractionId: attraction.id,
+      attractionConfidence: attraction.confidence,
+    };
   } catch (err) {
     console.warn('[ticketmaster] lookup failed for', name, err.message);
     return null;
+  }
+}
+
+/**
+ * Every upcoming concert at a venue, by Ticketmaster venue id (several when
+ * one building has several records). `bands` are the acts, headliner first.
+ * No affiliate id: these links carry no affiliate parameter.
+ *
+ * Resolves { events }, or null when Ticketmaster couldn't be asked, or
+ * { quotaUsed: true } when it refused for the shared quota.
+ */
+async function fetchVenueEvents(venueIds, { apiKey, get = httpsGetJson, pause } = {}) {
+  if (!apiKey || !venueIds?.length) return null;
+  try {
+    const rows = await pageEvents({ venueId: venueIds.join(','), classificationName: 'music' }, { apiKey, get, pause });
+    return {
+      events: rows.map((e) => ({
+        ...mapEvent(e),
+        bands: (e._embedded?.attractions || []).map((a) => String(a?.name || '').trim()).filter(Boolean),
+      })),
+    };
+  } catch (err) {
+    console.warn('[ticketmaster] venue events failed for', venueIds.join(','), err.message);
+    return err.statusCode === 429 ? { quotaUsed: true } : null;
   }
 }
 
@@ -133,4 +168,4 @@ async function findVenueLocation({ venue, city, state }, { apiKey, get = httpsGe
   }
 }
 
-module.exports = { fetchArtistEvents, resolveAttraction, findVenueLocation, httpsGetJson };
+module.exports = { fetchArtistEvents, fetchVenueEvents, resolveAttraction, findVenueLocation, httpsGetJson };
