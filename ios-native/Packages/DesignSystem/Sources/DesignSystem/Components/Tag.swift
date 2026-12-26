@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A small label: "debut" (green), "gap 97" (orange), "cover" (outlined),
+/// A small label: "debut" (green), "gap 97" (orange), "heard 3×" (outlined),
+/// "EDDY GRANT COVER" (purple text) and "Seen 4×" (green text) in a setlist,
 /// and on a show card "8 new for you" (a green tint) and "+2 friends"
 /// (plain text), so the card's accents stay few. Not a control. Whoever builds a tag decides
 /// whether it has data; `Tag.counted` returns nothing for a missing or zero
@@ -17,6 +18,11 @@ public struct Tag: View {
         case tint
         /// Plain secondary text, no fill or outline: "+2 friends" on a show card.
         case plain
+        /// Purple capitals, no fill: a cover's original artist and "Jam
+        /// chart" on a setlist row. A long name wraps.
+        case cover
+        /// Bold green text, no fill: "Seen 4×" on a setlist row.
+        case seen
     }
 
     public let text: String
@@ -35,14 +41,25 @@ public struct Tag: View {
 
     public var body: some View {
         let shape = RoundedRectangle.brand(Radius.tag)
-        Text(text)
+        Text(style == .cover ? text.uppercased() : text)
             .font(.jakarta(size: 11, weight: style == .outline || style == .plain ? .semibold : .bold, relativeTo: .caption2))
-            .lineLimit(1)
-            .padding(.horizontal, style == .plain ? 0 : Space.x2)
+            .tracking(style == .cover ? 0.6 : 0)
+            .lineLimit(style == .cover ? nil : 1)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, isBare ? 0 : Space.x2)
             .padding(.vertical, 2)
             .foregroundStyle(foreground)
             .background(fill, in: shape)
             .overlay { if style == .outline { shape.strokeBorder(Color.borderActive) } }
+            .accessibilityLabel(text) // not the capitals
+    }
+
+    /// Text alone, with no fill or outline.
+    private var isBare: Bool {
+        switch style {
+        case .plain, .cover, .seen: true
+        case .accent, .bustout, .outline, .tint: false
+        }
     }
 
     private var foreground: Color {
@@ -51,6 +68,8 @@ public struct Tag: View {
         case .bustout: .onBustout
         case .outline, .plain: .textSecondary
         case .tint: .brandText
+        case .cover: .cover
+        case .seen: .seen
         }
     }
 
@@ -58,7 +77,7 @@ public struct Tag: View {
         switch style {
         case .accent: .brand
         case .bustout: .bustout
-        case .outline, .plain: .clear
+        case .outline, .plain, .cover, .seen: .clear
         case .tint: .brandSubtle
         }
     }
@@ -69,7 +88,12 @@ public struct Tag: View {
         FlowLayout {
             Tag("8 new for you", style: .accent)
             Tag("3 bustouts", style: .bustout)
-            Tag("cover", style: .outline)
+            Tag("heard 3×", style: .outline)
+        }
+        FlowLayout {
+            Tag("Eddy Grant cover", style: .cover)
+            Tag("Jam chart", style: .cover)
+            Tag("Seen 4×", style: .seen)
         }
         FlowLayout {
             Tag("8 new for you", style: .tint)

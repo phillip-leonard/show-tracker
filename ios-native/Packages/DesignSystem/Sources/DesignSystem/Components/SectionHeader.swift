@@ -64,7 +64,7 @@ public struct SetLabel: View {
         Text(label.uppercased())
             .font(.setLabel)
             .tracking(0.8)
-            .foregroundStyle(Color.brand)
+            .foregroundStyle(Color.textMuted)
             .accessibilityLabel(label)
             .accessibilityAddTraits(.isHeader)
     }

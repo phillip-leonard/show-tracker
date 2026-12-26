@@ -314,7 +314,7 @@ struct TotalsGrid: View {
             .count(numbers.showCount, one: "show", many: "shows", key: Key.shows.rawValue, hint: hint("shows")),
             .count(numbers.bandCount, one: "band", many: "bands", key: Key.bands.rawValue, hint: hint("bands")),
             .count(numbers.venueCount, one: "venue", many: "venues", key: Key.venues.rawValue, hint: hint("venues")),
-            .count(numbers.songCount, one: "song heard", many: "songs heard", key: Key.songsHeard.rawValue, hint: hint("songs")),
+            .count(numbers.songCount, one: "song heard", many: "songs heard", accent: true, key: Key.songsHeard.rawValue, hint: hint("songs")),
             // Song titles, whatever the band (lib/stats): "Arcadia" by two
             // bands is one. The song list has a row per band, so it shows
             // no total of its own (Stage 4, 4-4).

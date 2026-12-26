@@ -44,22 +44,24 @@ func venueLine(_ venue: String, _ city: String) -> String {
 }
 
 /// The month and day block at the start of a row and on an upcoming card:
-/// the one style, month in brand green over the day.
+/// month in brand green over the day, or in amber on an amber tint for an
+/// upcoming show, as on the web.
 struct DateBlock: View {
     let date: String
+    var upcoming = false
 
     var body: some View {
         let block = ShowDateText.block(date)
         VStack(spacing: 0) {
             Text(block.month)
                 .font(.setLabel)
-                .foregroundStyle(Color.brand)
+                .foregroundStyle(upcoming ? Color.amber : Color.brand)
             Text(block.day)
                 .font(.tileCount)
                 .foregroundStyle(Color.textPrimary)
         }
         .frame(width: 48, height: 52)
-        .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.tile))
+        .background(upcoming ? Color.amberSubtle : Color.surfaceHover, in: RoundedRectangle.brand(Radius.tile))
         .accessibilityHidden(true) // the row's label reads the full date
     }
 }

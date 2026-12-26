@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Surfaces (Setlist-First). Content cards are the raised surface with a
+/// Surfaces (Setlist-First). Content cards are the `surface` color with a
 /// hairline border on every iOS version; Liquid Glass stays on the system's
 /// own chrome (bars, the tab bar, toolbars, sheets), which gets it on iOS 26
 /// without any code here (DECISIONS.md, "Design").
@@ -24,7 +24,7 @@ public extension View {
             .scrollContentBackground(.hidden)
     }
 
-    /// A list or form row on the raised surface. Apply to each Section.
+    /// A list or form row on the card color. Apply to each Section.
     func brandRow() -> some View {
         listRowBackground(Color.surface)
             .listRowSeparatorTint(Color.borderSubtle)

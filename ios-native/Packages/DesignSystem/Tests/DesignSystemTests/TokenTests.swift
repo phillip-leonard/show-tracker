@@ -57,7 +57,7 @@ import UIKit
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
     }
 
-    static let textColors: [BrandColor] = [.textPrimary, .textSecondary, .textMuted, .brand, .brandText, .bustout, .amber, .attention, .danger, .verified]
+    static let textColors: [BrandColor] = [.textPrimary, .textSecondary, .textMuted, .brand, .brandText, .bustout, .amber, .cover, .seen, .attention, .danger, .verified]
     static let backgrounds: [BrandColor] = [.bgBase, .surface, .surfaceHover]
 
     @Test(arguments: textColors)
@@ -76,7 +76,7 @@ import UIKit
     }
 
     /// A tinted tag ("new for you"): green text on `brandSubtle` laid over
-    /// each surface a tag can sit on. Plain `brand` fails there on a card
+    /// each surface a tag can sit on. Plain `brand` fails there on the screen
     /// (4.49:1), which is why `brandText` exists.
     @Test func textOnGreenTintPasses() throws {
         let tint = try Self.rgba(.brandSubtle)
@@ -90,19 +90,32 @@ import UIKit
         }
     }
 
-    /// Cards sit above the screen: the surface is lighter than the background
-    /// (4.0.100), and the pressed state lighter again.
-    @Test func surfacesGetLighterAsTheyRise() throws {
+    /// Amber text on its own tint: "Night 2 of 3", an upcoming show's month.
+    @Test func textOnAmberTintPasses() throws {
+        let tint = try Self.rgba(.amberSubtle)
+        for background in Self.backgrounds {
+            let under = try Self.rgba(background)
+            let mixed = (r: tint.r * tint.a + under.r * (1 - tint.a), g: tint.g * tint.a + under.g * (1 - tint.a),
+                         b: tint.b * tint.a + under.b * (1 - tint.a), a: 1.0)
+            let text = Self.luminance(try Self.rgba(.amber)), fill = Self.luminance(mixed)
+            let ratio = (max(text, fill) + 0.05) / (min(text, fill) + 0.05)
+            #expect(ratio >= 4.5, "amber on amberSubtle over \(background): \(ratio)")
+        }
+    }
+
+    /// The web's order (4.2.16): cards are darker than the screen, and the
+    /// pressed state is lighter than both, so it shows on either.
+    @Test func surfacesFollowTheWeb() throws {
         let base = Self.luminance(try Self.rgba(.bgBase))
         let surface = Self.luminance(try Self.rgba(.surface))
         let hover = Self.luminance(try Self.rgba(.surfaceHover))
-        #expect(base < surface && surface < hover)
+        #expect(surface < base && base < hover)
     }
 
-    /// The hairline is neutral: no hue of its own, 6 to 9% white.
-    @Test func hairlineIsNeutral() throws {
-        let c = try Self.rgba(.borderSubtle)
-        #expect(c.r == c.g && c.g == c.b && c.r > 0.99)
-        #expect(c.a >= 0.06 && c.a <= 0.09)
+    /// The hairline is the web's: the brand green at 15%.
+    @Test func hairlineIsTheWebsGreen() throws {
+        let c = try Self.rgba(.borderSubtle), brand = try Self.rgba(.brand)
+        #expect(c.r == brand.r && c.g == brand.g && c.b == brand.b)
+        #expect(abs(c.a - 0.15) < 0.002)
     }
 }

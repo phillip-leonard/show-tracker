@@ -23,14 +23,22 @@ public struct FlowLayout: Layout {
         for row in rows(for: subviews, width: bounds.width) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                let fitted = CGSize(width: min(size.width, bounds.width), height: size.height)
+                let fitted = size(of: subviews[index], within: bounds.width)
                 subviews[index].place(at: CGPoint(x: x, y: y + (row.height - fitted.height) / 2),
                                       proposal: ProposedViewSize(fitted))
                 x += fitted.width + spacing
             }
             y += row.height + rowSpacing
         }
+    }
+
+    /// A child's own size, or, when it's wider than the row, its size at the
+    /// row's width: text that can wrap gets the height its lines need.
+    private func size(of subview: LayoutSubview, within maxWidth: CGFloat) -> CGSize {
+        let ideal = subview.sizeThatFits(.unspecified)
+        guard ideal.width > maxWidth else { return ideal }
+        let wrapped = subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+        return CGSize(width: min(wrapped.width, maxWidth), height: wrapped.height)
     }
 
     private struct Row {
@@ -43,8 +51,8 @@ public struct FlowLayout: Layout {
         var rows: [Row] = []
         var row = Row()
         for (index, subview) in subviews.enumerated() {
-            let size = subview.sizeThatFits(.unspecified)
-            let itemWidth = min(size.width, maxWidth)
+            let size = size(of: subview, within: maxWidth)
+            let itemWidth = size.width
             let needed = row.indices.isEmpty ? itemWidth : row.width + spacing + itemWidth
             if needed > maxWidth, !row.indices.isEmpty {
                 rows.append(row)

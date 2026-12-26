@@ -6,9 +6,11 @@ Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, 
 
 ## Colors
 
-- Only `Color.<token>` in feature screens (`Colors.swift`): `bgBase`, `surface`, `surfaceHover`, `borderSubtle`, `borderActive`, `textPrimary`, `textSecondary`, `textMuted`, `brand`, `brandSubtle`, `brandText`, `onAccent`, `amber`, `attention`, `danger`.
-- **Amber** is for band names (cards, rows, the show header) and a #1 rank. A rating isn't amber (4.0.100).
-- **Green (`brand`)** is for actions, links, set labels and the one headline number on a screen. Text on a green tint is `brandText`.
+- Only `Color.<token>` in feature screens (`Colors.swift`): `bgBase`, `surface`, `surfaceHover`, `borderSubtle`, `borderActive`, `textPrimary`, `textSecondary`, `textMuted`, `brand`, `brandSubtle`, `brandText`, `onAccent`, `amber`, `amberSubtle`, `cover`, `seen`, `attention`, `danger`.
+- **Surfaces are the web's** (2026-12-26): a card (`surface`) is darker than the screen (`bgBase`), with a green hairline (`borderSubtle`). `surfaceHover` is for pressed states, text fields and blocks inside a card, never for a card on the screen.
+- **Amber** is for band names (cards, rows, the show header), a #1 rank, "Night 2 of 3", an upcoming show's month and your own initial. A rating isn't amber, except your venue rating's tile on a show (it sits beside your green show rating).
+- **Green (`brand`)** is for actions, links and a screen's headline numbers. Set labels are `textMuted`.
+- **Setlist marks:** `cover` for covers and jam charts, `seen` for "Seen N×". Only there. Text on a green tint is `brandText`.
 
 ## Type and spacing
 
@@ -56,6 +58,7 @@ The star and the number are both in primary text, as the show card draws them. N
 ## Gaps and debuts
 
 - On a setlist: `Tag("gap 97", style: .bustout)` and `Tag("debut", style: .accent)`. These two keep their wording.
+- Covers and jam charts: `Tag("Eddy Grant cover", style: .cover)`, `Tag("Jam chart", style: .cover)` (the tag makes the capitals). `Tag("Seen 4×", style: .seen)`.
 - In a row: "gap 97" in `.smallNumber`, orange (`Color.attention`).
 - A gap of 0 is never shown.
 
@@ -71,7 +74,7 @@ The star and the number are both in primary text, as the show card draws them. N
 | `SetLabel` | "SET I", "ENCORE" over a set's songs. | |
 | `BrandRow` | Every list row that isn't a show card: icon or rank, title, subtitle, value or count, optional bar. | A count is hidden at 0. In a List the NavigationLink adds the chevron; in a ScrollView pass `chevron: true`. |
 | `ShowCard` | Every past show in a list. | One VoiceOver element. |
-| `Chip` / `ChipLabel` | Every chip: year pickers, saved searches, filters, links in a row. | Three states: `.selected` (filled green), `.unselected` (outlined), `.info` (green tint). An "×" when it removes something. |
+| `Chip` / `ChipLabel` | Every chip: year pickers, saved searches, filters, links in a row. | `.selected` (filled green), `.unselected` (outlined), `.info` (green tint), `.highlight` (amber tint: a show's night in a run). An "×" when it removes something. |
 | `Tag` | A label that isn't a button: "gap 97", "debut", "Friend", "new for you". | Hidden when it would say 0 (`Tag.counted`). |
 | `.brandPrimary` / `.brandSecondary` / `.brandTertiary` | Every button. | Primary is filled green, at most one per screen. Secondary is a green tint. Tertiary is green text. `role: .destructive` turns any of them red. No `.bordered`, `.borderedProminent` or hand-drawn capsule. |
 | `EmptyState` | Nothing to show. | Icon, short title, one line, optional primary action. |

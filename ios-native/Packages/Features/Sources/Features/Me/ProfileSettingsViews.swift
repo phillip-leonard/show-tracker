@@ -284,7 +284,7 @@ struct PhotoURLEditor: View {
         Form {
             Section {
                 HStack(spacing: Space.x4) {
-                    PersonAvatar(name: session.profile?.displayName ?? "", photoURL: previewURL?.absoluteString, size: 72)
+                    PersonAvatar(name: session.profile?.displayName ?? "", photoURL: previewURL?.absoluteString, size: 72, isYou: true)
                         .overlay { if busy { ProgressView() } }
                     VStack(alignment: .leading, spacing: Space.x2) {
                         Button {

@@ -349,7 +349,7 @@ struct ShowHeader: View {
         VStack(alignment: .leading, spacing: Space.x1) {
             Text(dateLine)
                 .font(.number(.footnote, weight: .semibold))
-                .foregroundStyle(Color.brand)
+                .foregroundStyle(Color.textSecondary)
                 .accessibilityLabel(ShowDateText.spoken(date) + (time.map { ", \($0)" } ?? ""))
             if let bandSlug {
                 NavigationLink(value: AppRoute.band(slug: bandSlug)) {
@@ -454,7 +454,7 @@ struct ShowHeaderChips: View {
             }
             if let (run, number) = night {
                 NavigationLink(value: AppRoute.run(key: run.key)) {
-                    ChipLabel("Night \(number) of \(run.nightCount)", systemImage: "calendar.day.timeline.left", state: .info)
+                    ChipLabel("Night \(number) of \(run.nightCount)", systemImage: "calendar.day.timeline.left", state: .highlight)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the run")
@@ -495,7 +495,7 @@ struct ShowTiles: View {
             .count(recapShown ? nil : newForYou, one: "new for you", many: "new for you", accent: true),
             .count(recapShown ? nil : ShowCardFacts.bustoutCount(show), one: "bustout", many: "bustouts"),
             .count(debuts, one: "debut", many: "debuts"),
-            show.venueRating.map { StatTile.Model(value: RatingFormat.text(Double($0)), label: "venue rating", spoken: "Venue rating, \($0) out of 10") },
+            show.venueRating.map { StatTile.Model(value: RatingFormat.text(Double($0)), label: "venue rating", amber: true, spoken: "Venue rating, \($0) out of 10") },
         ].compactMap { $0 }
     }
 }
@@ -822,7 +822,7 @@ struct SetlistSection: View {
                     .foregroundStyle(Color.textSecondary)
                     .padding(Space.x3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
+                    .background(Color.surface, in: RoundedRectangle.brand(Radius.lg))
             }
 
             SetlistCredit(show: show, source: source)
@@ -972,21 +972,25 @@ struct SongRow: View {
                     .frame(minWidth: 22, alignment: .trailing)
                 VStack(alignment: .leading, spacing: 3) {
                     (Text(song.name.isEmpty ? "Untitled" : song.name).foregroundStyle(Color.textPrimary)
-                     + Text(segue.map { " \($0)" } ?? "").font(.number(.body, weight: .bold)).foregroundStyle(Color.brand))
+                     + Text(segue.map { " \($0)" } ?? "").font(.number(.body, weight: .bold)).foregroundStyle(Color.textMuted))
                         .font(.jakarta(size: 15, weight: .medium, relativeTo: .body))
                     let tags = self.tags
                     if !tags.isEmpty || seen != nil {
-                        FlowLayout(spacing: Space.x1, rowSpacing: Space.x1) {
+                        FlowLayout(spacing: Space.x2, rowSpacing: Space.x1) {
                             ForEach(tags, id: \.text) { $0 }
                             if let seen {
-                                Tag("seen \(seen)×", style: .outline)
+                                Tag("Seen \(seen)×", style: .seen)
                                     .accessibilityLabel(seen == 1 ? "Seen at 1 show" : "Seen at \(seen) shows")
                             }
                         }
                     }
-                    let marks = self.marks
-                    if !marks.isEmpty {
-                        Text(marks.joined(separator: " · "))
+                    if song.jamchart == true, let note = song.jamchartNote, !note.isEmpty {
+                        Text(note)
+                            .font(.jakarta(size: 12, relativeTo: .caption))
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                    if song.manuallyAdded == true {
+                        Text("Added by you")
                             .font(.jakarta(size: 12, relativeTo: .caption))
                             .foregroundStyle(Color.textMuted)
                     }
@@ -1042,19 +1046,14 @@ struct SongRow: View {
     }
 
     /// "gap 112" in orange for a bustout (phish.net's gap, 50 or more) and
-    /// "debut" in mint, each with its word, never color alone.
+    /// "debut" in green, then "EDDY GRANT COVER" and "JAM CHART" in purple:
+    /// each with its word, never color alone.
     private var tags: [Tag] {
         var out: [Tag] = []
         if ShowCardFacts.isBustout(song), let gap = song.sourceGap { out.append(Tag("gap \(gap)", style: .bustout)) }
         if song.debut == true { out.append(Tag("debut", style: .accent)) }
-        return out
-    }
-
-    private var marks: [String] {
-        var out: [String] = []
-        if let cover = song.cover { out.append("\(cover) cover") }
-        if song.jamchart == true { out.append(song.jamchartNote.map { "Jam chart: \($0)" } ?? "Jam chart") }
-        if song.manuallyAdded == true { out.append("Added by you") }
+        if let cover = song.cover { out.append(Tag("\(cover) cover", style: .cover)) }
+        if song.jamchart == true { out.append(Tag("Jam chart", style: .cover)) }
         return out
     }
 }
@@ -1167,7 +1166,8 @@ struct Notice: View {
             Spacer(minLength: 0)
         }
         .padding(Space.x3)
-        .background(Color.surfaceHover, in: RoundedRectangle.brand(Radius.xl))
+        .background(Color.surface, in: RoundedRectangle.brand(Radius.xl))
+        .overlay(RoundedRectangle.brand(Radius.xl).strokeBorder(Color.borderSubtle))
     }
 }
 
