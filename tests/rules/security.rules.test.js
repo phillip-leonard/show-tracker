@@ -397,6 +397,18 @@ async function main() {
     await assertFails(as(MALLORY).doc('venueInfo/x').set({ venue: { address: 'x' } }));
   });
 
+  await test('venueDates and bandTourDates are the server\'s: no client reads, lists or writes them (5.60.84)', async () => {
+    for (const col of ['venueDates', 'bandTourDates']) {
+      await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`${col}/x`).set({ name: 'Red Rocks', dates: [] }));
+      for (const who of [ALICE, MALLORY]) {
+        await assertFails(as(who).doc(`${col}/x`).get());
+        await assertFails(as(who).collection(col).get());
+        await assertFails(as(who).doc(`${col}/x`).set({ dates: [] }));
+        await assertFails(as(who).doc(`${col}/x`).delete());
+      }
+    }
+  });
+
   await testEnv.cleanup();
   console.log(`\n${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

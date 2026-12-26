@@ -4,6 +4,27 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.84] — 2026-12-26
+
+Ships in **iOS 3.13.100** (Capacitor). The native app is unchanged; its
+screens for this come next. Nothing looks different on the website.
+
+**Every upcoming concert at the venues on your bucket list, by any band** (the
+server half).
+
+- The daily followed-band job now also checks each venue on anyone's venue
+  bucket list with Ticketmaster, once however many people list it, after the
+  bands are done. No new scheduled function and no new alerts.
+- Two bands at one venue on one day stay two shows. The rules for cancelled,
+  postponed, repeated, parking and VIP listings are the tour dates list's.
+- A venue is matched by its Ticketmaster id. Records that could be two
+  different places are never guessed between.
+- Shows Ticketmaster doesn't sell are added when a followed band's own site or
+  email has them at that venue.
+- New: `venue-dates` answers with the caller's own venues, guests included.
+  `venueDates` is server only. At most about 400 Ticketmaster calls a day.
+- `scripts/report-venue-dates.js` counts the venues and how many are covered.
+
 ## [5.60.83] — 2026-12-24
 
 Ships in **iOS 3.13.99** (Capacitor). The native app is unchanged.

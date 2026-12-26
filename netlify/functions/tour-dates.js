@@ -22,11 +22,9 @@ const { withAppCheck } = require('./lib/appCheck');
 const { withCors } = require('./lib/cors');
 const { getDb } = require('./lib/firebaseAdmin');
 const { requireUser } = require('./lib/requestAuth');
-const { isoDay } = require('./lib/cacheGuard');
 const { artistKey, ledgerId } = require('./lib/followedBandAlerts');
 const { tourPageFor } = require('./lib/bandSiteEvents');
-const { DEFAULT_RADIUS_MILES } = require('./lib/onsaleAlerts');
-const { BAND_TOUR_DATES, STALE_MS, forViewer } = require('./lib/tourDates');
+const { BAND_TOUR_DATES, STALE_MS, forViewer, viewerDay, viewerHome } = require('./lib/tourDates');
 
 const MAX_BANDS = 200;
 const HEADERS = {
@@ -36,13 +34,6 @@ const HEADERS = {
   'Cache-Control': 'no-store',
 };
 const reply = (statusCode, body) => ({ statusCode, headers: HEADERS, body: JSON.stringify(body) });
-
-/** The caller's day, when it's a day it could be somewhere; else UTC's. */
-function dayOf(asked, nowMs) {
-  const day = isoDay(asked);
-  const near = day && Math.abs(Date.parse(`${day}T12:00:00Z`) - nowMs) < 48 * 60 * 60 * 1000;
-  return near ? day : new Date(nowMs).toISOString().slice(0, 10);
-}
 
 async function handle(event, { db = null, now = () => Date.now() } = {}) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: HEADERS, body: '' };
@@ -55,14 +46,12 @@ async function handle(event, { db = null, now = () => Date.now() } = {}) {
   try {
     const store = db || getDb();
     const nowMs = now();
-    const today = dayOf(body.today, nowMs);
+    const today = viewerDay(body.today, nowMs);
     const [profile, settings] = await Promise.all([
       store.collection('userProfiles').doc(user.uid).get(),
       store.collection('alertSettings').doc(user.uid).get(),
     ]);
-    const alert = settings.exists ? settings.data() : {};
-    const at = alert.homeLocation;
-    const home = Number.isFinite(at?.lat) && Number.isFinite(at?.lng) ? { lat: at.lat, lng: at.lng } : null;
+    const { home, nearMiles } = viewerHome(settings.exists ? settings.data() : null);
 
     const follows = new Map();
     const list = profile.exists && Array.isArray(profile.data().favoriteArtists) ? profile.data().favoriteArtists : [];
@@ -83,7 +72,7 @@ async function handle(event, { db = null, now = () => Date.now() } = {}) {
       };
     }));
     bands.sort((a, b) => a.name.localeCompare(b.name));
-    return reply(200, { ok: true, nearMiles: home ? alert.alertRadiusMiles || DEFAULT_RADIUS_MILES : null, bands });
+    return reply(200, { ok: true, nearMiles, bands });
   } catch (err) {
     console.error('[tour-dates] failed:', err && err.message);
     return reply(500, { error: 'server_error' });
