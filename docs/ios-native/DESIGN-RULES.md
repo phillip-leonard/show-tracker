@@ -23,7 +23,7 @@ Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, 
 - **Side margin:** 16pt (`Space.x4`) on every screen. On a List, use `.contentMargins(.horizontal, Space.x4, for: .scrollContent)` where the default differs.
 - **Spacing:** 24pt (`Space.x6`) between sections, 8pt (`Space.x2`) between a section's header and its content.
 - **Radius:** cards 16 (`Radius.card`), tiles 12 (`Radius.tile`), tags 6 (`Radius.tag`). Chips and buttons are capsules.
-- **Size:** every tap target is at least 44pt (`TouchTarget.minimum`), and text scales with Dynamic Type. At accessibility sizes rows wrap instead of truncating, and tiles go two across.
+- **Size:** every tap target is at least 44pt (`TouchTarget.minimum`), and text scales with Dynamic Type. At accessibility sizes rows wrap instead of truncating, and tiles go two across (an odd last one takes the whole row).
 
 ## Navigation titles
 
@@ -66,7 +66,7 @@ The star and the number are both in primary text, as the show card draws them. N
 
 | Piece | Use it for | Rules |
 |---|---|---|
-| `StatGrid` / `StatTile` | Every number tile. | Labels lowercase (the tile lowercases them). 2 or 3 equal columns, never mixed: 4 tiles are 2 + 2, any other count is three across, and a short last row keeps column width. A tile with no data isn't there: no 0, "–" or empty value. A tile that opens something has a `key` and a chevron. |
+| `StatGrid` / `StatTile` | Every number tile. | Labels lowercase (the tile lowercases them). Every row fills the width and none holds a single tile: 4 are 2 + 2, 5 are 3 + 2, 7 are 3 + 2 + 2, 8 are 3 + 3 + 2; one tile alone is full width. The grid decides; don't pass a column count to change it. In a List, use `.statGridRow()`. A tile with no data isn't there: no 0, "–" or empty value. A tile that opens something has a `key` and a chevron. |
 | `SectionHeader` | Every section title, in a ScrollView or as a List `Section` header. | Pass sentence case; it shows uppercase. An optional SF Symbol and count before an optional trailing action. |
 | `SectionTitle`, `Section(titled:)` | A form's plain question or label over a section ("Reason"). | Not `Section("…")` or a bare `Text` header: the app's default font flattens those. |
 | `SectionFooter` | The content of every `footer:`. | Same reason: a bare footer would draw at the body size. |

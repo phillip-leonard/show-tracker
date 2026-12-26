@@ -40,7 +40,7 @@ struct PersonSheet: View {
             List {
                 Section {
                     header
-                        .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x2, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: Space.x2, leading: 0, bottom: Space.x3, trailing: 0))
                     if !isBlocked, profile?.publicProfile == true, let handle,
                        let url = ProfileSettings.publicProfileURL(handle: handle) {
                         Link(destination: url) { Label("View public profile", systemImage: "globe") }

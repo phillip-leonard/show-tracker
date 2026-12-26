@@ -29,6 +29,14 @@ public extension View {
         listRowBackground(Color.surface)
             .listRowSeparatorTint(Color.borderSubtle)
     }
+
+    /// A List row holding a `StatGrid` on the screen's own background, edge
+    /// to edge. The 12pt above and below keep the tiles' corners clear of
+    /// the section's larger rounded corners, which would clip them.
+    func statGridRow() -> some View {
+        listRowInsets(EdgeInsets(top: Space.x3, leading: 0, bottom: Space.x3, trailing: 0))
+            .listRowBackground(Color.clear)
+    }
 }
 
 struct BrandCard: ViewModifier {

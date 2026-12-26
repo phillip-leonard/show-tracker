@@ -198,9 +198,7 @@ private struct FestivalPage: View {
         let today = ShowDate.today()
         List {
             Section { header }.brandRow()
-            Section { tiles(stats) }
-                .listRowInsets(EdgeInsets(top: Space.x2, leading: Space.x4, bottom: Space.x2, trailing: Space.x4))
-                .listRowBackground(Color.clear)
+            Section { tiles(stats).statGridRow() }
             notesSection
             if !stats.artists.isEmpty { artistsSection(stats.artists) }
             if festival.festivalId != nil, FestivalDates.isUpcoming(festival, today: today) || !festival.lineup.isEmpty || !festival.myLineup.isEmpty {
