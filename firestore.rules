@@ -1120,6 +1120,12 @@ service cloud.firestore {
     match /morningAfterSends/{docId} {
       allow read, write: if false;
     }
+    // When each account last used the Capacitor app (5.60.91,
+    // netlify/functions/lib/oldAppUse.js). Server-only: the admin gets
+    // counts from admin-old-app-use, never the documents.
+    match /oldAppUse/{docId} {
+      allow read, write: if false;
+    }
     // Password reset links (5.60.0): the SHA-256 of each token, its uid,
     // address and expiry. Only send-password-reset and
     // complete-password-reset touch it, through the Admin SDK.

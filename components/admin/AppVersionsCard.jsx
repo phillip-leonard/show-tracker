@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
+import OldAppUse from '@/components/admin/OldAppUse';
 import { APP_CONFIG_DOC, raisesMinimum, validateVersionConfig } from '@/lib/appVersion';
 
 export default function AppVersionsCard() {
@@ -106,6 +107,7 @@ export default function AppVersionsCard() {
         {confirming ? 'Yes, raise the minimum' : 'Save versions'}
       </button>
       {message && <p className="text-sm text-secondary mt-3">{message}</p>}
+      <OldAppUse />
     </div>
   );
 }

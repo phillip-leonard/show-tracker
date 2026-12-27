@@ -123,6 +123,8 @@ test('platform: the token says it for certain, else the User-Agent guesses', () 
   assert.strictEqual(platformOf(event({ 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' })), 'ios-capacitor');
   assert.strictEqual(platformOf(event({ 'User-Agent': 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15' })), 'web');
   assert.strictEqual(platformOf(event({})), 'unknown');
+  // An iPad's Capacitor web view says Macintosh; its Origin gives it away.
+  assert.strictEqual(platformOf(event({ origin: 'capacitor://localhost', 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)' })), 'ios-capacitor');
 });
 
 // ── coverage: every function an app calls is wrapped ───────────────────

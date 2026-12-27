@@ -32,6 +32,7 @@
 
 const { getAdminAppCheck, isAppCheckConfigured } = require('./firebaseAdmin');
 const { isInternalCall } = require('./proxyLimit');
+const { isOldApp, noteOldApp } = require('./oldAppUse');
 
 const HEADER = 'x-firebase-appcheck';
 
@@ -48,7 +49,8 @@ function enforcing() {
 /**
  * Where the request seems to come from, for the log line only: never a
  * reason to trust or refuse anything. A verified token's app id says it for
- * certain; without one, the User-Agent guesses.
+ * certain, and so does the Capacitor app's Origin; without either, the
+ * User-Agent guesses.
  */
 function platformOf(event, appId) {
   if (appId) {
@@ -56,6 +58,7 @@ function platformOf(event, appId) {
     if (appId.includes(':web:')) return 'web';
     if (appId.includes(':android:')) return 'android';
   }
+  if (isOldApp(event)) return 'ios-capacitor';
   const ua = header(event, 'user-agent');
   if (!ua) return 'unknown';
   if (/CFNetwork/i.test(ua)) return 'ios-native';
@@ -116,7 +119,13 @@ function withAppCheck(name, handler) {
         body: REJECTED_BODY,
       };
     }
-    return handler(event, context);
+    // Beside the handler, not before it: counting old app use never slows it.
+    const noted = noteOldApp(event, name);
+    try {
+      return await handler(event, context);
+    } finally {
+      await noted;
+    }
   };
 }
 

@@ -202,6 +202,9 @@ async function main() {
     // The morning-after record (5.60.73): the same.
     await assertFails(as(ALICE).doc(`morningAfterSends/${ALICE}_2026-06-16`).get());
     await assertFails(as(ALICE).doc(`morningAfterSends/${ALICE}_2026-06-16`).set({ uid: ALICE }));
+    // Old app use (5.60.91): not even your own.
+    await assertFails(as(ALICE).doc(`oldAppUse/${ALICE}`).get());
+    await assertFails(as(ALICE).doc(`oldAppUse/${ALICE}`).set({ uid: ALICE }));
   });
 
   await test('password reset tokens have no client access, not even to your own (5.60.0)', async () => {
