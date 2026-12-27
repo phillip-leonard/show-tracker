@@ -102,7 +102,7 @@ Every native screen builds from the shared pieces in `docs/ios-native/DESIGN-RUL
 
 - Website: `lib/howToUse.js`, shown at `/how-to-use/`. App: `public/native/how-to-use.json`.
 - **Deploying the app guide changes it in every installed version at once.** A topic that needs a version newer than the one in the App Store waits in `docs/ios-native/BUILDS.md`, "Held guide topics", until that version is live.
-- `tests/guide/guideCoverage.test.js` (in `npm run test:unit`) fails when a sidebar page or a Library page has no topic. No workflow runs it, so run it before you open the PR.
+- `tests/guide/guideCoverage.test.js` (in `npm run test:unit`) fails when a sidebar page or a Library page has no topic. The Lint workflow runs it on every PR, native-only ones included.
 
 ## Versioning: every PR bumps the App Store version
 

@@ -5,6 +5,10 @@ name: Lint
 # global `name`/`event`); those fail this check. Warnings (unused
 # variables, hook dependencies, Next.js suggestions) are reported but never
 # fail it: they are a backlog, not a gate.
+#
+# The same check fails when a sidebar page or a native Library page has no
+# topic in How to use MySetlists (5.60.90). There is no path filter, so a
+# native-only PR runs it too.
 
 on:
   pull_request:
@@ -32,3 +36,8 @@ jobs:
       - run: npm ci --legacy-peer-deps --ignore-scripts
 
       - run: npm run lint
+
+      # Runs even when ESLint fails, so one run reports both.
+      - name: Every page has a How to use topic
+        if: ${{ !cancelled() }}
+        run: node tests/guide/guideCoverage.test.js
