@@ -30,7 +30,10 @@ test('how-to-use.json: sections with unique ids and topics', () => {
     assert.ok(Array.isArray(s.topics) && s.topics.length > 0, `section ${s.id}: topics`);
     const titles = s.topics.map((t) => t.title);
     assert.strictEqual(new Set(titles).size, titles.length, `section ${s.id}: topic titles are unique (they're ids)`);
-    for (const t of s.topics) assert.ok(text(t.title) && text(t.body), `section ${s.id}: topic has a title and a body`);
+    for (const t of s.topics) {
+      assert.ok(text(t.title) && text(t.body), `section ${s.id}: topic has a title and a body`);
+      assert.ok(t.since === undefined || /^4\.\d+\.\d+$/.test(t.since), `${t.title}: since is a native version, like "4.2.22"`);
+    }
   }
 });
 

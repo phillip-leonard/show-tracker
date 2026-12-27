@@ -46,7 +46,8 @@ struct HowToUseScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard content == nil else { return }
-            content = await NativeContent.load("how-to-use", as: HowToUse.self)
+            content = await NativeContent.load("how-to-use", as: HowToUse.self)?
+                .visible(in: AppInfo.current.version)
             failed = content == nil
         }
     }

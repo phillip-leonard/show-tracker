@@ -4,6 +4,21 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.90] — 2026-12-26
+
+Ships in **iOS 3.13.106** (Capacitor) and **native 4.2.24**. Nothing changes on
+the website.
+
+**How to use MySetlists stays up to date.**
+
+- A PR that changes what a user can see or do now updates the guide too
+  (`CLAUDE.md`, and a checklist in the new PR template).
+- `tests/guide/guideCoverage.test.js` fails when a sidebar page or a Library
+  page in the app has no topic in its guide.
+- The app hides guide topics that need a newer version (`since` in
+  `public/native/how-to-use.json`).
+- A PR that changes only the app and `public/native/` counts as native only.
+
 ## [5.60.88] — 2026-12-26
 
 Ships in **iOS 3.13.104** (Capacitor). No native build: the native app reads its

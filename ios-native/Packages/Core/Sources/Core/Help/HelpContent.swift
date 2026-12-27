@@ -23,7 +23,25 @@ public struct HowToUse: Codable, Hashable, Sendable {
     public struct Topic: Codable, Hashable, Sendable, Identifiable {
         public var title: String
         public var body: String
+        /// The first native version this is true for ("4.2.22"), or nil for
+        /// every version. Versions before 4.2.24 ignore it and show the
+        /// topic (docs/ios-native/BUILDS.md, "Held guide topics").
+        public var since: String?
         public var id: String { title }
+    }
+
+    /// The guide for one version of the app: without the topics that need a
+    /// newer one, and without a section that leaves empty.
+    public func visible(in version: String) -> HowToUse {
+        var guide = self
+        guide.sections = sections.compactMap { section in
+            var section = section
+            section.topics.removeAll { topic in
+                topic.since.map { WhatsNewGate.compare($0, version) == .orderedDescending } ?? false
+            }
+            return section.topics.isEmpty ? nil : section
+        }
+        return guide
     }
 }
 
