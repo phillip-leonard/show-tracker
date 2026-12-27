@@ -1,8 +1,10 @@
 // components/friends/FriendCard.jsx
 //
 // Card for the /friends grid. Centered avatar, name, handle, two numeric
-// stats ("Together" / "Their shows") and two action buttons — three when
-// `onBlock` is supplied.
+// stats ("Together" / "Their shows"), then View, with Remove and Block under
+// it. The last two are words, not icons, and on their own row: three buttons
+// side by side don't fit a card at three across, and flexbox squeezed the
+// block icon to nothing.
 //
 // Block is here as well as on the report modal because the friends grid
 // is where someone goes when they have decided they want a person out of
@@ -10,7 +12,6 @@
 // first finding something of theirs to report.
 
 import React from 'react';
-import { ShieldOff } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import Button from '../ui/Button';
 
@@ -21,8 +22,8 @@ export default function FriendCard({
   sharedShows,
   theirShows,
   theirShowsLabel = 'Their shows',
-  onMessage,
   onView,
+  onRemove,
   onBlock,
 }) {
   return (
@@ -40,23 +41,27 @@ export default function FriendCard({
           <span className="text-muted">{theirShowsLabel}</span>
         </div>
       </div>
-      <div className="flex gap-1.5 justify-center">
-        <Button size="sm" variant="secondary" onClick={onMessage}>Message</Button>
-        <Button size="sm" variant="ghost" onClick={onView}>View</Button>
-        {onBlock && (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={ShieldOff}
-            onClick={onBlock}
-            // min-w/min-h: an icon-only `size="sm"` ghost button is about
-            // 18pt of tappable area. Apple's minimum is 44, and the
-            // reviewer is on an iPad running this at phone scale.
-            className="text-muted hover:text-danger min-w-[44px] min-h-[44px]"
-            aria-label={`Block ${name}`}
-          />
-        )}
-      </div>
+      <Button size="sm" variant="secondary" full onClick={onView}>View</Button>
+      {(onRemove || onBlock) && (
+        <div className="flex gap-1.5 justify-center mt-1.5">
+          {onRemove && (
+            <Button size="sm" variant="ghost" onClick={onRemove} aria-label={`Remove ${name}`}>
+              Remove
+            </Button>
+          )}
+          {onBlock && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onBlock}
+              className="hover:text-danger"
+              aria-label={`Block ${name}`}
+            >
+              Block
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

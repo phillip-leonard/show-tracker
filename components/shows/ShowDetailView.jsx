@@ -9,7 +9,7 @@ import { countSongsByShow } from '@/lib/songCounts';
 import { buildRunIndex, buildTourIndex, tourKeyFor, tourHref } from '@/lib/runIndex';
 import { festivalHref } from '@/lib/festivalGrouping';
 import { venueKeyFor } from '@/lib/venues';
-import { bandHref } from '@/lib/showRouting';
+import { artistShowsHref, bandHref } from '@/lib/showRouting';
 import { sourceLabel, resolveSource, canStoreSetlist, SETLIST_SOURCES } from '@/lib/setlistSources';
 import { setlistWithheld } from '@/lib/showInputs';
 import SetlistView from './SetlistView';
@@ -698,9 +698,9 @@ export default function ShowDetailView({
                   <span className="text-secondary">Shows seen</span>
                   <span className="font-semibold text-primary">{artistShowCount}</span>
                 </div>
-                <a href={`/stats?artist=${encodeURIComponent(show.artist)}`} className="text-xs text-brand hover:underline block">
-                  View full artist stats →
-                </a>
+                <Link href={artistShowsHref(show.artist)} className="text-xs text-brand hover:underline block">
+                  All your shows by this artist →
+                </Link>
                 {band && (
                   <Link href={bandHref(band.slug)} className="text-xs text-brand hover:underline block">
                     {band.name} band stats and your songs →
@@ -953,13 +953,16 @@ export default function ShowDetailView({
           )}
 
           {onAddSong && (
-            <form onSubmit={handleAddSong} className="flex gap-2 mt-4">
+            // On a phone the song gets a row to itself: on one row the three
+            // were wider than the screen, which pushed every dialog on this
+            // page off its right edge.
+            <form onSubmit={handleAddSong} className="flex flex-wrap sm:flex-nowrap gap-2 mt-4">
               <input
                 type="text"
                 value={newSongName}
                 onChange={e => setNewSongName(e.target.value)}
                 placeholder="Add a song setlist.fm missed..."
-                className="flex-1 px-3 py-2 border border-subtle rounded-lg text-sm text-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand/40 placeholder-muted"
+                className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-2 border border-subtle rounded-lg text-sm text-primary bg-surface focus:outline-none focus:ring-2 focus:ring-brand/40 placeholder-muted"
               />
               <select
                 value={newSongSet || existingSetLabels[existingSetLabels.length - 1] || 'Set I'}

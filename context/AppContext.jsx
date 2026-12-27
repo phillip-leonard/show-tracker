@@ -2344,16 +2344,20 @@ export function AppProvider({ children }) {
     }
   };
 
+  // The caller asks first (FriendsView's confirmation). Throws after the
+  // toast on failure, as blockUser does, so the dialog can stay open.
   const removeFriend = async (friendUid) => {
     if (!user) return;
-    if (!window.confirm('Remove this friend?')) return;
     try {
       // Both sides, on the server (5.60.11): the app no longer writes into
       // another user's friends list, deletes included.
       await callFriends('remove', { friendUid });
       setFriends(prev => prev.filter(f => f.friendUid !== friendUid));
+      setToast('Friend removed.');
     } catch (error) {
       console.error('Failed to remove friend:', error);
+      setToast({ message: 'Failed to remove that friend. Please try again.', type: 'error' });
+      throw error;
     }
   };
 

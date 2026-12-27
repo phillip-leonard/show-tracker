@@ -40,6 +40,7 @@ const HeardSaveModal = dynamic(() => import('@/components/heard/HeardSaveModal')
 const TermsGate = dynamic(() => import('@/components/auth/TermsGate'), { ssr: false });
 const SuspendedScreen = dynamic(() => import('@/components/auth/SuspendedScreen'), { ssr: false });
 const VenueRatingModal = dynamic(() => import('@/components/VenueRatingModal'), { ssr: false });
+const TagFriendsModal = dynamic(() => import('@/components/TagFriendsModal'), { ssr: false });
 const PushOfferModal = dynamic(() => import('@/components/notifications/PushOfferModal'), { ssr: false });
 
 // Routes that render their own content for a signed-out visitor instead of
@@ -139,6 +140,7 @@ function AppShell({ children }) {
     sidebarOpen, setSidebarOpen,
     toast, setToast,
     venueRatingShow, setVenueRatingShow,
+    tagFriendsShow, setTagFriendsShow, visibleFriends, tagFriendsAtShow, tagFriendByEmail,
     pushOffer, setPushOffer,
     shows,
     showGuestPrompt, setShowGuestPrompt, openAuthModal,
@@ -167,6 +169,12 @@ function AppShell({ children }) {
   // the page out from under it.
   useDismissable(showGuestPrompt, () => setShowGuestPrompt(false), { id: 'guest-prompt' });
   useDismissable(!!welcomeState, () => setWelcomeState(null), { id: 'welcome-modal' });
+
+  // The tag picker belongs to the page it was opened on: leaving that page
+  // closes it.
+  useEffect(() => {
+    setTagFriendsShow(null);
+  }, [pathname, setTagFriendsShow]);
 
   // Once auth has an answer, React decides what renders: stop hiding the
   // landing page behind the skeleton (lib/signedInHint.js).
@@ -460,6 +468,19 @@ function AppShell({ children }) {
             setToast(`Rating saved for ${venueRatingShow.venue}!`);
             setVenueRatingShow(null);
           }}
+        />
+      )}
+
+      {/* Tag Friends Modal. Here, not on a page: a show opens on My Shows,
+          Stats and Shows Together, and "Tag friends" sets the same
+          tagFriendsShow from all of them. */}
+      {tagFriendsShow && user && !guestMode && (
+        <TagFriendsModal
+          show={tagFriendsShow}
+          friends={visibleFriends}
+          onTag={(selectedFriendUids) => tagFriendsAtShow(tagFriendsShow, selectedFriendUids)}
+          onInviteByEmail={(params) => tagFriendByEmail({ ...params, show: tagFriendsShow })}
+          onClose={() => setTagFriendsShow(null)}
         />
       )}
 

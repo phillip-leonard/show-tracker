@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
@@ -65,8 +65,7 @@ export default function ShowsPage() {
     proposeSetlistFromSource, applySetlistProposal,
     pendingProposalShows, acceptStoredProposal, declineStoredProposal, clearSetlistReview,
     deleteSong, restoreSongToShow,
-    tagFriendsAtShow, tagFriendByEmail,
-    tagFriendsShow, setTagFriendsShow,
+    tagFriendsAtShow, setTagFriendsShow,
     friends, visibleFriends, festivals,
     pendingNotificationCount, pendingFriendRequests, pendingShowTags,
     setFriendsInitialTab, navigateTo,
@@ -238,9 +237,11 @@ export default function ShowsPage() {
     }
   };
 
-  // Runs once per mount — deliberately not keyed on `searchParams`, so
-  // opening/closing a show detail (?show=) on this same route (no remount)
-  // never touches the filter. The reset half only fires because navigating
+  // Runs on mount, and again only when an artist/venue/year filter arrives
+  // in the URL while the page is already up: a show's "All your shows by
+  // this artist" link goes from ?show= to ?artist= on this same route, with
+  // no remount. Opening or closing a show detail (?show=) never touches the
+  // filter. The reset half only fires because navigating
   // here via the "My Shows" nav link (href="/") lands on a *different*
   // route than /shows/?venue=..., which does remount this component fresh.
   //
@@ -250,10 +251,19 @@ export default function ShowsPage() {
   // from the URL and never cleared them, so a filter picked up from Top
   // Venues/Top Artists/a venue link stuck around forever, including after
   // navigating to the unfiltered My Shows list.
+  const artistParam = searchParams.get('artist');
+  const venueParam = searchParams.get('venue');
+  const yearParam = searchParams.get('year');
+  const urlFilterRead = useRef(false);
   useEffect(() => {
-    const artist = searchParams.get('artist');
-    const venue = searchParams.get('venue');
-    const year = searchParams.get('year');
+    const artist = artistParam;
+    const venue = venueParam;
+    const year = yearParam;
+    const firstRun = !urlFilterRead.current;
+    urlFilterRead.current = true;
+    // The params were just dropped from the URL below; keep what they set.
+    if (!firstRun && !artist && !venue) return;
+    setActiveSavedSearch(null);
     if (artist) {
       setSearchTerm(artist);
       setFilterLabel({ type: 'artist', name: artist });
@@ -275,7 +285,7 @@ export default function ShowsPage() {
       window.history.replaceState({}, '', url.toString());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [artistParam, venueParam, yearParam]);
 
   // Opening a show clears its anniversary reminder from the inbox badge
   // (5.60.57); the email's and the push's links land here.
@@ -355,15 +365,6 @@ export default function ShowsPage() {
             {detailView}
           </SplitView>
         ) : detailView}
-        {tagFriendsShow && (
-          <TagFriendsModal
-            show={tagFriendsShow}
-            friends={visibleFriends}
-            onTag={(selectedFriendUids) => tagFriendsAtShow(tagFriendsShow, selectedFriendUids)}
-            onInviteByEmail={(params) => tagFriendByEmail({ ...params, show: tagFriendsShow })}
-            onClose={() => setTagFriendsShow(null)}
-          />
-        )}
         {playlistShow && (
           <PlaylistCreatorModal
             show={playlistShow}
@@ -860,17 +861,6 @@ export default function ShowsPage() {
                 </tbody>
               </table>
             </Card>
-          )}
-
-          {/* Tag friends modal */}
-          {tagFriendsShow && (
-            <TagFriendsModal
-              show={tagFriendsShow}
-              friends={visibleFriends}
-              onTag={(selectedFriendUids) => tagFriendsAtShow(tagFriendsShow, selectedFriendUids)}
-              onInviteByEmail={(params) => tagFriendByEmail({ ...params, show: tagFriendsShow })}
-              onClose={() => setTagFriendsShow(null)}
-            />
           )}
 
           {/* Playlist creator modal */}
