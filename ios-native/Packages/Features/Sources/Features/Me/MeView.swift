@@ -93,6 +93,8 @@ struct MeView: View {
         // too, D-2), and the email switches (accounts with an address).
         NotificationsSection(showsEmail: !isGuest && session.user?.email != nil)
 
+        AppearanceSection()
+
         // Account (M5).
         Section {
             ConnectedAccountsRows(user: session.user)
@@ -149,6 +151,7 @@ struct MeView: View {
                 Text(SignOutPrompt.unsyncedMessage)
             }
             Button("Delete my account", role: .destructive) { showDelete = true }
+                .destructiveRow()
                 .disabled(signingOut)
         }
         .brandRow()

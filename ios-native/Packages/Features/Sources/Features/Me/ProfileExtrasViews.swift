@@ -118,7 +118,7 @@ struct GuestRescueBanner: View {
                         .font(.brand(.sm)).foregroundStyle(Color.textPrimary)
                     Button("Create your account", action: createAccount)
                         .font(.brand(.sm, weight: .semibold))
-                        .tint(.brand)
+                        .tint(.brandOnTint)
                         .frame(minHeight: TouchTarget.minimum)
                 }
                 Spacer(minLength: 0)

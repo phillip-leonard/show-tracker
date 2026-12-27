@@ -12,7 +12,7 @@ public struct SectionFooter<Content: View>: View {
 
     public init(@ViewBuilder _ content: () -> Content) { self.content = content() }
 
-    public var body: some View { content.font(.brand(.footnote)) }
+    public var body: some View { content.font(.brand(.footnote)).foregroundStyle(Color.systemDetail) }
 }
 
 /// A form's plain question or label over a section ("Reason"). A list of
@@ -49,4 +49,20 @@ public struct ConfirmToolbarItem<Content: View>: ToolbarContent {
     public var body: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) { content.font(.brand(.headline)) }
     }
+}
+
+/// A row's label and value ("Handle", "@sam"), laid out by the system, with
+/// the value in `systemDetail`. Set once, on the app's root view.
+public struct BrandDetailStyle: LabeledContentStyle {
+    public func makeBody(configuration: Configuration) -> some View {
+        LabeledContent {
+            configuration.content.foregroundStyle(Color.systemDetail)
+        } label: {
+            configuration.label
+        }
+    }
+}
+
+public extension LabeledContentStyle where Self == BrandDetailStyle {
+    static var brandDetail: BrandDetailStyle { BrandDetailStyle() }
 }

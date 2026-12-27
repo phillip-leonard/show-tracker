@@ -77,7 +77,7 @@ The plan and the Part 1 audit are [`RESTYLE-AUDIT.md`](RESTYLE-AUDIT.md); the mo
 - **Radii:** cards 16, tiles and buttons 12, tags 6 (`Radius.card`, `.tile`, `.tag`).
 - **Shared components** in DesignSystem, each with previews: `SetlistSummary`, `ShowCard`, `StatTile` / `StatGrid`, `FilterChip`, `ToggleChip`, `Tag`, `SectionHeader`, `FlowLayout`. They take plain values, so DesignSystem still doesn't depend on Core.
 - **Rules:** a tag or tile with no data is hidden, never 0. Bustout and debut always carry their "gap N" / "debut" label. A show card is one VoiceOver element. No color is written in a feature screen: only `Color.<token>` (a grep in each PR).
-- **Dark only for now; a light palette later** (Part 1 question 2). The catalog keeps an appearance slot per color.
+- ~~**Dark only for now; a light palette later** (Part 1 question 2). The catalog keeps an appearance slot per color.~~ Superseded 2026-12-26 (native 4.2.21): "Light and dark mode", below.
 - **Saved searches move to Firestore**, shared by web and app (Part 1 question 6), in their own web + rules + native PR. **Advanced search** gets shared contract fixtures run by JS and Swift. **Gaps:** Phish's `sourceGap` only for now; "new for you" and the Chase list are computed on the device.
 
 ## Xcode Cloud (Q-07, D-7)
@@ -667,3 +667,17 @@ Every upcoming concert at a venue on your bucket list, from `venue-dates`, in th
 - **Changing the bucket list asks the server again** at once (`VenueDatesService.listChanged`); otherwise an answer is kept ten minutes.
 - **Links:** `/tour-dates/?view=venues` and `/bucket-list/?view=venues` open the Venues halves in the app. The website ignores the parameter.
 - **Screenshots** are in [`screenshots/venue-dates/`](screenshots/venue-dates/).
+
+## Light and dark mode (2026-12-26, native 4.2.21)
+
+Phillip's call: ship a light mode, with **Dark as the default**. It matches the website, and an update changes nobody's colors.
+
+- **Me → Settings → Appearance:** System, Light or Dark, for guests too. Kept on the device (`AppAppearance`, `appearance` in UserDefaults), not in the account. `-appearance light` as a launch argument does the same for screenshots.
+- **It's set on the window** (`AppearanceControl`), as each window becomes visible and again when you choose. Sheets, menus, alerts and maps follow at once. Don't use `preferredColorScheme` for it. `UIUserInterfaceStyle` is gone from `Info.plist`; with it there, System would always be dark.
+- **The launch screen stays navy in both modes.** iOS draws it before the app can read the setting, so a light one would flash for everyone on Dark with a light phone. On Light, navy fades to light once, as the app opens.
+- **Dark is unchanged**, to the pixel. Every light fix is a light value, never a new dark one.
+- **The light palette** is `light` in `fixtures/design/native-tokens.json`, beside `hex` (dark). Changed from the first proposal to pass 4.5:1 on their own tints over a pressed row: amber `#825500` (was `#8A5A00`) and danger `#AB2117` (was `#B42318`).
+- **New names, for light only:** `brandOnTint` (green text on a green tint), `onDanger` (text on filled red), `systemDetail` (a row's value, a footer, an empty state's line: Apple's gray is 3.4:1 in light) and `destructiveRow()` (a red row in a list: Apple's red is 3.6:1 in light). In dark each is what was drawn before.
+- **Always dark:** the photo and video viewer. **As they are in either mode:** pages from the website, and posters and share cards, which the server draws.
+- **Left to Apple:** placeholders, disabled buttons, and the red in menus, alerts and confirmation dialogs.
+- **Screenshots** are in [`screenshots/light-mode/`](screenshots/light-mode/).

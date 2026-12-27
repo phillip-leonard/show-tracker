@@ -357,7 +357,7 @@ private struct RoadmapRow: View {
                     Text("\(item.voteCount)").font(.brand(.sm, weight: .semibold)).monospacedDigit()
                 }
                 .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
-                .foregroundStyle(voted ? Color.brand : Color.textSecondary)
+                .foregroundStyle(voted ? Color.brandOnTint : Color.textSecondary)
                 .background(voted ? Color.brand.opacity(0.15) : Color.surfaceHover, in: RoundedRectangle.brand(Radius.lg))
             }
             .buttonStyle(.plain)

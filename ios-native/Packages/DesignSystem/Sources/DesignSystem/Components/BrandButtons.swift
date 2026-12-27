@@ -58,7 +58,7 @@ private struct BrandButtonBody: View {
 
     private func foreground(accent: Color, destructive: Bool) -> Color {
         switch kind {
-        case .primary: destructive ? .textPrimary : .onAccent
+        case .primary: destructive ? .onDanger : .onAccent
         case .secondary, .tertiary: destructive ? .danger : .brandText
         }
     }
@@ -86,4 +86,23 @@ public extension ButtonStyle where Self == BrandButtonStyle {
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.bgBase)
+}
+
+public extension View {
+    /// On a plain red button in a list or a form ("Delete my account"). Dark
+    /// keeps the system's red; in light that is 3.6:1 on white, so `danger`.
+    func destructiveRow() -> some View { modifier(DestructiveRow()) }
+}
+
+private struct DestructiveRow: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            content.foregroundStyle(Color.danger.opacity(isEnabled ? 1 : 0.4))
+        } else {
+            content
+        }
+    }
 }

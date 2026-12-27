@@ -329,7 +329,6 @@ struct PlacesMap: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
         map.delegate = context.coordinator
-        map.overrideUserInterfaceStyle = .dark
         let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .default)
         style.pointOfInterestFilter = .excludingAll
         map.preferredConfiguration = style

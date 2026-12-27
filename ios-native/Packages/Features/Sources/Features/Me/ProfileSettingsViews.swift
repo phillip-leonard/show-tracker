@@ -297,6 +297,7 @@ struct PhotoURLEditor: View {
                             Button("Remove photo", role: .destructive) {
                                 Task { await remove() }
                             }
+                            .destructiveRow()
                             .disabled(busy)
                         }
                     }

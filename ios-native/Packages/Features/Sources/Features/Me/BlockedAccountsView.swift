@@ -30,6 +30,7 @@ struct BlockedAccountsView: View {
                         } else {
                             Button("Unblock") { confirmUnblock = PersonRef(uid: uid, name: name) }
                                 .buttonStyle(.bordered)
+                                .tint(.brandOnTint)
                                 .accessibilityLabel("Unblock \(name)")
                         }
                     }

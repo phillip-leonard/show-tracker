@@ -212,7 +212,7 @@ private struct RepeatsCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Label("No repeats across \(run.nightCount) nights!", systemImage: "party.popper")
                         .font(.jakarta(size: 16, weight: .bold, relativeTo: .headline))
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.brandOnTint)
                     Text("Every one of the \(run.uniqueSongs) songs played was played once.")
                         .font(.jakarta(size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Color.textSecondary)

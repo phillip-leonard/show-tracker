@@ -42,7 +42,7 @@ struct PersonAvatar: View {
             .overlay(
                 Text(name.first.map { String($0).uppercased() } ?? "?")
                     .font(.jakarta(fixedSize: size * 0.42, weight: .semibold))
-                    .foregroundStyle(isYou ? Color.onAccent : Color.brand)
+                    .foregroundStyle(isYou ? Color.onAccent : Color.brandOnTint)
             )
     }
 }

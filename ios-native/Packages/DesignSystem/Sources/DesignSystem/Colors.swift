@@ -4,9 +4,8 @@ import SwiftUI
 /// with the Setlist-First layout, from this package's asset catalog (`Resources/Colors.xcassets`).
 /// Since 4.2.16 the surfaces and the hairline are the web's too: cards are
 /// darker than the screen, edged in green (4.0.100 to 4.2.15 had them the
-/// other way round, with a neutral hairline). Dark only
-/// for now; each color set has a dark appearance, so a light palette can be
-/// added in the catalog later without code changes.
+/// other way round, with a neutral hairline). Each color
+/// set has a light and a dark value (4.2.21); the hexes below are the dark ones.
 ///
 /// The table they come from is `fixtures/design/native-tokens.json`, checked
 /// against the catalog in DesignSystemTests. The web's own table is
@@ -25,7 +24,8 @@ public enum BrandColor: String, CaseIterable, Sendable {
     case amber, amberSubtle
     case cover, seen
     case attention
-    case onAccent, onBustout
+    case brandOnTint
+    case onAccent, onBustout, onDanger
     case danger
     case verified
 
@@ -64,6 +64,9 @@ public extension Color {
     /// Green text on a green tint (`brandSubtle`), such as the "new for you"
     /// tag: `#34D399`. `brand` is 4.49:1 there on the screen; this is 5.9:1.
     static let brandText = BrandColor.brandText.color
+    /// Green text on a green tint where dark keeps `brand` (the no-repeats
+    /// card, a vote, an initial): `brand` is too pale there in light only.
+    static let brandOnTint = BrandColor.brandOnTint.color
     /// Orange `#FB923C`: bustouts and gaps.
     static let bustout = BrandColor.bustout.color
     /// Orange at 12%.
@@ -85,10 +88,18 @@ public extension Color {
     static let onAccent = BrandColor.onAccent.color
     /// Text on a filled orange tag (`#2A1300`).
     static let onBustout = BrandColor.onBustout.color
+    /// Text on a filled red button (`#F5F5F5`; white in light).
+    static let onDanger = BrandColor.onDanger.color
     /// Errors and the destructive role (`#E98989`; the web's `#E05555`, lightened to pass 4.5:1).
     static let danger = BrandColor.danger.color
     /// The verified badge's blue (`#60A5FA`).
     static let verified = BrandColor.verified.color
+
+    /// A row's value, a section's footer, an empty state's line. In dark, the system's own gray
+    /// for them; in light that is 3.4:1, so `textMuted` (5.4:1 or better).
+    static let systemDetail = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .secondaryLabel : BrandColor.textMuted.uiColor(traits)
+    })
 
     /// Behind a full-screen photo or video, whatever the theme.
     static let mediaBackdrop = Color.black

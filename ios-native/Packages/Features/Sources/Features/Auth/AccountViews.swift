@@ -34,6 +34,7 @@ public struct GuestUpgradeView: View {
                     Label("Use email and a password", systemImage: "envelope").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
+                .tint(.brandOnTint)
                 if busy { ProgressView() }
                 if let error { Text(error).font(.brand(.footnote)).foregroundStyle(Color.danger) }
                 Spacer()
@@ -210,6 +211,7 @@ public struct DeleteAccountView: View {
                     } label: {
                         HStack { Text("Delete my account"); if busy { Spacer(); ProgressView() } }
                     }
+                    .destructiveRow()
                     .disabled(busy)
                 }
                 .brandRow()
