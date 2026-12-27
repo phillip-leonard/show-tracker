@@ -463,7 +463,7 @@ From the Stage 6 audit ([`STAGE6-AUDIT.md`](STAGE6-AUDIT.md)), approved with all
   - the year picker offers the years you've logged a show in; 2026 isn't native until Jan 16, 2027 (`YearReview.isNative`, `RecapWindow.promoEndsAt`). Stats shows "Your <year> in review" for a picked year that's native; the all-time card still opens the web for 2026 inside Dec 2 – Jan 15 (C-9);
   - `/year-in-review/?year=` (the year-end email's link, now parsed without `user`) and `?user=<you>&year=` open the screen; someone else's review, and 2026 before Jan 16, show the "Open on mysetlists.net" page.
 - **Profile and help as built (6-11, web 5.60.42, Capacitor 3.13.58, native 4.0.56):**
-  - How to Use (F-7) and What's New (F-5) are `public/native/how-to-use.json` and `public/native/whats-new.json`: the website serves them, so they change without a release, and the app reads mysetlists.net first, falling back to the copy bundled at build time (`NativeContent`, a symlink to `public/native/`). `tests/native/nativeContent.test.js` checks their shape in web CI. What's New opens once after an update to a version with an entry (never on a first install); its optional announcement is call H's stand-in for the popups, shown once;
+  - How to Use (F-7) and What's New (F-5) are `public/native/how-to-use.json` and `public/native/whats-new.json`: the website serves them, so they change without a release, and the app reads mysetlists.net first, falling back to the copy bundled at build time (`NativeContent`, a symlink to `public/native/`). `tests/native/nativeContent.test.js` checks their shape in web CI. ~~What's New opens once after an update to a version with an entry (never on a first install)~~ (superseded 2026-12-26, "What's New" below); its optional announcement is call H's stand-in for the popups, shown once;
   - ~~achievements are the web's list from the server's counts (`userStats`), friends and followed bands, at most four~~ (removed 2026-11-30, below); "My Comments" is Me → Your notes (the show's note is "Your note" in native);
   - the public profile preview is a sheet in Me (the server's counts and the five most recent shows), since `/u/<handle>` is a "not found" page while private;
   - Send feedback writes `feedback` and, for an account, the draft `roadmapItems` document in one batch, with no address on either (the web still sends `submitterEmail` on feedback, which only its writer and the admin can read); a guest's feedback has no roadmap item;
@@ -692,3 +692,11 @@ Phillip asked to zoom in to the actual venues, and why 83 shows weren't on the m
 - **Picking a city closes in on its venues** once they're found, unless you've moved the map since.
 - **"Find these for me"** is in the list of shows that aren't on the map (`StateFinder`, `find-show-states`, web 5.60.86). It shows each place and who said so, and saves nothing until you choose Save. Still never a guess: what isn't certain stays on the list.
 - **Screenshots** are in [`screenshots/venue-pins/`](screenshots/venue-pins/).
+
+## What's New (2026-12-26, native 4.2.23)
+
+Phillip asked to bring What's New up to date. Its last entry was 4.0.59.
+
+- **One entry per App Store release**, not per TestFlight build: 4.0.0, 4.2.0, 4.2.15, then the next. The two TestFlight entries (4.0.56 and 4.0.59) are folded into 4.0.0, the App Store build they reached people in.
+- **It opens after an update that passed an entry**, showing every one since the version you had. It used to need an entry for the exact version installed, so 4.2.15 opened nothing. Still never on a first install, and once per version.
+- **Entries newer than the App Store go in `laterReleases`.** The website serves one file to every installed app: `releases` is shown by all of them, while versions before 4.2.23 don't read `laterReleases` and later ones hide what's newer than themselves. So an entry ships in the PR and appears when the update does.

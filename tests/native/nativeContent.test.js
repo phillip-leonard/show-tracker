@@ -42,12 +42,19 @@ test('how-to-use.json is written for the native app', () => {
 test('whats-new.json: releases by native version, an optional announcement', () => {
   const news = read('whats-new.json');
   assert.ok(Array.isArray(news.releases) && news.releases.length > 0);
-  for (const r of news.releases) {
+  // Every installed app shows `releases`; only 4.2.23 and later read
+  // `laterReleases`, and hide what's newer than themselves.
+  const later = news.laterReleases ?? [];
+  assert.ok(Array.isArray(later), 'laterReleases is a list');
+  const all = [...later, ...news.releases];
+  for (const r of all) {
     assert.match(r.version, /^4\.\d+\.\d+$/, 'a native 4.x version');
     assert.ok(text(r.title) && Array.isArray(r.items) && r.items.length > 0 && r.items.every(text));
   }
-  const versions = news.releases.map((r) => r.version);
+  const versions = all.map((r) => r.version);
   assert.strictEqual(new Set(versions).size, versions.length, 'one entry per version');
+  const rank = (v) => v.split('.').reduce((n, part) => n * 1000 + Number(part), 0);
+  assert.deepStrictEqual(versions, [...versions].sort((x, y) => rank(y) - rank(x)), 'newest first, later releases above the rest');
   const a = news.announcement;
   assert.ok(a === null || a === undefined || (text(a.id) && text(a.title) && text(a.body)), 'announcement shape');
 });

@@ -100,12 +100,30 @@ struct ProfileHelpTests {
         #expect(news.releases.allSatisfy { $0.version.split(separator: ".").count == 3 && !$0.items.isEmpty })
     }
 
+    @Test func whatsNewShowsWhatAnUpdatePassedAndNothingNewerThanTheApp() throws {
+        let news = WhatsNew(releases: [.init(version: "4.2.15", title: "B", items: ["b"]), .init(version: "4.2.0", title: "A", items: ["a"])],
+                            announcement: nil, laterReleases: [.init(version: "4.2.23", title: "C", items: ["c"])])
+        func opened(_ current: String, from lastSeen: String?) -> [String] {
+            WhatsNewGate.releases(for: current, lastSeen: lastSeen, in: news).map(\.version)
+        }
+        #expect(opened("4.2.24", from: "4.2.15") == ["4.2.23"], "the installed version needs no entry of its own")
+        #expect(opened("4.3.0", from: "4.0.0") == ["4.2.23", "4.2.15", "4.2.0"], "every release it passed, newest first")
+        #expect(opened("4.2.22", from: "4.2.15").isEmpty, "a later release stays hidden")
+        #expect(opened("4.2.24", from: "4.2.23").isEmpty)
+        #expect(opened("4.2.24", from: nil).isEmpty)
+        #expect(news.releases(upTo: "4.2.22").map(\.version) == ["4.2.15", "4.2.0"])
+        #expect(news.releases(upTo: "4.2.23").map(\.version) == ["4.2.23", "4.2.15", "4.2.0"])
+
+        let without = try JSONDecoder().decode(WhatsNew.self, from: Data(#"{"releases":[]}"#.utf8))
+        #expect(without.laterReleases == nil, "the key is optional")
+    }
+
     @Test func whatsNewOpensOnceAfterAnUpdate() {
         let news = WhatsNew(releases: [.init(version: "4.0.56", title: "T", items: ["x"])], announcement: nil)
-        #expect(WhatsNewGate.release(for: "4.0.56", lastSeen: nil, in: news) == nil, "never on a first install")
-        #expect(WhatsNewGate.release(for: "4.0.56", lastSeen: "4.0.54", in: news)?.version == "4.0.56")
-        #expect(WhatsNewGate.release(for: "4.0.56", lastSeen: "4.0.56", in: news) == nil, "never twice")
-        #expect(WhatsNewGate.release(for: "4.0.57", lastSeen: "4.0.56", in: news) == nil, "no entry for that version")
+        #expect(WhatsNewGate.releases(for: "4.0.56", lastSeen: nil, in: news).isEmpty, "never on a first install")
+        #expect(WhatsNewGate.releases(for: "4.0.56", lastSeen: "4.0.54", in: news).map(\.version) == ["4.0.56"])
+        #expect(WhatsNewGate.releases(for: "4.0.56", lastSeen: "4.0.56", in: news).isEmpty, "never twice")
+        #expect(WhatsNewGate.releases(for: "4.0.57", lastSeen: "4.0.56", in: news).isEmpty, "nothing newer than what was seen")
         #expect(WhatsNewGate.compare("4.0.10", "4.0.9") == .orderedDescending)
         #expect(WhatsNewGate.compare("4.1", "4.0.12") == .orderedDescending)
         let a = WhatsNew(releases: [], announcement: .init(id: "a1", title: "Hi", body: "B", link: nil))
