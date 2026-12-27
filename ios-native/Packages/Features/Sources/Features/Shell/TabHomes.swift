@@ -33,11 +33,11 @@ struct RoutePlaceholder: View {
         case .songs, .bandSongs: "Songs"
         case .runs, .run: "Runs"
         case .tours, .tour: "Tours"
-        case .tourDates: "Tour dates"
+        case .tourDates, .venueDates: "Tour dates"
         case .statsList(let kind, _): kind.title
         case .showMap: "Your show map"
         case .wishlist, .wishlistArtist: "Wishlist"
-        case .bucketList: "Bucket list"
+        case .bucketList, .bucketListVenues: "Bucket list"
         case .community: "Community"
         case .festivals, .festival: "Festivals"
         case .setlistPhotos: "Setlist photos"
@@ -68,11 +68,11 @@ struct RoutePlaceholder: View {
         case .song, .bandSong, .songs, .bandSongs: "music.note"
         case .runs, .run: "calendar.day.timeline.left"
         case .tours, .tour: "map"
-        case .tourDates: "calendar"
+        case .tourDates, .venueDates: "calendar"
         case .statsList: "list.number"
         case .showMap: "map"
         case .wishlist, .wishlistArtist: "star"
-        case .bucketList: "checklist"
+        case .bucketList, .bucketListVenues: "checklist"
         case .community: "person.3"
         case .festivals, .festival: "tent"
         case .setlistPhotos: "photo.on.rectangle"
@@ -101,13 +101,13 @@ struct RoutePlaceholder: View {
         case .band(let slug): slug
         case .song(let band, let song): [band, song].compactMap { $0 }.joined(separator: " · ")
         case .bandSong(let band, let song): "\(band) · \(song)"
-        case .songs, .runs, .tours, .tourDates: ""
+        case .songs, .runs, .tours, .tourDates, .venueDates: ""
         case .bandSongs(let artist): artist
         case .run(let key), .tour(let key): key
         case .statsList(_, let year): year ?? "All time"
         case .wishlist: ""
         case .wishlistArtist(let artist): artist.name
-        case .showMap, .bucketList, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
+        case .showMap, .bucketList, .bucketListVenues, .community, .advancedSearch, .advancedSearchWith, .festivals, .setlistPhotos: ""
         case .artistGroups, .yourNotes, .followedBands, .profilePhoto: ""
         case .showsTogether(_, let name): name
         case .festival(let id): id

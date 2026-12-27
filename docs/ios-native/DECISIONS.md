@@ -644,7 +644,7 @@ Phillip's call: a show still to come is as quick to add as one you went to. Ever
 
 ## Upcoming shows at your venues: the server (2026-12-26, 5.60.84)
 
-Phillip's call: the venues you follow are your venue bucket list (`bucketListVenues`), with no second list, and you see every upcoming concert there, by any band. The screens are a later PR. No new alerts: `venue_bucket_list_match` is still only for bands you follow.
+Phillip's call: the venues you follow are your venue bucket list (`bucketListVenues`), with no second list, and you see every upcoming concert there, by any band. ~~The screens are a later PR.~~ The screens are below (native 4.2.20). No new alerts: `venue_bucket_list_match` is still only for bands you follow.
 
 - **Stored in `venueDates`**, server only, by `netlify/functions/lib/venueDates.js`. The daily followed-band job fills it after the bands are done, each distinct venue once, least recently tried first. There is no separate scheduled function.
 - **Limits:** about 400 Ticketmaster calls a run, 13.5 minutes for the whole job, 200 venues a person. A second refusal for the quota ends the run.
@@ -653,3 +653,17 @@ Phillip's call: the venues you follow are your venue bucket list (`bucketListVen
 - **Gaps** come from `bandTourDates` at the same venue and city, so only for bands somebody follows.
 - **`venue-dates`** answers `ok`, `pending`, `stale` or `unlisted` for each of the caller's own venues, with a `reason` when unlisted (`not_found`, `ambiguous`, `no_city`). An unlisted venue can still have dates from followed bands. Guests may ask.
 - **Ticket links carry no affiliate parameter.**
+
+## Upcoming shows at your venues: the app (2026-12-26, native 4.2.20)
+
+Every upcoming concert at a venue on your bucket list, from `venue-dates`, in three places. The model is `VenueDates` in Core and the rows are `TourDateRow`, so "I'm going", tickets and `UpcomingDateSheet` work as they do for the bands you follow.
+
+- **Shows → Upcoming** has "At your venues" under your own shows: the next five and "See all". They aren't in "Upcoming · N" or found by its search, and the section steps aside while you search. With no venues listed it's one line and "Add venues". Your own empty state stays above it.
+- **Tour dates** has a Bands | Venues switch. Venues groups by month, with a venue filter and the same "Within N miles of home". The switch stays in reach in every empty and failed state.
+- **A venue's page** has "Upcoming shows here" when it's on your bucket list. When it isn't, a line says that adding it shows its dates, because only listed venues are checked.
+- **Bands you follow are marked** in words, not color alone: "You follow this band", or "With Goose, a band you follow" for a support act.
+- **A venue with no shows says why** (`VenueDates.emptyReason`). One added today says "Checked with the next daily run", never "No shows". An unlisted venue that has dates from bands is under "May be missing shows".
+- **One building saved under two names** is two venues on the bucket list. Its shows are listed once.
+- **Changing the bucket list asks the server again** at once (`VenueDatesService.listChanged`); otherwise an answer is kept ten minutes.
+- **Links:** `/tour-dates/?view=venues` and `/bucket-list/?view=venues` open the Venues halves in the app. The website ignores the parameter.
+- **Screenshots** are in [`screenshots/venue-dates/`](screenshots/venue-dates/).

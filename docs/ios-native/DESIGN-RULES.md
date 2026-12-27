@@ -72,7 +72,7 @@ The star and the number are both in primary text, as the show card draws them. N
 | `SectionFooter` | The content of every `footer:`. | Same reason: a bare footer would draw at the body size. |
 | `ConfirmToolbarItem` | A toolbar's confirm button (Save, Done, Send). | Keeps it semibold. Not `ToolbarItem(placement: .confirmationAction)`. |
 | `SetLabel` | "SET I", "ENCORE" over a set's songs. | |
-| `BrandRow` | Every list row that isn't a show card: icon or rank, title, subtitle, value or count, optional bar. | A count is hidden at 0. In a List the NavigationLink adds the chevron; in a ScrollView pass `chevron: true`. |
+| `BrandRow` | Every list row that isn't a show card: icon or rank, title, subtitle, value or count, optional bar. | A count is hidden at 0. In a List the NavigationLink adds the chevron; in a ScrollView pass `chevron: true`. A subtitle that is a reason, not a detail, passes `wrapsSubtitle: true`. |
 | `ShowCard` | Every past show in a list. | One VoiceOver element. |
 | `Chip` / `ChipLabel` | Every chip: year pickers, saved searches, filters, links in a row. | `.selected` (filled green), `.unselected` (outlined), `.info` (green tint), `.highlight` (amber tint: a show's night in a run). An "×" when it removes something. |
 | `Tag` | A label that isn't a button: "gap 97", "debut", "Friend", "new for you". | Hidden when it would say 0 (`Tag.counted`). |
@@ -82,7 +82,7 @@ The star and the number are both in primary text, as the show card draws them. N
 | `LoadingState` | Waiting. | "Loading your shows…", always with the ellipsis. |
 | `ProfileHeader` | You on Me, a friend on their screen. | Avatar, name, @handle, optional detail line and tag, optional share button, then their tiles. |
 | `Notice` | A one-off message inside a page ("Saved on this iPhone"). | `onCard` for one inside a card; `dismiss` adds an ×. |
-| `TourDateRow` with `TourDateFlow` | Any listed upcoming date. | `.tourDateList(flow)` on the screen gives every row its sheet, tickets, "I'm going" and "Got tickets?". |
+| `TourDateRow` with `TourDateFlow` | Any listed upcoming date. | `.tourDateList(flow)` on the screen gives every row its sheet, tickets, "I'm going" and "Got tickets?". In a list of any band's shows, pass `followNote` (`Row.followNote`) so the bands you follow are marked. On a venue's own page, `namesVenue: false`. |
 | `ShowVenueSections` | The map, nearby and before you go for a show that hasn't happened: an upcoming show's page and `UpcomingDateSheet`. | Always a map or a line saying why not, never a gap. A 220pt placeholder while it loads. |
 | Segmented control | The system `Picker(.segmented)`, as it is (`BrandBars` gives it the font). | |
 

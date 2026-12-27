@@ -23,10 +23,13 @@ public struct BrandRow: View {
     public var titleColor: Color
     /// What VoiceOver adds after the title and subtitle ("played 12 times").
     public var spokenValue: String?
+    /// The subtitle is a sentence to read in full ("Ticketmaster has more
+    /// than one venue with this name"), so it wraps instead of ending in "…".
+    public var wrapsSubtitle: Bool
 
     public init(_ title: String, subtitle: String? = nil, systemImage: String? = nil, rank: Int? = nil,
                 value: String? = nil, count: Int? = nil, bar: Double? = nil, chevron: Bool = false, monoNumbers: Bool = false,
-                titleColor: Color = .textPrimary, spokenValue: String? = nil) {
+                titleColor: Color = .textPrimary, spokenValue: String? = nil, wrapsSubtitle: Bool = false) {
         self.title = title
         self.subtitle = subtitle
         self.systemImage = systemImage
@@ -38,6 +41,7 @@ public struct BrandRow: View {
         self.monoNumbers = monoNumbers
         self.titleColor = titleColor
         self.spokenValue = spokenValue
+        self.wrapsSubtitle = wrapsSubtitle
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -67,7 +71,7 @@ public struct BrandRow: View {
                     Text(subtitle)
                         .font(.jakarta(size: 13, relativeTo: .footnote))
                         .foregroundStyle(Color.textSecondary)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                        .lineLimit(wrapsSubtitle ? nil : typeSize.isAccessibilitySize ? 3 : 1)
                 }
                 if let bar {
                     GeometryReader { proxy in

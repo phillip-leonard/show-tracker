@@ -18,12 +18,12 @@ struct BucketListScreen: View {
     @Environment(ShowsStore.self) private var store
     @Environment(AppRouter.self) private var router
 
-    private enum Part: String, CaseIterable, Identifiable {
+    enum Part: String, CaseIterable, Identifiable {
         case shows = "Shows", venues = "Venues"
         var id: String { rawValue }
     }
 
-    @State private var part: Part = .shows
+    @State private var part: Part
     @State private var items: [BucketListItem]?
     @State private var venues: [BucketListVenue]?
     @State private var loadProblem: String?
@@ -38,6 +38,8 @@ struct BucketListScreen: View {
     @State private var flow = AddFlow()
     @State private var notice: String?
     @State private var attempt = 0
+
+    init(part: Part = .shows) { _part = State(initialValue: part) }
 
     private var uid: String? { session.user?.uid }
 
@@ -222,7 +224,7 @@ struct BucketListScreen: View {
             Section {
                 if venues.isEmpty {
                     emptyText("No venues yet", systemImage: "building.2",
-                              "Add a venue you'd see anything at. We'll tell you when a band you follow announces a show there.")
+                              "Add a venue you'd see anything at. Its upcoming shows appear in Tour dates, and we'll tell you when a band you follow announces one.")
                 } else if shown.isEmpty {
                     emptyText("No matches", systemImage: "magnifyingglass", "Try a different search.")
                 } else {
@@ -441,7 +443,7 @@ private struct AddBucketVenueSheet: View {
                     TextField("State", text: $state).textInputAutocapitalization(.characters)
                 } footer: {
                     SectionFooter {
-                        Text("We'll tell you when a band you follow announces a show there.")
+                        Text("Its upcoming shows appear in Tour dates, and we'll tell you when a band you follow announces one. Add the city: without it the venue can't be looked up.")
                     }
                 }
                 .brandRow()

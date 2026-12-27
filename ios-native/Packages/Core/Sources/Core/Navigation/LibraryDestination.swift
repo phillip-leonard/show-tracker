@@ -51,7 +51,7 @@ public enum LibraryDestination: String, CaseIterable, Hashable, Sendable, Identi
     public var detail: String {
         switch self {
         case .tours: "Every tour you caught, stop by stop"
-        case .tourDates: "Upcoming shows from bands you follow"
+        case .tourDates: "From bands you follow and your bucket-list venues"
         case .runs: "Nights in a row at one venue"
         case .festivals: "Festivals you went to, and their lineups"
         case .wishlist: "Songs you're hoping to hear"

@@ -32,6 +32,8 @@ public enum AppRoute: Hashable, Sendable {
     case tours
     /// Upcoming dates for the bands you follow (4.2.7): `/tour-dates`, in Me.
     case tourDates
+    /// Upcoming shows at your bucket-list venues (4.2.20): the same screen's Venues half.
+    case venueDates
     case tour(key: String)
     /// One of the period's full lists on Stats (Stage 4, 4-8): every band
     /// (`/stats/top-artists`), venue (`/stats/top-venues`) or song, or the
@@ -45,6 +47,8 @@ public enum AppRoute: Hashable, Sendable {
     case wishlistArtist(WishlistArtist)
     /// Your bucket list, shows and venues (Stage 4, 4-10): `/bucket-list`.
     case bucketList
+    /// The bucket list on its Venues half (4.2.20).
+    case bucketListVenues
     /// The community boards (Stage 4, 4-11): `/community`, on Stats.
     case community
     /// Your festivals and one festival (Stage 5, 5-3): `/festivals`,
@@ -183,7 +187,7 @@ public extension DeepLink {
             if let key = value("tour") { return .open(.me, .tour(key: key)) }
             return .open(.me, .tours)
         case "/tour-dates":
-            return .open(.me, .tourDates)
+            return .open(.me, value("view") == "venues" ? .venueDates : .tourDates)
         case "/how-to-use":
             return .open(.me, .howToUse)
         case "/feedback":
@@ -193,7 +197,7 @@ public extension DeepLink {
         case "/wishlist":
             return .open(.me, .wishlist)
         case "/bucket-list":
-            return .open(.me, .bucketList)
+            return .open(.me, value("view") == "venues" ? .bucketListVenues : .bucketList)
         case "/festivals":
             if let id = value("festival") { return .open(.me, .festival(id: id)) }
             return .open(.me, .festivals)
@@ -253,6 +257,7 @@ public extension AppRoute {
         case .run(let key): path = "/runs"; params.set("run", key)
         case .tours: path = "/tours"
         case .tourDates: path = "/tour-dates"
+        case .venueDates: path = "/tour-dates"; params.set("view", "venues")
         case .tour(let key): path = "/tours"; params.set("tour", key)
         case .statsList(let kind, _):
             switch kind {
@@ -263,6 +268,7 @@ public extension AppRoute {
             }
         case .wishlist, .wishlistArtist: path = "/wishlist"
         case .bucketList: path = "/bucket-list"
+        case .bucketListVenues: path = "/bucket-list"; params.set("view", "venues")
         case .community: path = "/community"
         case .festivals: path = "/festivals"
         case .festival(let id): path = "/festivals"; params.set("festival", id)
