@@ -6,7 +6,7 @@
 // The page itself is a client component, so its metadata lives here.
 
 const TITLE = 'How to Use MySetlists: Help & FAQ';
-const DESCRIPTION = 'How to add shows, import ticket stubs and spreadsheets, rate songs, read your stats, tag friends and share your profile on MySetlists, plus answers to common questions.';
+const DESCRIPTION = 'How to add shows, fix setlists, plan upcoming shows, read your stats and show map, tag friends and control your privacy on MySetlists, plus answers to common questions.';
 const PATH = '/how-to-use/';
 
 export const metadata = {
