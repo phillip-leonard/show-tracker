@@ -4,6 +4,22 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.88] — 2026-12-26
+
+Ships in **iOS 3.13.104** (Capacitor). No native build: the native app reads its
+guide from the website, so every installed version gets the new one.
+
+**How to use MySetlists, rewritten on the website and in the app.**
+
+- Both guides are organized by what you want to do, with one short topic per
+  task and the button names as they appear on screen.
+- **Website** (`/how-to-use/`): section links at the top, questions that open
+  one at a time, and a "Needs a free account" note when you're signed out. The
+  text moved out of the page into `lib/howToUse.js`, checked by
+  `tests/web/howToUse.test.js`.
+- **App** (`public/native/how-to-use.json`): written for the version in the App
+  Store. Topics that need a newer version wait until that version is out.
+
 ## [5.60.87] — 2026-12-26
 
 Ships in **iOS 3.13.103** (Capacitor). The native app is unchanged.

@@ -1,51 +1,92 @@
 {
-  "updated": "2026-11-20",
+  "updated": "2026-12-26",
   "sections": [
+    {
+      "id": "start",
+      "title": "Start here",
+      "symbol": "play.circle",
+      "topics": [
+        { "title": "Finding your way around", "body": "The tabs are at the bottom. Shows has the concerts you’ve been to and the ones coming up. Friends, Stats and Search have their own tabs. Everything else, from tours to settings, is in Me." },
+        { "title": "Using MySetlists as a guest", "body": "You can add shows, rate them and see your stats without signing up. Your shows are kept on a guest account that only this device can open. To keep them for good and see them on other devices, tap Me, then “Create your account”. Your shows come with you." },
+        { "title": "What needs an account", "body": "Scanning tickets, importing, friends, festivals, photos, comments, setlist photos and a public profile need an account. It’s free." }
+      ]
+    },
     {
       "id": "adding",
       "title": "Adding shows",
       "symbol": "plus.circle",
       "topics": [
-        { "title": "Find the night on setlist.fm", "body": "Tap + on Shows, then Search setlist.fm. Pick the band, then the night you were there. The setlist comes with it." },
-        { "title": "Add a show by hand", "body": "Tap + and Add by hand: band, venue and date. If the band has a setlist archive, the setlist fills in by itself." },
-        { "title": "Scan a ticket", "body": "Tap + and Scan a ticket, then take or pick a photo of a ticket stub, wristband or mobile ticket. Check each show it finds before adding it. Scanning needs an account." },
-        { "title": "Shows you have tickets for", "body": "Tap + and Add an upcoming show. They're under Upcoming on Shows. After the night, tap I went and it moves to your shows with its setlist." },
-        { "title": "Import a list", "body": "Tap + and Import shows to bring in a spreadsheet (.csv or .xlsx) or a screenshot of past events. Match the columns, check the list, then import." },
-        { "title": "Adding without a connection", "body": "A show you add offline waits under Waiting to sync and is added when you're back online." }
+        { "title": "Search setlist.fm", "body": "On Shows, tap +, then “Search setlist.fm”. Type a band and pick the night you were there. Its setlist comes with it." },
+        { "title": "Add a show by hand", "body": "On Shows, tap +, then “Add by hand”. Fill in the band, venue and date. If the band has its own setlist archive, the setlist fills in for you." },
+        { "title": "Scan a ticket", "body": "On Shows, tap +, then “Scan a ticket”. Take a photo of a ticket stub or wristband, or choose a screenshot of a mobile ticket. Check each show it finds before you add it. You need an account." },
+        { "title": "Import a spreadsheet or screenshot", "body": "On Shows, tap +, then “Import shows”. Choose a spreadsheet, or a screenshot of your past events. Check the list, then import it. You need an account." },
+        { "title": "Import from setlist.fm", "body": "On Shows, tap +, then “Import shows”, then “From setlist.fm”. Type your username and tap “Find my shows” to get every show you marked “I was there”. Most of these shows arrive without their songs, with a link to the setlist on setlist.fm. You need an account." },
+        { "title": "Add shows from a tour", "body": "In Search, tap “Add shows from a tour”. Pick the band, the tour and the nights you were there, and they’re all added at once." },
+        { "title": "Adding without a connection", "body": "You can add a show with no signal. It waits under “Waiting to sync” on Shows and is added when you’re back online." }
       ]
     },
     {
       "id": "shows",
-      "title": "Your shows",
+      "title": "A show’s page",
       "symbol": "music.note.list",
       "topics": [
-        { "title": "Past and Upcoming", "body": "Shows has your past shows by year and the ones coming up. Tap a show to open it." },
-        { "title": "Rate the night", "body": "On a show, rate the show and the venue from 1 to 10 and add a note. Only you see your note. Every note you've written is in Me under Your notes." },
-        { "title": "Rate songs", "body": "Tap a song to rate it or write about it. Rate unrated goes through the songs you haven't rated yet." },
-        { "title": "Fix the setlist", "body": "Add a song, move one or take one out from the setlist, and undo if you change your mind. When a source has a newer setlist, the show offers it for you to accept or skip. Your ratings are never lost." },
-        { "title": "Photos, videos and comments", "body": "Add photos and videos from the night, and talk about the show with other people who were there. These need an account." },
-        { "title": "Relive this night", "body": "On the anniversary of a show, Shows brings it back. The anniversary calendar is in Notifications." }
+        { "title": "Rate the night", "body": "Tap a show to open it. Below the setlist, use “Show rating” and “Venue rating” to pick a number from 1 to 10. Your show ratings appear in your list and your stats." },
+        { "title": "Rate songs", "body": "On a show, tap “Rate” next to a song and pick a number. To write about the song too, touch and hold it and choose “Rate and comment”. “Rate unrated” takes you through the songs you haven’t rated." },
+        { "title": "Fix the setlist", "body": "On a show, tap “Add a song” to put in one that’s missing. Touch and hold a song to move it or delete it. If you delete the wrong one, tap “Undo”." },
+        { "title": "Newer and missing setlists", "body": "If we find a newer setlist, the show says one is waiting for your review. Tap “Review”, then “Accept” or “Keep current”. You keep your ratings. To check for yourself, tap “Get setlist from” or “Re-fetch from” below the setlist." },
+        { "title": "Notes", "body": "On a show, tap “Add a note” under “Your notes”. Your friends don’t see it. All your notes are together in Me, under Library, in “Your notes”." },
+        { "title": "Photos, videos and comments", "body": "On a show, tap “Add photos” to share pictures and videos from the night, or write a comment further down. Other people with an account can see both. You need an account to add them." },
+        { "title": "Listen to the night", "body": "If there’s a recording of the show, you’ll see “Listen to this night”. “Where to stream this show” has links to sites that may have it." },
+        { "title": "Your night", "body": "For a week after a show, its page has a “Your night” card with a few numbers from it. Tap “Share” on the card for a picture to send or post. Your ratings and notes aren’t on it." },
+        { "title": "Share a show", "body": "On a show, tap the … button, then “Share”, to send a link to it. The link needs your public profile to be on, because it opens your public page." }
+      ]
+    },
+    {
+      "id": "upcoming",
+      "title": "Upcoming shows",
+      "symbol": "calendar",
+      "topics": [
+        { "title": "Add an upcoming show", "body": "On Shows, tap +, then “Add an upcoming show”. Fill in the band, venue and date. You’ll find it under “Upcoming”. It won’t count in your stats until you’ve been." },
+        { "title": "Map, directions and nearby", "body": "Tap an upcoming show. If we know the venue, you’ll see it on a map, with “Directions” and the bars and restaurants nearby. If you don’t see a map, edit the show and add its city." },
+        { "title": "Before you go", "body": "Some upcoming shows have a “Before you go” section with details such as the bag policy, parking and box office hours. Rules change, so check with the venue if something matters to you." },
+        { "title": "After the show", "body": "When the date has passed, the show asks if you went. Tap “I went” and it moves to your past shows, with its setlist if there is one yet." },
+        { "title": "Tour dates", "body": "In Me, tap Library, then “Tour dates”, for the coming dates of the bands you follow. Tap “Tickets” next to a date to buy. With a home city in Alert settings, you can show only the dates near you. Some shows can be missing, so check the band’s site before you make plans." }
       ]
     },
     {
       "id": "stats",
-      "title": "Stats, Year in Review and posters",
+      "title": "Stats",
       "symbol": "chart.bar",
       "topics": [
-        { "title": "All time or one year", "body": "Stats shows all time or a year you pick: totals, your top bands, songs and venues, and shows by month. Tap a band, song or venue to see those shows." },
-        { "title": "Year in Review", "body": "Pick a year on Stats, then Your year in review: your top bands and songs, rare ones, your show buddy, highlights and a card to share." },
-        { "title": "Songs", "body": "All your songs is on Stats. A song's page shows every time you've seen it, the gaps between them and where it landed in the set." },
-        { "title": "Your poster", "body": "On a band's page, Make my poster draws every song you've heard them play, ready to share. For Goose, Phish, Umphrey's McGee and King Gizzard it opens the Songs I've heard tool, with your rarest catches." }
+        { "title": "All time or one year", "body": "Stats counts your shows, bands, venues and songs. Pick “All time” or a year at the top. Tap a band, song or venue to see the shows behind it." },
+        { "title": "Your show map", "body": "In Stats, pick “All time”, then tap “Your show map”. It shows every city where you’ve been to a show. Tap a city to list its shows. Only you can see the map." },
+        { "title": "Shows that aren’t on the map", "body": "If we can’t tell where a venue is, its shows are listed below the map. Tap that line and pick the right place for each one." },
+        { "title": "Year in Review", "body": "In Stats, pick a year, then tap the line for that year “in review”. It has your top bands and songs, the highlights and a card to share. You need an account." },
+        { "title": "Your rank and Community", "body": "In Stats, “Community” lists the people with the most shows and ratings, and the top rated songs. To stay off those lists, turn off “Show me on the community leaderboard” in Me, under Profile." }
       ]
     },
     {
-      "id": "friends",
-      "title": "Friends",
-      "symbol": "person.2",
+      "id": "bands",
+      "title": "Bands, songs and venues",
+      "symbol": "guitars",
       "topics": [
-        { "title": "Add friends", "body": "On Friends, add someone by their handle or send an invite. Requests wait there for you to accept." },
-        { "title": "Tag friends at a show", "body": "On a show, tag the friends who were there. They confirm it, and the show appears in Shows together." },
-        { "title": "Activity and notifications", "body": "Friends shows what your friends have been adding and rating. Turn sharing your own activity on or off in Me. The bell has your notifications." }
+        { "title": "Follow a band", "body": "On a show, tap “Follow”. You can also tap the band’s name and follow it from its page. Its dates appear in Tour dates, and we tell you when it announces a tour. Tap again to stop following." },
+        { "title": "Songs and gaps", "body": "On a show, tap a song to see every time you’ve heard it. The gap is how many of your shows by that band went by without it. In Stats, “All your songs” lists them all." },
+        { "title": "Your poster", "body": "On a show, tap the band’s name, then “Make my poster”. It draws the songs you’ve heard that band play, ready to share. You need an account and at least two of its shows with setlists." },
+        { "title": "Venue pages", "body": "On a show, tap the venue’s name to open its page. It has your shows there, a map, and bars and restaurants nearby. Tap “Add to bucket list” to save it for later." },
+        { "title": "Rate a venue", "body": "On a venue’s page, tap “Rate this venue” and give it 1 to 5 stars. You can add a review. Everyone can see these ratings. You need an account." }
+      ]
+    },
+    {
+      "id": "library",
+      "title": "Your library",
+      "symbol": "books.vertical",
+      "topics": [
+        { "title": "Tours and runs", "body": "In Me, tap Library. “Tours” has the tours you’ve seen part of, stop by stop. “Runs” has the times you saw a band two or more nights at one venue." },
+        { "title": "Festivals", "body": "In Me, tap Library, then “Festivals”, to keep a festival’s shows together. Tap + to make one, or join it if someone has already added it. Then add shows you’ve saved, or search the lineup for the sets you saw. You need an account." },
+        { "title": "Wishlist", "body": "The wishlist is for songs you want to hear live. In Me, tap Library, then “Wishlist”. Search for a band and tap the star next to each song." },
+        { "title": "Bucket list", "body": "The bucket list is for shows and venues you want to get to. In Me, tap Library, then “Bucket list”, and tap + to add one. When a show’s date has passed, tap “I went” and it moves to your shows." },
+        { "title": "Setlist photos", "body": "In Me, tap Library, then “Setlist photos”, to see pictures of paper setlists people have shared. Search them by band, venue or date. To add yours, open the show and find “Setlist photos”. You need an account." }
       ]
     },
     {
@@ -53,36 +94,51 @@
       "title": "Search",
       "symbol": "magnifyingglass",
       "topics": [
-        { "title": "Search your shows", "body": "The Search tab searches your own shows by band, venue, city, song, date and rating. Save a search you use often; recent ones are kept too." }
+        { "title": "Search your history", "body": "The Search tab looks through your own shows. Type a band, venue, city or song. To add a show you haven’t saved yet, tap + on Shows instead." },
+        { "title": "Advanced and saved searches", "body": "In Search, tap “Advanced search” to look by date, tour, rating, friend or words in your notes. To keep a search, tap the button at the top right, then “Save search”. You’ll find it in Search, under “Saved searches”." }
       ]
     },
     {
-      "id": "me",
-      "title": "Me",
+      "id": "friends",
+      "title": "Friends",
+      "symbol": "person.2",
+      "topics": [
+        { "title": "Add friends", "body": "On Friends, tap the button at the top right and type your friend’s email address or @handle. You can also tap “Share your invite link”. Anyone who joins with it becomes your friend. You both need an account." },
+        { "title": "Tag friends", "body": "On a show, tap “Tag friends” and pick who was there. They’re asked to add the show to their own history. Shows friends have tagged you in wait on Friends, under “Shows to confirm”." },
+        { "title": "Shows together", "body": "On Friends, tap a friend to see the shows you were both at and how each of you rated them." },
+        { "title": "Activity", "body": "Friends has the latest shows your friends added and rated. Tap “All activity” for more. Your friends see yours too. To stop that, turn off “Show my activity to friends” in Me, under Profile." }
+      ]
+    },
+    {
+      "id": "alerts",
+      "title": "Alerts",
+      "symbol": "bell",
+      "topics": [
+        { "title": "The bell", "body": "On Friends, tap the bell for your notifications. Your next show anniversaries are listed there too." },
+        { "title": "Choose your alerts", "body": "In Me, tap Settings, then “Alert settings”. Each alert has its own switch, and most have one for email too. For tickets going on sale near you, add your home city there." },
+        { "title": "The day after a show", "body": "The day after a show, we can send you its setlist, what was new to you and a reminder to rate it. Turn this on or off with “Morning after a show” in Alert settings." },
+        { "title": "Anniversaries", "body": "We can remind you on the date of a show you saw in an earlier year. Turn it on or off with “Anniversary reminders” in Alert settings." }
+      ]
+    },
+    {
+      "id": "profile",
+      "title": "Profile and privacy",
       "symbol": "person.crop.circle",
       "topics": [
-        { "title": "Library", "body": "Tours, Runs, Festivals, Wishlist, Bucket List and Setlist Photos are at the top of Me." },
-        { "title": "Your profile", "body": "Set your name and claim a handle. Turn on a public profile to give your shows a page at mysetlists.net/u/your-handle, and use Preview to see what strangers would see first." },
-        { "title": "Bands you follow", "body": "Follow a band from its page to hear about tours and on-sales. Choose which alerts you get in Alert settings." },
-        { "title": "Feedback and the roadmap", "body": "Send feedback from Me. Ideas from accounts go on the roadmap for review, and you can vote for the features you want." }
+        { "title": "Name, photo and handle", "body": "In Me, tap Profile to change your name and photo. Your handle is how friends find you, and it’s the end of your public web address. It can’t be changed once you’ve claimed it." },
+        { "title": "Public profile", "body": "Your profile is private until you turn on “Make my profile public” in Me, under Profile. Then anyone with the link can see your shows, setlists and ratings. Your notes, photos and home city are never on it. Tap “Preview what strangers see” to check it first." },
+        { "title": "What friends can see", "body": "Friends can see the shows you’ve added and how you rated them. They can’t see your notes. To remove a friend, tap them on Friends, then “Remove friend”." },
+        { "title": "Report and block", "body": "You can report any comment, photo or profile to us. To block someone, tap their name, then “Block”. You no longer see each other’s posts, and you stop being friends. To undo it, open Me, then Settings, then “Blocked accounts”." }
       ]
     },
     {
-      "id": "guests",
-      "title": "Guests and your account",
-      "symbol": "person.badge.key",
+      "id": "settings",
+      "title": "Settings and your data",
+      "symbol": "gearshape",
       "topics": [
-        { "title": "Using MySetlists as a guest", "body": "As a guest, your shows are kept on a guest account tied to this phone. Create an account to keep them for good and use them anywhere. Your shows come with you." },
-        { "title": "What needs an account", "body": "Ticket scanning, friends, comments, photos, a public profile and anything other people see need a free account." },
-        { "title": "Your data", "body": "Request a copy of your data or delete your account at the bottom of Me." }
-      ]
-    },
-    {
-      "id": "safety",
-      "title": "Safety",
-      "symbol": "hand.raised",
-      "topics": [
-        { "title": "Report and block", "body": "Every comment, photo and profile can be reported. Block someone and their content disappears from your app at once. Blocked accounts are listed in Me." }
+        { "title": "Export your data", "body": "In Me, tap Settings, then “Export your data”, then “Prepare my files”. You get your shows, ratings, notes and lists as files you can save or send." },
+        { "title": "Delete your account", "body": "In Me, tap Settings, then “Delete my account” at the bottom. Your account and everything in it are deleted for good. Export your data first if you want a copy." },
+        { "title": "Feedback and the roadmap", "body": "In Me, tap Settings, then “Send feedback”, to tell us what’s wrong or what’s missing. “Roadmap” lists ideas you can vote for. For help with your account, tap “Contact support”." }
       ]
     }
   ]
