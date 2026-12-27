@@ -42,7 +42,7 @@ struct VenueScreen: View {
     private var name: String { venue?.name ?? mine.first?.venue ?? VenueKeys.fallbackName(key) }
     private var city: String {
         if let venue, let c = venue.city { return c }
-        return mine.first?.city ?? ""
+        return mine.first?.city ?? VenueKeys.fallbackCity(key)
     }
     private var place: String {
         let state = venue?.state ?? mine.first?.state ?? ""
@@ -56,6 +56,9 @@ struct VenueScreen: View {
             VStack(alignment: .leading, spacing: Space.x6) {
                 header
                 figures(mine)
+                if VenueKeys.isDocumentId(key), let onBucketList {
+                    VenueUpcomingSection(key: key, name: name, listed: onBucketList, attempt: attempt)
+                }
                 if loadFailed { loadProblem }
                 if isAccount { yourRating }
                 about
@@ -176,7 +179,7 @@ struct VenueScreen: View {
                 }
                 .buttonStyle(.brandSecondary)
                 .disabled(bucketBusy)
-                .accessibilityHint(onList ? "Takes \(name) off your venue bucket list" : "You'll hear when a band you follow plays here")
+                .accessibilityHint(onList ? "Takes \(name) off your venue bucket list" : "Shows its upcoming shows here. You'll hear when a band you follow plays here")
             }
             if isAccount, let venue, venue.isOwned(by: uid) {
                 Button { router.show(VenueLinks.dashboard(key)) } label: {
@@ -210,7 +213,7 @@ struct VenueScreen: View {
         bucketBusy = true
         defer { bucketBusy = false }
         do {
-            try await VenueService.setOnBucketList(on, uid: uid, venueKey: key, name: name, city: city, state: venue?.state)
+            try await VenueService.setOnBucketList(on, uid: uid, venueKey: key, name: name, city: city, state: venue?.state ?? mine.first?.state ?? visit?.state)
             onBucketList = on
             notice = on ? "\(name) is on your venue bucket list. You'll hear when a band you follow plays here." : "\(name) is off your venue bucket list."
         } catch {

@@ -144,6 +144,8 @@ struct VenuesTests {
         #expect(VenueKeys.parts("no city::").city == "")
         #expect(VenueKeys.fallbackName(key) == "Red Rocks Amphitheatre")
         #expect(VenueKeys.fallbackName("::morrison") == "Venue")
+        #expect(VenueKeys.fallbackCity(key) == "Morrison")
+        #expect(VenueKeys.fallbackCity("no city::") == "")
     }
 
     @Test func yourShowsHereMatchTheVenueKey() throws {

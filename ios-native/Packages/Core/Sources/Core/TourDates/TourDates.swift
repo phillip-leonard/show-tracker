@@ -89,6 +89,17 @@ public struct TourDatesAnswer: Codable, Equatable, Sendable {
     public struct Row: Hashable, Sendable, Identifiable {
         public var band: String
         public var date: TourDate
+        /// Every act, headliner first, when the listing says (`VenueShow`).
+        public var bands: [String] = []
+
+        public init(band: String, date: TourDate, bands: [String] = []) { self.band = band; self.date = date; self.bands = bands }
+
+        /// For a list of any band's shows: which one you follow, or nil.
+        public func followNote(_ follows: [FollowedBand]) -> String? {
+            if BandFollows.isFollowing(band, in: follows) { return "You follow this band" }
+            return bands.first { BandFollows.isFollowing($0, in: follows) }.map { "With \($0), a band you follow" }
+        }
+
         public var id: String { [band, date.date, date.venue ?? "", date.city ?? ""].joined(separator: "|") }
     }
 
@@ -111,11 +122,16 @@ public struct TourDatesAnswer: Codable, Equatable, Sendable {
         let rows = bands
             .filter { band == nil || $0.id == BandFollows.key(band) }
             .flatMap { b in b.dates.map { Row(band: b.name, date: $0) } }
-            .filter { row in
-                guard nearOnly, let nearMiles else { return true }
-                return row.date.miles.map { $0 <= nearMiles } ?? false
-            }
-            .sorted { ($0.date.date, $0.band) < ($1.date.date, $1.band) }
+        return Self.byMonth(rows, within: nearOnly ? nearMiles : nil)
+    }
+
+    static func inOrder(_ a: Row, _ b: Row) -> Bool { (a.date.date, a.band) < (b.date.date, b.band) }
+
+    /// Rows by month, soonest first; with `miles`, only those known to be that near home.
+    static func byMonth(_ rows: [Row], within miles: Int?) -> [Month] {
+        let rows = rows
+            .filter { row in miles.map { limit in row.date.miles.map { $0 <= limit } ?? false } ?? true }
+            .sorted(by: inOrder)
         return Dictionary(grouping: rows) { String($0.date.date.prefix(7)) }
             .map { Month(id: $0.key, rows: $0.value) }
             .sorted { $0.id < $1.id }

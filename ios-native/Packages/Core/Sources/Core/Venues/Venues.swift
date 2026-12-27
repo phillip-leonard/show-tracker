@@ -127,6 +127,10 @@ public enum VenueKeys {
         let name = parts(key).name
         return name.isEmpty ? "Venue" : name.capitalized
     }
+
+    /// The key's own city, for a venue with no document that you have no
+    /// shows at. Saved to the bucket list without one, it can't be looked up.
+    public static func fallbackCity(_ key: String) -> String { parts(key).city.capitalized }
 }
 
 public enum VenueLinks {

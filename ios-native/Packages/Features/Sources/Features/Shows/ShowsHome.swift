@@ -41,6 +41,9 @@ struct ShowsHome: View {
     @State private var scrollToTop = 0
     /// The router's last `showsListReset` this tab has acted on.
     @State private var handledReset = 0
+    /// The dates under "At your venues", and its pulls to refresh.
+    @State private var venueFlow = TourDateFlow()
+    @State private var venueRefreshes = 0
 
     struct Chase: Equatable {
         let band: PublicBand
@@ -68,7 +71,10 @@ struct ShowsHome: View {
         .brandNavLogo()
         .searchable(text: segment == .past ? $filter.text : $upcomingQuery,
                     prompt: segment == .past ? ListSearch.pastPrompt : ListSearch.upcomingPrompt)
-        .refreshable { await store.refresh() }
+        .refreshable {
+            if segment == .upcoming { venueRefreshes += 1 }
+            await store.refresh()
+        }
         .toolbar {
             if segment == .past {
                 ToolbarItem(placement: .topBarLeading) { filterButton }
@@ -547,8 +553,13 @@ struct ShowsHome: View {
                     }
                 }
             }
+            // Other people's shows, so not in "Upcoming · N" or its search.
+            if store.upcomingLoaded, upcomingQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+                AtYourVenuesSection(flow: venueFlow, refreshes: venueRefreshes)
+            }
         }
         .homeListLayout()
+        .tourDateList(venueFlow)
     }
 
     @ViewBuilder private var upcomingEmptyState: some View {

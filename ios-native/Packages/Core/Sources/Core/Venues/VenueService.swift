@@ -86,6 +86,7 @@ public enum VenueService {
     public static func setOnBucketList(_ on: Bool, uid: String, venueKey: String, name: String,
                                        city: String?, state: String?) async throws {
         guard VenueKeys.isDocumentId(venueKey) else { return }
+        defer { VenueDatesService.shared.listChanged() }
         let db = await Database.ready()
         let ref = db.collection("bucketListVenues").document(VenueBucketList.documentId(uid: uid, venueKey: venueKey))
         if on {

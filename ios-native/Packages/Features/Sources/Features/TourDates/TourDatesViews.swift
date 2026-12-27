@@ -6,109 +6,228 @@ import SwiftUI
 // Library and on each followed band's page. "Tours" beside it is something
 // else: the past tours in your own shows.
 
-/// Me → Library → Tour dates: every date by month, for one band or near home.
+/// Me → Library → Tour dates: every date by month, from the bands you follow
+/// or (4.2.20) at the venues on your bucket list, for one of them or near home.
 struct TourDatesScreen: View {
+    enum Part: String, CaseIterable, Identifiable {
+        case bands = "Bands", venues = "Venues"
+        var id: String { rawValue }
+    }
+
     @Environment(SessionStore.self) private var session
     @Environment(AppRouter.self) private var router
+    @State private var part: Part
     @State private var answer: TourDatesAnswer?
     @State private var problem: String?
     @State private var band: String?
+    @State private var venueAnswer: VenueDatesAnswer?
+    @State private var venueProblem: String?
+    @State private var venue: String?
     @State private var nearOnly = false
     @State private var flow = TourDateFlow()
 
+    init(part: Part = .bands) { _part = State(initialValue: part) }
+
     private var follows: [FollowedBand] { session.profile?.favoriteArtists ?? [] }
+    private var service: VenueDatesService { .shared }
 
     var body: some View {
-        content
-            .navigationTitle("Tour dates")
-            .navigationBarTitleDisplayMode(.inline)
-            .task(id: follows.map(\.name)) { await load() }
-            .tourDateList(flow)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if follows.isEmpty {
-            EmptyState("No bands followed yet", systemImage: "calendar",
-                       message: "Follow a band and its upcoming shows appear here.",
-                       actionTitle: "Follow bands") { router.push(.followedBands) }
-        } else if let answer {
-            list(answer)
-        } else if let problem {
-            EmptyState("Tour dates couldn't load", systemImage: "wifi.exclamationmark", message: problem,
-                       actionTitle: "Try again") { self.problem = nil; Task { await load(fresh: true) } }
-        } else {
-            LoadingState("Loading tour dates")
-        }
-    }
-
-    private func list(_ answer: TourDatesAnswer) -> some View {
-        let near = nearOnly && answer.nearMiles != nil
-        let months = answer.months(band: band, nearOnly: near)
-        let quiet = near ? [] : answer.bands.filter { $0.dates.isEmpty && (band == nil || $0.name == band) }
-        return List {
+        List {
             Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Space.x2) {
-                        Menu {
-                            Picker("Band", selection: $band) {
-                                Text("All bands").tag(String?.none)
-                                ForEach(answer.bands) { Text($0.name).tag(String?.some($0.name)) }
-                            }
-                        } label: {
-                            ChipLabel(band ?? "All bands", systemImage: "chevron.down", state: band == nil ? .unselected : .selected)
-                                .frame(minHeight: TouchTarget.minimum)
-                        }
-                        if let miles = answer.nearMiles {
-                            Chip("Within \(miles) miles of home", state: near ? .selected : .unselected) { nearOnly.toggle() }
-                        }
-                    }
+                Picker("Dates from", selection: $part) {
+                    ForEach(Part.allCases) { Text($0.rawValue).tag($0) }
                 }
-                .listRowInsets(EdgeInsets())
+                .pickerStyle(.segmented)
             }
+            .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
-
-            if months.isEmpty {
-                Text(near ? "No upcoming dates near home." : "No upcoming dates found right now.")
-                    .foregroundStyle(Color.textSecondary)
-                    .brandRow()
-            }
-            ForEach(months) { month in
-                Section {
-                    ForEach(month.rows) { row in
-                        TourDateRow(picked: PickedTourDate(band: row.band, date: row.date), flow: flow)
-                    }
-                } header: {
-                    SectionHeader(month.title)
-                }
-                .brandRow()
-            }
-            if !quiet.isEmpty {
-                Section {
-                    ForEach(quiet) { b in
-                        HStack {
-                            BrandRow(b.name, subtitle: b.emptyReason, titleColor: .amber)
-                            if let page = b.tourPageURL {
-                                Button("Tour page") { router.show(page) }
-                                    .buttonStyle(.brandTertiary)
-                                    .accessibilityLabel("\(b.name)'s tour page")
-                            }
-                        }
-                    }
-                } header: {
-                    SectionHeader("No dates listed")
-                }
-                .brandRow()
-            }
-            Section {
-            } footer: {
-                SectionFooter {
-                    Text("Tap a date for its map and what's nearby. Checked once a day with Ticketmaster, the emails bands send, and a few bands' own websites. Shows sold elsewhere can be missing, so check the band's site before you make plans.")
-                }
+            .listSectionSpacing(Space.x3)
+            switch part {
+            case .bands: bandContent
+            case .venues: venueContent
             }
         }
         .contentMargins(.top, Space.x2, for: .scrollContent)
-        .refreshable { await load(fresh: true) }
+        .refreshable {
+            switch part {
+            case .bands: await load(fresh: true)
+            case .venues: await loadVenues(fresh: true)
+            }
+        }
+        .navigationTitle("Tour dates")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: follows.map(\.name)) { await load() }
+        .task(id: "\(part.rawValue)|\(service.revision)") { if part == .venues { await loadVenues() } }
+        .tourDateList(flow)
+    }
+
+    /// An empty, loading or failed state as a row, so the switch stays above it.
+    private func state(@ViewBuilder _ content: () -> some View) -> some View {
+        Section { content().frame(maxWidth: .infinity, minHeight: 320) }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    // MARK: Bands
+
+    @ViewBuilder
+    private var bandContent: some View {
+        if follows.isEmpty {
+            state {
+                EmptyState("No bands followed yet", systemImage: "calendar",
+                           message: "Follow a band and its upcoming shows appear here.",
+                           actionTitle: "Follow bands") { router.push(.followedBands) }
+            }
+        } else if let answer {
+            bandList(answer)
+        } else if let problem {
+            state {
+                EmptyState("Tour dates couldn't load", systemImage: "wifi.exclamationmark", message: problem,
+                           actionTitle: "Try again") { self.problem = nil; Task { await load(fresh: true) } }
+            }
+        } else {
+            state { LoadingState("Loading tour dates") }
+        }
+    }
+
+    @ViewBuilder
+    private func bandList(_ answer: TourDatesAnswer) -> some View {
+        let near = nearOnly && answer.nearMiles != nil
+        let quiet = near ? [] : answer.bands.filter { $0.dates.isEmpty && (band == nil || $0.name == band) }
+        filters("Band", all: "All bands", options: answer.bands.map { ($0.name, $0.name) }, selection: $band, nearMiles: answer.nearMiles)
+        months(answer.months(band: band, nearOnly: near),
+               empty: near ? "No upcoming dates near home." : "No upcoming dates found right now.", marksFollows: false)
+        if !quiet.isEmpty {
+            Section {
+                ForEach(quiet) { b in
+                    HStack {
+                        BrandRow(b.name, subtitle: b.emptyReason, titleColor: .amber)
+                        if let page = b.tourPageURL {
+                            Button("Tour page") { router.show(page) }
+                                .buttonStyle(.brandTertiary)
+                                .accessibilityLabel("\(b.name)'s tour page")
+                        }
+                    }
+                }
+            } header: {
+                SectionHeader("No dates listed")
+            }
+            .brandRow()
+        }
+        footer("Tap a date for its map and what's nearby. Checked once a day with Ticketmaster, the emails bands send, and a few bands' own websites. Shows sold elsewhere can be missing, so check the band's site before you make plans.")
+    }
+
+    // MARK: Venues
+
+    @ViewBuilder
+    private var venueContent: some View {
+        if let venueAnswer {
+            if venueAnswer.venues.isEmpty {
+                state {
+                    EmptyState("No venues on your bucket list", systemImage: "building.columns",
+                               message: "Add a venue and every upcoming concert there appears here, by any band.",
+                               actionTitle: "Add venues") { router.push(.bucketListVenues) }
+                }
+            } else {
+                venueList(venueAnswer)
+            }
+        } else if let venueProblem {
+            state {
+                EmptyState("Your venues' shows couldn't load", systemImage: "wifi.exclamationmark", message: venueProblem,
+                           actionTitle: "Try again") { self.venueProblem = nil; Task { await loadVenues(fresh: true) } }
+            }
+        } else {
+            state { LoadingState("Loading your venues' shows") }
+        }
+    }
+
+    @ViewBuilder
+    private func venueList(_ answer: VenueDatesAnswer) -> some View {
+        let near = nearOnly && answer.nearMiles != nil
+        let quiet = near ? [] : answer.venues.filter { $0.dates.isEmpty && (venue == nil || $0.id == venue) }
+        let partial = answer.venues.filter { $0.partialNote != nil && (venue == nil || $0.id == venue) }
+        filters("Venue", all: "All venues", options: answer.venues.map { ($0.id, $0.name) }, selection: $venue, nearMiles: answer.nearMiles)
+        months(answer.months(venue: venue, nearOnly: near),
+               empty: near ? "No upcoming shows near home." : "No upcoming shows found right now.", marksFollows: true)
+        if !quiet.isEmpty {
+            Section {
+                ForEach(quiet) { venueRow($0, note: $0.emptyReason) }
+            } header: {
+                SectionHeader("No shows listed")
+            }
+            .brandRow()
+        }
+        if !partial.isEmpty {
+            Section {
+                ForEach(partial) { venueRow($0, note: $0.partialNote ?? "") }
+            } header: {
+                SectionHeader("May be missing shows")
+            }
+            .brandRow()
+        }
+        footer(VenueDatesCopy.source)
+    }
+
+    @ViewBuilder
+    private func venueRow(_ v: VenueDates, note: String) -> some View {
+        if let key = v.key {
+            NavigationLink(value: AppRoute.venue(key: key)) { BrandRow(v.name, subtitle: note, wrapsSubtitle: true) }
+        } else {
+            BrandRow(v.name, subtitle: note, wrapsSubtitle: true)
+        }
+    }
+
+    // MARK: Shared
+
+    private func filters(_ title: String, all: String, options: [(id: String, name: String)], selection: Binding<String?>, nearMiles: Int?) -> some View {
+        let picked = options.first { $0.id == selection.wrappedValue }?.name
+        return Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.x2) {
+                    Menu {
+                        Picker(title, selection: selection) {
+                            Text(all).tag(String?.none)
+                            ForEach(options, id: \.id) { Text($0.name).tag(String?.some($0.id)) }
+                        }
+                    } label: {
+                        ChipLabel(picked ?? all, systemImage: "chevron.down", state: picked == nil ? .unselected : .selected)
+                            .frame(minHeight: TouchTarget.minimum)
+                    }
+                    if let nearMiles {
+                        Chip("Within \(nearMiles) miles of home", state: nearOnly ? .selected : .unselected) { nearOnly.toggle() }
+                    }
+                }
+            }
+            .listRowInsets(EdgeInsets())
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    @ViewBuilder
+    private func months(_ months: [TourDatesAnswer.Month], empty: String, marksFollows: Bool) -> some View {
+        if months.isEmpty {
+            Text(empty)
+                .foregroundStyle(Color.textSecondary)
+                .brandRow()
+        }
+        ForEach(months) { month in
+            Section {
+                ForEach(month.rows) { row in
+                    TourDateRow(picked: PickedTourDate(band: row.band, date: row.date),
+                                followNote: marksFollows ? row.followNote(follows) : nil, flow: flow)
+                }
+            } header: {
+                SectionHeader(month.title)
+            }
+            .brandRow()
+        }
+    }
+
+    private func footer(_ text: String) -> some View {
+        Section {
+        } footer: {
+            SectionFooter { Text(text) }
+        }
     }
 
     private func load(fresh: Bool = false) async {
@@ -121,6 +240,17 @@ struct TourDatesScreen: View {
             if !error.isCancellation, answer == nil { problem = error.message ?? "Something went wrong. Try again in a moment." }
         }
     }
+
+    private func loadVenues(fresh: Bool = false) async {
+        guard let uid = session.user?.uid else { return }
+        do {
+            venueAnswer = try await service.load(uid: uid, api: session.api, fresh: fresh)
+            venueProblem = nil
+            if let venue, venueAnswer?.venues.contains(where: { $0.id == venue }) != true { self.venue = nil }
+        } catch {
+            if !error.isCancellation, venueAnswer == nil { venueProblem = error.message ?? "Something went wrong. Try again in a moment." }
+        }
+    }
 }
 
 /// One upcoming date: the day, the band (left out on that band's own page),
@@ -131,6 +261,10 @@ struct TourDateRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let picked: PickedTourDate
     var namesBand = true
+    /// False on the venue's own page.
+    var namesVenue = true
+    /// Which band here you follow, in a list of any band's shows.
+    var followNote: String?
     let flow: TourDateFlow
 
     private var date: TourDate { picked.date }
@@ -183,6 +317,14 @@ struct TourDateRow: View {
                     .font(.jakarta(size: 13, relativeTo: .footnote))
                     .foregroundStyle(Color.textSecondary)
             }
+            if let followNote {
+                HStack(alignment: .firstTextBaseline, spacing: Space.x1) {
+                    Image(systemName: "bell.fill").imageScale(.small)
+                    Text(followNote).multilineTextAlignment(.leading)
+                }
+                .font(.jakarta(size: 12, weight: .semibold, relativeTo: .caption))
+                .foregroundStyle(Color.brandText)
+            }
             HStack(spacing: Space.x2) {
                 if date.isPostponed { Text("Postponed").foregroundStyle(Color.danger) }
                 Text(date.note)
@@ -195,11 +337,12 @@ struct TourDateRow: View {
     }
 
     private var detail: String {
-        [band == nil ? nil : date.venue, date.place.isEmpty ? nil : date.place].compactMap { $0 }.joined(separator: " · ")
+        guard namesVenue else { return "" }
+        return [band == nil ? nil : date.venue, date.place.isEmpty ? nil : date.place].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var spoken: String {
-        [band, date.venue, date.place, ShowDateFormat.spoken(date.date), date.isPostponed ? "postponed" : nil,
+        [band, followNote, namesVenue ? date.venue : nil, namesVenue ? date.place : nil, ShowDateFormat.spoken(date.date), date.isPostponed ? "postponed" : nil,
          date.miles.map { "\($0) miles from home" }, "from \(date.sourceLabel)"]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
