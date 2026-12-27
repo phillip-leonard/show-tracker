@@ -40,6 +40,7 @@ The script:
 1. Upload the build as above.
 2. App Store Connect → MySetlists → **+ Version**, with the same number as `MARKETING_VERSION` (for example 4.0.93). It must be higher than the last approved version.
 3. Choose the build, write **What's New** (only what changed since the last App Store build, not since the last TestFlight build), and submit for review.
+   The app's own What's New is `public/native/whats-new.json`. Before you upload, check that the entry in `laterReleases` lists everything since the last App Store build, and that its version isn't higher than the one you're releasing. Add the next release's entry above it.
 4. The app uses **manual release**: after approval, release it from the version page. While a version is "Pending Developer Release", App Store Connect won't create the next one, so release it (or cancel that release) before starting another.
 5. **Publish the held guide topics.** Once the version is live in the App Store, move the topics it unlocks from the list below into `public/native/how-to-use.json`, each with its `since`, and merge that PR.
 
