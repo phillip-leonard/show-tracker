@@ -4,6 +4,20 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.89] — 2026-12-26
+
+Ships in **iOS 3.13.105** (Capacitor) and **native 4.2.23**.
+
+**What's new in the native app is up to date.**
+
+- Entries for every App Store version so far (4.0.0, 4.2.0 and 4.2.15), and one
+  for the next release. The last entry was 4.0.59.
+- After an update, What's new opens with everything since the version you had.
+  It used to open only if the exact version you installed had an entry.
+- Entries for a release that isn't out yet go in `laterReleases` in
+  `public/native/whats-new.json`. Apps hide what's newer than themselves, and
+  versions before 4.2.23 don't read it.
+
 ## [5.60.88] — 2026-12-26
 
 Ships in **iOS 3.13.104** (Capacitor). No native build: the native app reads its

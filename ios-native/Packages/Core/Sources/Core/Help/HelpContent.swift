@@ -30,8 +30,20 @@ public struct HowToUse: Codable, Hashable, Sendable {
 /// `whats-new.json`: a short list per native release, newest first, and an
 /// optional one-off announcement (call H: in place of the web's popups).
 public struct WhatsNew: Codable, Hashable, Sendable {
+    /// Read by every installed version, so only versions already in the App Store.
     public var releases: [Release]
     public var announcement: Announcement?
+    /// Releases that may be newer than an installed app. Versions before
+    /// 4.2.23 ignore this key; later ones hide what's newer than themselves,
+    /// so an entry can ship before its release does.
+    public var laterReleases: [Release]? = nil
+
+    /// The releases an app at `version` has, newest first.
+    public func releases(upTo version: String) -> [Release] {
+        ((laterReleases ?? []) + releases)
+            .filter { WhatsNewGate.compare($0.version, version) != .orderedDescending }
+            .sorted { WhatsNewGate.compare($0.version, $1.version) == .orderedDescending }
+    }
 
     public struct Release: Codable, Hashable, Sendable, Identifiable {
         /// The native `MARKETING_VERSION` it shipped in ("4.0.56").
@@ -78,17 +90,18 @@ public enum NativeContent {
     }
 }
 
-/// When What's New opens by itself: once after an update to a version that
-/// has a release in the file. Never on a first install (nothing is "new"),
-/// and never twice for one version.
+/// When What's New opens by itself: once after an update that passed a
+/// release in the file, even if the installed version has no entry of its own
+/// (4.2.15 to 4.2.24 shows 4.2.23). Never on a first install (nothing is
+/// "new"), and never twice for one version.
 public enum WhatsNewGate {
     public static let seenKey = "whatsNewSeenVersion"
     public static let announcementKey = "whatsNewSeenAnnouncement"
 
-    /// The release to show now, if any. `lastSeen` is nil on a first install.
-    public static func release(for current: String, lastSeen: String?, in whatsNew: WhatsNew) -> WhatsNew.Release? {
-        guard let lastSeen, compare(current, lastSeen) == .orderedDescending else { return nil }
-        return whatsNew.releases.first { $0.version == current }
+    /// The releases to show now, newest first. `lastSeen` is nil on a first install.
+    public static func releases(for current: String, lastSeen: String?, in whatsNew: WhatsNew) -> [WhatsNew.Release] {
+        guard let lastSeen else { return [] }
+        return whatsNew.releases(upTo: current).filter { compare($0.version, lastSeen) == .orderedDescending }
     }
 
     /// The announcement, unless it's been seen.

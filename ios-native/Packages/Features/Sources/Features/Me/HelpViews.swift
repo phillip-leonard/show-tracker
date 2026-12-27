@@ -54,14 +54,14 @@ struct HowToUseScreen: View {
 
 // MARK: - What's New
 
-/// Every release in the file, newest first (Me → Settings → What's new).
+/// Every release this app has, newest first (Me → Settings → What's new).
 struct WhatsNewScreen: View {
     @State private var content: WhatsNew?
 
     var body: some View {
         List {
             if let content {
-                ForEach(content.releases) { release in
+                ForEach(content.releases(upTo: AppInfo.current.version)) { release in
                     Section {
                         ReleaseItems(release: release)
                     } header: {
@@ -92,11 +92,17 @@ private struct ReleaseItems: View {
     }
 }
 
+/// The releases passed by one update, as one sheet.
+private struct MissedReleases: Identifiable {
+    let releases: [WhatsNew.Release]
+    var id: String { releases.map(\.version).joined(separator: " ") }
+}
+
 /// Opens What's New once after an update (`WhatsNewGate`), and an
 /// announcement once, on the app's root.
 struct WhatsNewPresenter: ViewModifier {
     @Environment(SessionStore.self) private var session
-    @State private var release: WhatsNew.Release?
+    @State private var missed: MissedReleases?
     @State private var announcement: WhatsNew.Announcement?
     @AppStorage(WhatsNewGate.seenKey) private var seenVersion: String = ""
     @AppStorage(WhatsNewGate.announcementKey) private var seenAnnouncement: String = ""
@@ -111,8 +117,9 @@ struct WhatsNewPresenter: ViewModifier {
                     if lastSeen == nil { seenVersion = current }
                     return
                 }
-                if let r = WhatsNewGate.release(for: current, lastSeen: lastSeen, in: file) {
-                    release = r
+                let new = WhatsNewGate.releases(for: current, lastSeen: lastSeen, in: file)
+                if !new.isEmpty {
+                    missed = MissedReleases(releases: new)
                 } else if let a = WhatsNewGate.announcement(in: file, seen: seenAnnouncement.isEmpty ? nil : seenAnnouncement) {
                     announcement = a
                 }
@@ -120,14 +127,17 @@ struct WhatsNewPresenter: ViewModifier {
                 // starts from here.
                 if lastSeen == nil || WhatsNewGate.compare(current, lastSeen ?? "0") == .orderedDescending { seenVersion = current }
             }
-            .sheet(item: $release) { release in
+            .sheet(item: $missed) { missed in
                 NavigationStack {
                     List {
-                        Section { ReleaseItems(release: release) }.brandRow()
+                        ForEach(missed.releases) { release in
+                            Section { ReleaseItems(release: release) } header: { SectionHeader(release.title) }
+                                .brandRow()
+                        }
                     }
-                    .navigationTitle(release.title)
+                    .navigationTitle("What's new")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ConfirmToolbarItem { Button("Done") { self.release = nil } } }
+                    .toolbar { ConfirmToolbarItem { Button("Done") { self.missed = nil } } }
                     .brandScreen()
                 }
                 .presentationDetents([.medium, .large])

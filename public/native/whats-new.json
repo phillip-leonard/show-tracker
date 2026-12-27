@@ -1,23 +1,53 @@
 {
   "releases": [
     {
-      "version": "4.0.59",
-      "title": "Comments, camera and activity",
+      "version": "4.2.15",
+      "title": "Tour dates and your show map",
       "items": [
-        "Take a photo or record a video right from a show's photos.",
-        "Tap a friend's comment in Activity to jump to it on your show of that night.",
-        "Long-press your own comment to delete it.",
-        "Friend activity stays current: pull to refresh on Friends."
+        "Coming shows for the bands you follow: Me, Library, then Tour dates.",
+        "Your show map, in Stats: every city where you've been to a show.",
+        "Upcoming shows and venue pages have a map, directions, and bars and restaurants nearby.",
+        "For a week after a show, its page has a Your night card to share.",
+        "Import the shows you marked on setlist.fm: tap + on Shows, then Import shows.",
+        "Export your data, in Me, then Settings."
       ]
     },
     {
-      "version": "4.0.56",
-      "title": "Profile and help",
+      "version": "4.2.0",
+      "title": "A fresh look",
       "items": [
+        "Every screen uses the same tiles, rows and buttons, so things work alike wherever you are.",
+        "On a show, the setlist comes first.",
+        "Tap a song to see your history with it and the band's all-time stats together.",
+        "Touch and hold a show to rate it, follow the band or tag friends.",
+        "Stats compares this year with last year.",
+        "Me has your profile and totals at the top."
+      ]
+    },
+    {
+      "version": "4.0.0",
+      "title": "A new app",
+      "items": [
+        "MySetlists, rebuilt for iPhone and iPad.",
+        "Take a photo or record a video right from a show's photos.",
+        "Tap a friend's comment in Activity to jump to it on your show of that night.",
         "Every note you've written, in Me.",
         "Preview your public profile before you turn it on.",
-        "How to Use, written for this app.",
         "Send feedback, and vote on the roadmap."
+      ]
+    }
+  ],
+  "laterReleases": [
+    {
+      "version": "4.2.23",
+      "title": "Light mode and upcoming shows",
+      "items": [
+        "Light and dark mode: Me, Settings, then Appearance.",
+        "Add a show you have tickets for: scan the ticket, or tap I'm going on a tour date.",
+        "More upcoming shows have a map, directions, and bars and restaurants nearby.",
+        "Add a venue to your bucket list to see its coming shows in Tour dates.",
+        "Zoom in on your show map to see the venues in a city.",
+        "Shows missing from your map? Tap Find these for me."
       ]
     }
   ],
