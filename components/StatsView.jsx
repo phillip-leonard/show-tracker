@@ -130,7 +130,8 @@ function StatsView({ shows, allShows = shows, songStats, artistStats, venueStats
     return (
       <>
         <ShowDetailView
-          show={selectedShow}
+          // The live copy, so a tag, rating or note made here shows at once.
+          show={allShows.find(s => s.id === selectedShow.id) || selectedShow}
           friends={friends}
           onClose={() => setSelectedShow(null)}
           onUpdateRating={onRateShow}

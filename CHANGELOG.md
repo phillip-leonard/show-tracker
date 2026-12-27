@@ -4,6 +4,25 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.87] — 2026-12-26
+
+Ships in **iOS 3.13.103** (Capacitor). The native app is unchanged.
+
+**Buttons that did nothing now work.**
+
+- **Add friend**, at the top of Friends, opens Find Friends.
+- **You can remove a friend** from their card, after a confirmation. It takes
+  each of you off the other's list and keeps everyone's shows.
+- The **Message** button on friend cards is gone: there is no messaging.
+- **Tag friends** opens on a show opened from Stats or from Shows Together. It
+  used to open only on My Shows. The picker is now rendered once, by the app
+  shell.
+- A show's "View full artist stats" link opened Stats unfiltered. It is now
+  "All your shows by this artist" and opens My Shows with that filter.
+- On a phone, a show's "Add a song" row and Find Friends' "Send Request" button
+  no longer run off the right edge. **Block** on a friend card is a word instead
+  of an icon that could shrink to nothing.
+
 ## [5.60.86] — 2026-12-26
 
 Ships in **iOS 3.13.102** (Capacitor). The native app gets the same button in

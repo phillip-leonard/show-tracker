@@ -15,7 +15,7 @@ function FriendsView({
   user, friends, pendingFriendRequests, sentFriendRequests, pendingShowTags,
   onSendFriendRequestByEmail, onSendFriendRequest, onAcceptFriendRequest,
   onDeclineFriendRequest, onRemoveFriend, onAcceptShowTag, onDeclineShowTag,
-  initialTab, getShowsTogether, getShowsTogetherCounts, showSuggestions, respondToSuggestion,
+  initialTab, findFriendsPress = 0, getShowsTogether, getShowsTogetherCounts, showSuggestions, respondToSuggestion,
   pendingInvites, sentPendingEmailTags, inviteStats, onResendInvite, onCancelInvite,
   onBulkAcceptAll, onBulkAcceptFromFriend,
   // Show interaction handlers for ShowsTogetherView
@@ -33,6 +33,8 @@ function FriendsView({
   const [sharedCounts, setSharedCounts] = useState({}); // friendUid -> together count
   const [blockConfirm, setBlockConfirm] = useState(null); // null | { uid, name }
   const [blocking, setBlocking] = useState(false);
+  const [removeConfirm, setRemoveConfirm] = useState(null); // null | { uid, name }
+  const [removing, setRemoving] = useState(false);
 
   // Pulled from context rather than threaded through this component's
   // already long prop list — blocking is not part of the friends feature
@@ -60,6 +62,19 @@ function FriendsView({
       // AppContext has already shown the toast.
     } finally {
       setBlocking(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!removeConfirm) return;
+    setRemoving(true);
+    try {
+      await onRemoveFriend(removeConfirm.uid);
+      setRemoveConfirm(null);
+    } catch {
+      // AppContext has already shown the toast; the dialog stays open to retry.
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -91,6 +106,16 @@ function FriendsView({
   useEffect(() => {
     if (initialTab) setActiveTab(initialTab);
   }, [initialTab]);
+
+  // The page header's "Add friend" button. A press counter rather than a tab
+  // name, so pressing it again after switching tabs still works.
+  useEffect(() => {
+    if (!findFriendsPress) return;
+    setActiveTab('find');
+    setShowingTogetherWith(null);
+    if (togetherUid) router.replace('/friends/');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findFriendsPress]);
 
   // "Together" counts for each friend card: one request for all of them
   // (getShowsTogetherCounts, matched on the server since 5.60.11).
@@ -219,8 +244,8 @@ function FriendsView({
                     sharedShows={sharedCount}
                     theirShows={friend.showCount ?? null}
                     theirShowsLabel="Their shows"
-                    onMessage={() => {}}
                     onView={() => setShowingTogetherWith({ uid: friend.friendUid, name: friend.friendName || 'Friend' })}
+                    onRemove={() => setRemoveConfirm({ uid: friend.friendUid, name: friend.friendName || 'this person' })}
                     onBlock={() => setBlockConfirm({ uid: friend.friendUid, name: friend.friendName || 'this person' })}
                   />
                 );
@@ -454,7 +479,7 @@ function FriendsView({
         <div>
           <Card padding="md">
             <h3 className="text-primary font-medium mb-4">Search by email</h3>
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <Input
                 type="email"
                 placeholder="Enter your friend's email..."
@@ -638,6 +663,32 @@ function FriendsView({
               ? `Accept all ${totalPendingItems} pending show${totalPendingItems !== 1 ? 's' : ''}? They'll be added to your collection.`
               : `Accept all ${(friendGroups[bulkConfirm.friendUid]?.tags.length || 0) + (friendGroups[bulkConfirm.friendUid]?.suggestions.length || 0)} pending show${((friendGroups[bulkConfirm.friendUid]?.tags.length || 0) + (friendGroups[bulkConfirm.friendUid]?.suggestions.length || 0)) !== 1 ? 's' : ''} from ${bulkConfirm.friendName}?`
             }
+          </p>
+        )}
+      </Modal>
+
+      {/* Remove confirmation. Quieter than a block: they can still find you
+          and ask again, and nothing already saved goes. */}
+      <Modal
+        open={!!removeConfirm}
+        onClose={() => !removing && setRemoveConfirm(null)}
+        title={removeConfirm ? `Remove ${removeConfirm.name}?` : 'Remove friend'}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRemoveConfirm(null)} disabled={removing}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={handleRemove} loading={removing}>
+              Remove
+            </Button>
+          </>
+        }
+      >
+        {removeConfirm && (
+          <p className="text-secondary text-sm">
+            You’ll be removed from each other’s friends list. Your shows are kept, and you
+            can send a new friend request at any time.
           </p>
         )}
       </Modal>

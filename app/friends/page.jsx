@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import FriendsView from '@/components/FriendsView';
 import { PageHeader, Button } from '@/components/ui';
 import { UserPlus } from 'lucide-react';
@@ -21,6 +22,10 @@ export default function FriendsPage() {
     updateShowRating, updateShowComment, batchRateUnrated,
     setTagFriendsShow, setVenueRatingShow,
   } = useApp();
+
+  // Each press of "Add friend" bumps this; FriendsView opens Find Friends on
+  // every bump, from any tab or from Shows Together.
+  const [findFriendsPress, setFindFriendsPress] = useState(0);
 
   if (guestMode || !user) return null;
 
@@ -49,7 +54,7 @@ export default function FriendsPage() {
           <Button
             variant="primary"
             icon={UserPlus}
-            onClick={() => {/* FriendsView handles this via Find Friends tab */}}
+            onClick={() => setFindFriendsPress(n => n + 1)}
           >
             Add friend
           </Button>
@@ -69,6 +74,7 @@ export default function FriendsPage() {
         onAcceptShowTag={acceptShowTag}
         onDeclineShowTag={declineShowTag}
         initialTab={friendsInitialTab}
+        findFriendsPress={findFriendsPress}
         getShowsTogether={getShowsTogether}
         getShowsTogetherCounts={getShowsTogetherCounts}
         showSuggestions={showSuggestions}
