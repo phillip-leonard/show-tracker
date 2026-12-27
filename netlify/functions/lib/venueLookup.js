@@ -145,6 +145,33 @@ async function lookupVenue(asked, { apiKey, get = httpsGetJson } = {}) {
 }
 
 /**
+ * The state and country a venue is in, for a show saved without them
+ * (find-show-states.js, 5.60.86). Stricter than the lookups above, because
+ * the state is what's missing: only the exact name counts, and only when
+ * every one Ticketmaster has in a city of that name is in one state. More
+ * records than one page holds means there could be another, so no answer.
+ *
+ * Resolves { state, country }, both null for "can't say", or null when
+ * Ticketmaster couldn't be asked.
+ */
+async function lookupVenueState(asked, { apiKey, get = httpsGetJson } = {}) {
+  if (!apiKey) return null;
+  try {
+    const { rows, total } = await searchVenues(asked, { apiKey, get });
+    const cc = countryCode(asked.country);
+    const same = rows.filter((v) => v && nameKey(v.name) === nameKey(asked.name)
+      && normalizeCity(v.city?.name) === normalizeCity(asked.city)
+      && !(cc && v.country?.countryCode && v.country.countryCode !== cc));
+    const places = new Set(same.map((v) => `${v.state?.stateCode || ''}|${v.country?.countryCode || ''}`));
+    const [state, country] = places.size === 1 ? [...places][0].split('|') : ['', ''];
+    return total <= rows.length && state && country ? { state, country } : { state: null, country: null };
+  } catch (err) {
+    console.warn('[find-show-states] lookup failed for', asked.name, err.message);
+    return null;
+  }
+}
+
+/**
  * The venue's Ticketmaster ids, for listing its shows (lib/venueDates.js).
  * One building often has several records and its shows are split between
  * them, so all of them are returned, but only when nothing says they are
@@ -174,4 +201,4 @@ async function lookupVenueIds(asked, { apiKey, get = httpsGetJson, pause = async
   }
 }
 
-module.exports = { lookupVenue, lookupVenueIds, pickVenue, mapVenue, plain, nameKey };
+module.exports = { lookupVenue, lookupVenueState, lookupVenueIds, pickVenue, mapVenue, plain, nameKey };
