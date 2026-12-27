@@ -66,7 +66,7 @@ test('a mixed commit (ios-native/ plus anything else) builds', () => {
   r.cleanup();
 });
 
-for (const file of ['docs/ios-native/DECISIONS.md', 'CHANGELOG.md', 'package.json', 'firestore.rules', 'netlify/functions/friends.js', 'app/page.jsx', 'netlify.toml']) {
+for (const file of ['public/native/how-to-use.json', 'docs/ios-native/DECISIONS.md', 'CHANGELOG.md', 'package.json', 'firestore.rules', 'netlify/functions/friends.js', 'app/page.jsx', 'netlify.toml']) {
   test(`a commit touching only ${file} builds`, () => {
     const r = repo();
     const head = r.commit([file]);
@@ -74,6 +74,13 @@ for (const file of ['docs/ios-native/DECISIONS.md', 'CHANGELOG.md', 'package.jso
     r.cleanup();
   });
 }
+
+test('an app guide change next to ios-native/ builds: the website serves the guide', () => {
+  const r = repo();
+  const head = r.commit(['ios-native/App/MySetlistsApp.swift', 'public/native/how-to-use.json']);
+  assert.strictEqual(r.run({ CACHED_COMMIT_REF: r.base, COMMIT_REF: head }).code, BUILD);
+  r.cleanup();
+});
 
 test('several commits since the last deploy: one outside ios-native/ is enough to build', () => {
   const r = repo();

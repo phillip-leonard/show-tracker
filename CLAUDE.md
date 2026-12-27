@@ -96,6 +96,14 @@ The approved decisions for the native app (`ios-native/`, 4.0.0) are in `docs/io
 
 Every native screen builds from the shared pieces in `docs/ios-native/DESIGN-RULES.md` (tiles, section headers, rows, chips, the three button styles, dates, ratings, menus and sheets). Use them; don't draw a screen's own version of one.
 
+## How to use MySetlists: updated in the same PR
+
+**Every PR that adds, changes or removes something a user can see or do updates How to use MySetlists in the same PR: the web guide, the app guide, or both. The PR description says what changed in the guide, or "No guide change" and why.**
+
+- Website: `lib/howToUse.js`, shown at `/how-to-use/`. App: `public/native/how-to-use.json`.
+- **Deploying the app guide changes it in every installed version at once.** A topic that needs a version newer than the one in the App Store waits in `docs/ios-native/BUILDS.md`, "Held guide topics", until that version is live.
+- `tests/guide/guideCoverage.test.js` (in `npm run test:unit`) fails when a sidebar page or a Library page has no topic. The Lint workflow runs it on every PR, native-only ones included.
+
 ## Versioning: every PR bumps the App Store version
 
 **Every PR opened for MySetlists bumps the App Store version**, in addition to the web version in `package.json` (and its `CHANGELOG.md` entry). The one exception is a native-only PR (below), which bumps only the native version.
@@ -110,7 +118,7 @@ Every native screen builds from the shared pieces in `docs/ios-native/DESIGN-RUL
 
 - A PR that touches `ios-native/` also bumps the native `MARKETING_VERSION` in `ios-native/MySetlists.xcodeproj/project.pbxproj` (every build configuration). The project starts at 4.0.0 (Part 3); after that, patch bumps (4.0.0 → 4.0.1 → 4.0.2), with the same "bump from the latest `main`" rule.
 - Name both versions in the PR description and the `CHANGELOG.md` entry ("Ships in iOS 3.13.30 (Capacitor) and native 4.0.1").
-- **A native-only PR bumps only the native version** (decided 2026-11-15). That is a PR whose changes are all under `ios-native/`, `fixtures/` or `docs/`, or in `CLAUDE.md`, in any combination. It leaves `package.json`, `CHANGELOG.md` and the Capacitor `MARKETING_VERSION` alone, since neither the website nor the Capacitor app changes. Name the native version in the PR description ("Ships in native 4.0.10; web and Capacitor unchanged"). A PR that also touches anything else (`lib/`, `netlify/`, `app/`, `components/`, `ios/`, `package.json`, …) bumps all three, as above. Netlify builds no deploy preview for a PR that changes only `ios-native/`, so the required Smoke Tests check passes it with a notice instead of testing a preview (`.github/workflows/smoke-tests.yml`, 5.60.26).
+- **A native-only PR bumps only the native version** (decided 2026-11-15). That is a PR whose changes are all under `ios-native/`, `fixtures/`, `docs/` or `public/native/` (the app's guide and What's New), or in `CLAUDE.md`, in any combination. It leaves `package.json`, `CHANGELOG.md` and the Capacitor `MARKETING_VERSION` alone, since neither the website's pages nor the Capacitor app changes. Name the native version in the PR description ("Ships in native 4.0.10; web and Capacitor unchanged"). A PR that also touches anything else (`lib/`, `netlify/`, `app/`, `components/`, `ios/`, `package.json`, …) bumps all three, as above. Netlify builds no deploy preview for a PR that changes only `ios-native/`, so the required Smoke Tests check passes it with a notice instead of testing a preview (`.github/workflows/smoke-tests.yml`, 5.60.26). A native-only PR that changes `public/native/` still gets a preview and the smoke tests, because the website serves those files.
 - The Capacitor app stays on 3.x and never takes a 4.x number: build numbers can't collide while the two share one App Store record.
 - Leave the native `CURRENT_PROJECT_VERSION` alone too (1 in the project). App Store Connect picks the build number when `ios-native/scripts/upload-testflight.sh` uploads.
 - **Native builds are made by hand on the Mac mini, not by Xcode Cloud** (since 2026-12-06). Merging a PR doesn't reach TestFlight; `docs/ios-native/BUILDS.md` has the upload and release routine. A "cancelled" Xcode Cloud check on a PR means nothing.

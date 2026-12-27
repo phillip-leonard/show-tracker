@@ -105,4 +105,4 @@ Netlify compares a push with the last build it *finished* (`CACHED_COMMIT_REF`).
 
 ## Versioning
 
-A PR that touches `ios-native/` bumps `MARKETING_VERSION` here (4.0.0 → 4.0.1 …). A PR that also changes anything outside `ios-native/`, `fixtures/` and `docs/` bumps the Capacitor and web versions too. CLAUDE.md, "Versioning", has the rule. Leave `CURRENT_PROJECT_VERSION` alone: App Store Connect picks the build number when `scripts/upload-testflight.sh` uploads.
+A PR that touches `ios-native/` bumps `MARKETING_VERSION` here (4.0.0 → 4.0.1 …). A PR that also changes anything outside `ios-native/`, `fixtures/`, `docs/`, `public/native/` and `CLAUDE.md` bumps the Capacitor and web versions too. CLAUDE.md, "Versioning", has the rule. Leave `CURRENT_PROJECT_VERSION` alone: App Store Connect picks the build number when `scripts/upload-testflight.sh` uploads.

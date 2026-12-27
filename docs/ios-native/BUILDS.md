@@ -42,6 +42,23 @@ The script:
 3. Choose the build, write **What's New** (only what changed since the last App Store build, not since the last TestFlight build), and submit for review.
    The app's own What's New is `public/native/whats-new.json`. Before you upload, check that the entry in `laterReleases` lists everything since the last App Store build, and that its version isn't higher than the one you're releasing. Add the next release's entry above it.
 4. The app uses **manual release**: after approval, release it from the version page. While a version is "Pending Developer Release", App Store Connect won't create the next one, so release it (or cancel that release) before starting another.
+5. **Publish the held guide topics.** Once the version is live in the App Store, move the topics it unlocks from the list below into `public/native/how-to-use.json`, each with its `since`, and merge that PR.
+
+### Held guide topics
+
+The app reads its guide (Me → Settings → How to use MySetlists) from the website, so a deploy changes it in every installed version at once. A topic can carry `"since": "4.2.22"`, and the app hides it when its own version is older. **Only 4.2.24 and later understand `since`.** Earlier versions ignore it and show the topic, so keep a new topic here until the version it needs is live, even with `since`.
+
+| `since` | Section id | Topic | Text |
+|---|---|---|---|
+| 4.2.18 | `upcoming` | Map, directions and nearby (replaces the current one) | Tap an upcoming show to see its venue on a map, with “Directions” and the bars and restaurants nearby. If we don’t know where it is, add its city. |
+| 4.2.19 | `upcoming` | Scan a ticket for an upcoming show | On Shows, tap +, then “Scan a ticket”. If the date hasn’t happened yet, the show goes to Upcoming. You need an account. |
+| 4.2.19 | `upcoming` | I’m going | In Tour dates, tap a date, then “I’m going”, to add it to your upcoming shows. |
+| 4.2.20 | `upcoming` | Shows at your bucket-list venues | Add a venue to your bucket list and its coming shows appear in Tour dates, under “At your venues”. |
+| 4.2.21 | `settings` | Light and dark mode | In Me, tap Settings, then “Appearance”. Choose Light or Dark, or System to follow your device. |
+| 4.2.22 | `stats` | Find missing places | Under your show map, open the shows that aren’t on the map and tap “Find these for me”. You see what we found before you save it. |
+| 4.2.22 | `stats` | Zoom in on the map | Zoom in on a city to see its venues. |
+
+A topic that replaces one can't have the same title as the topic it replaces, so swap the text in place and leave `since` off it.
 
 ## Capacitor builds
 

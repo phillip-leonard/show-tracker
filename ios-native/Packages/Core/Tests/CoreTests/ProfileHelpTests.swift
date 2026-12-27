@@ -100,6 +100,56 @@ struct ProfileHelpTests {
         #expect(news.releases.allSatisfy { $0.version.split(separator: ".").count == 3 && !$0.items.isEmpty })
     }
 
+    /// `since` hides a topic from versions older than it.
+    @Test func guideHidesTopicsNewerThanTheApp() throws {
+        let json = #"""
+        {"sections": [
+          {"id": "a", "title": "A", "topics": [
+            {"title": "Always", "body": "b"},
+            {"title": "Later", "body": "b", "since": "4.2.10"}]},
+          {"id": "b", "title": "B", "topics": [{"title": "Only later", "body": "b", "since": "4.2.10"}]}
+        ]}
+        """#
+        let guide = try JSONDecoder().decode(HowToUse.self, from: Data(json.utf8))
+        func titles(_ version: String) -> [String] { guide.visible(in: version).sections.flatMap(\.topics).map(\.title) }
+        #expect(titles("4.2.9") == ["Always"], "newer than the app: hidden, compared as numbers")
+        #expect(titles("4.2.10") == ["Always", "Later", "Only later"], "the same version: shown")
+        #expect(titles("4.3.0") == ["Always", "Later", "Only later"], "older than the app: shown")
+        #expect(guide.visible(in: "4.2.9").sections.map(\.id) == ["a"], "a section left empty goes too")
+    }
+
+    /// The website's copy when it answers, the bundled one when it doesn't.
+    @Test func guideLoadsOnlineAndOffline() async throws {
+        let bundled = try #require(NativeContent.bundled("how-to-use", as: HowToUse.self))
+        let live = #"{"sections": [{"id": "live", "title": "Live", "topics": [{"title": "T", "body": "b", "since": "4.2.23"}]}]}"#
+        func load(_ kind: String) async -> HowToUse? {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [GuideStub.self]
+            config.httpAdditionalHeaders = ["X-Stub": kind, "X-Body": live]
+            return await NativeContent.load("how-to-use", as: HowToUse.self, session: URLSession(configuration: config))
+        }
+        #expect(await load("online")?.sections.map(\.id) == ["live"])
+        #expect(await load("offline") == bundled)
+        #expect(await load("missing") == bundled, "a 404")
+        #expect(await load("malformed") == bundled)
+    }
+
+    /// Answers by the `X-Stub` header, so tests don't share state.
+    private final class GuideStub: URLProtocol {
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            let kind = request.value(forHTTPHeaderField: "X-Stub")
+            if kind == "offline" { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
+            let body = kind == "malformed" ? "{" : request.value(forHTTPHeaderField: "X-Body") ?? ""
+            let response = HTTPURLResponse(url: request.url!, statusCode: kind == "missing" ? 404 : 200, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(body.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
     @Test func whatsNewShowsWhatAnUpdatePassedAndNothingNewerThanTheApp() throws {
         let news = WhatsNew(releases: [.init(version: "4.2.15", title: "B", items: ["b"]), .init(version: "4.2.0", title: "A", items: ["a"])],
                             announcement: nil, laterReleases: [.init(version: "4.2.23", title: "C", items: ["c"])])
