@@ -72,6 +72,7 @@ public struct SignInView: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
+                    .tint(.brandOnTint)
                     .disabled(!session.termsTicked || busy)
 
                     // On the first screen, not only inside the email sheet:
@@ -174,13 +175,27 @@ struct LegalLinks: View {
     }
 }
 
-/// Apple's own button (Human Interface Guidelines), driving Core's flow.
-struct AppleIDButton: UIViewRepresentable {
+/// Apple's own button (Human Interface Guidelines), driving Core's flow:
+/// white on dark, black on light. Its style is fixed once made, so a change
+/// of mode makes a new one.
+struct AppleIDButton: View {
+    @Environment(\.colorScheme) private var colorScheme
     var type: ASAuthorizationAppleIDButton.ButtonType = .signIn
     let action: () -> Void
 
+    var body: some View {
+        AppleIDButtonView(type: type, style: colorScheme == .dark ? .white : .black, action: action)
+            .id(colorScheme)
+    }
+}
+
+private struct AppleIDButtonView: UIViewRepresentable {
+    let type: ASAuthorizationAppleIDButton.ButtonType
+    let style: ASAuthorizationAppleIDButton.Style
+    let action: () -> Void
+
     func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
-        let button = ASAuthorizationAppleIDButton(authorizationButtonType: type, authorizationButtonStyle: .white)
+        let button = ASAuthorizationAppleIDButton(authorizationButtonType: type, authorizationButtonStyle: style)
         button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
         return button
     }

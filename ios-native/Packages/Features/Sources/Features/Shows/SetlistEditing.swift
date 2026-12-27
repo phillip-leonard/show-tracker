@@ -83,6 +83,7 @@ struct SongSheet: View {
                     RatingGrid(rating: $rating)
                     if rating != nil {
                         Button("Clear rating", role: .destructive) { rating = nil }
+                            .destructiveRow()
                     }
                 } header: {
                     SectionHeader("Your rating")

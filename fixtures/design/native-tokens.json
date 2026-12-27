@@ -1,137 +1,173 @@
 {
-  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, with the web's surfaces and green hairline since 4.2.16 (4.0.100 to 4.2.15 used bgBase and surface the other way round, and a neutral hairline). Plus native-only bustout, attention, onAccent, onBustout, brandText and verified. textMuted, danger and cover are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). Dark only for now.",
+  "_comment": "The native app's colors: the web's palette (fixtures/design/tokens.json, D-5) since native 4.0.96, with the web's surfaces and green hairline since 4.2.16 (4.0.100 to 4.2.15 used bgBase and surface the other way round, and a neutral hairline). Plus native-only bustout, attention, onAccent, onBustout, brandText and verified. textMuted, danger and cover are lightened to pass 4.5:1 on every surface. The DesignSystem asset catalog is checked against this table (DesignSystemTests). `hex` is the dark value and `light` the light one (native 4.2.21); both have the same alpha.",
   "colors": [
     {
       "name": "bgBase",
       "hex": "#2A2A4E",
+      "light": "#F5F5FA",
       "alpha": 1,
       "use": "Screen background (--bg-base)"
     },
     {
       "name": "surface",
       "hex": "#1F1F3A",
+      "light": "#FFFFFF",
       "alpha": 1,
       "use": "Cards, rows, sheets' rows, tiles: darker than the screen, as on the web (--bg-surface)"
     },
     {
       "name": "surfaceHover",
       "hex": "#35355E",
+      "light": "#EAEAF3",
       "alpha": 1,
       "use": "Pressed and selected rows, segmented controls (--bg-hover)"
     },
     {
       "name": "borderSubtle",
       "hex": "#10B981",
+      "light": "#047857",
       "alpha": 0.15,
       "use": "Separators and hairline card and tile edges: green at 15% (--border-subtle)"
     },
     {
       "name": "borderActive",
       "hex": "#10B981",
+      "light": "#047857",
       "alpha": 0.4,
       "use": "Strong borders: outlined tags, focused fields; green at 40% (--border-active)"
     },
     {
       "name": "textPrimary",
       "hex": "#F5F5F5",
+      "light": "#1F1F3A",
       "alpha": 1,
       "use": "Primary text (--text-primary)"
     },
     {
       "name": "textSecondary",
       "hex": "#B0B0B0",
+      "light": "#4F4F6B",
       "alpha": 1,
       "use": "Secondary text (--text-secondary)"
     },
     {
       "name": "textMuted",
       "hex": "#A1A1B5",
+      "light": "#62627C",
       "alpha": 1,
       "use": "Third text level: the web's #82829C lightened to pass 4.5:1 on surfaceHover"
     },
     {
       "name": "brand",
       "hex": "#10B981",
+      "light": "#047857",
       "alpha": 1,
       "use": "Green, the app's tint: primary actions, set labels, debuts (--green-primary)"
     },
     {
       "name": "brandSubtle",
       "hex": "#10B981",
+      "light": "#047857",
       "alpha": 0.12,
       "use": "Green at 12%: selected chips, subtle highlights (--green-subtle)"
     },
     {
       "name": "brandText",
       "hex": "#34D399",
+      "light": "#065F46",
       "alpha": 1,
       "use": "Green text on a green tint (brandSubtle), such as the \"new for you\" tag: brand is 4.49:1 there, this is 5.9:1"
     },
     {
       "name": "bustout",
       "hex": "#FB923C",
+      "light": "#9A3412",
       "alpha": 1,
       "use": "Orange: bustouts and gaps"
     },
     {
       "name": "bustoutSubtle",
       "hex": "#FB923C",
+      "light": "#9A3412",
       "alpha": 0.12,
       "use": "Orange at 12%"
     },
     {
       "name": "amber",
       "hex": "#FFB700",
+      "light": "#825500",
       "alpha": 1,
       "use": "Amber, the highlight: band names, ratings, anniversaries, this year, the top spot (--amber)"
     },
     {
       "name": "amberSubtle",
       "hex": "#FFB700",
+      "light": "#825500",
       "alpha": 0.12,
       "use": "Amber at 12% (--amber-subtle)"
     },
     {
       "name": "cover",
       "hex": "#E879F9",
+      "light": "#86198F",
       "alpha": 1,
       "use": "Covers and jam charts in a setlist: the web's --accent-purple #D946EF lightened to pass 4.5:1 on surfaceHover"
     },
     {
       "name": "seen",
       "hex": "#4BC86A",
+      "light": "#166534",
       "alpha": 1,
       "use": "\"Seen N×\" in a setlist (--success)"
     },
     {
       "name": "attention",
       "hex": "#FB923C",
+      "light": "#9A3412",
       "alpha": 1,
       "use": "Notices that need a look: a waiting proposal, an import warning. Same orange as bustout for now"
     },
     {
       "name": "onAccent",
       "hex": "#062A1D",
+      "light": "#FFFFFF",
       "alpha": 1,
       "use": "Text on a filled mint tag or button"
     },
     {
       "name": "onBustout",
       "hex": "#2A1300",
+      "light": "#FFFFFF",
       "alpha": 1,
       "use": "Text on a filled orange tag"
     },
     {
       "name": "danger",
       "hex": "#E98989",
+      "light": "#AB2117",
       "alpha": 1,
       "use": "Errors and the destructive role: the web's #E05555 lightened to pass 4.5:1 on surfaceHover"
     },
     {
       "name": "verified",
       "hex": "#60A5FA",
+      "light": "#1D4ED8",
       "alpha": 1,
       "use": "The verified badge (blue)"
+    },
+    {
+      "name": "brandOnTint",
+      "hex": "#10B981",
+      "light": "#065F46",
+      "alpha": 1,
+      "use": "Green text on a green tint where dark uses brand: the no-repeats card, a vote, an initial. Darker in light, where brand is 4.28:1"
+    },
+    {
+      "name": "onDanger",
+      "hex": "#F5F5F5",
+      "light": "#FFFFFF",
+      "alpha": 1,
+      "use": "Text on a filled red button"
     }
   ]
 }

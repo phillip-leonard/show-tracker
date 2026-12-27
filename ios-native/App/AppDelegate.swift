@@ -1,5 +1,6 @@
 import Core
 import DesignSystem
+import Features
 import UIKit
 
 /// Launch-time setup: fonts, Firebase and push (Stage 3, Part 5:
@@ -13,6 +14,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         BrandFonts.register()
         BrandBars.apply()
+        AppearanceControl.start()
         // Hosting MySetlistsTests: the tests configure Firebase themselves.
         guard !AppEnvironment.isHostingTests else { return true }
         AppBootstrap.configureFirebase()

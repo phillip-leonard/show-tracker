@@ -61,7 +61,7 @@ public struct UnavailableState<Actions: View>: View {
                 Image(systemName: systemImage)
             }
         } description: {
-            if let message { Text(message).font(.brand(.title3)) }
+            if let message { Text(message).font(.brand(.title3)).foregroundStyle(Color.systemDetail) }
         } actions: {
             actions.font(.brand(.body))
         }

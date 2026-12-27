@@ -6,11 +6,13 @@ Every component is in `Packages/DesignSystem/Sources/DesignSystem/Components/`, 
 
 ## Colors
 
-- Only `Color.<token>` in feature screens (`Colors.swift`): `bgBase`, `surface`, `surfaceHover`, `borderSubtle`, `borderActive`, `textPrimary`, `textSecondary`, `textMuted`, `brand`, `brandSubtle`, `brandText`, `onAccent`, `amber`, `amberSubtle`, `cover`, `seen`, `attention`, `danger`.
-- **Surfaces are the web's** (2026-12-26): a card (`surface`) is darker than the screen (`bgBase`), with a green hairline (`borderSubtle`). `surfaceHover` is for pressed states, text fields and blocks inside a card, never for a card on the screen.
+- Only `Color.<token>` in feature screens (`Colors.swift`): `bgBase`, `surface`, `surfaceHover`, `borderSubtle`, `borderActive`, `textPrimary`, `textSecondary`, `textMuted`, `brand`, `brandSubtle`, `brandText`, `brandOnTint`, `onAccent`, `onDanger`, `amber`, `amberSubtle`, `cover`, `seen`, `attention`, `danger`, `systemDetail`.
+- **Every color has a light and a dark value** (2026-12-26). Check a new screen in both (Me → Settings → Appearance), and text at 4.5:1 or better in both. A new color goes in `native-tokens.json` with both; `TokenTests` checks them. Never hard-code a color or a mode; only the photo viewer is always dark.
+- **Surfaces are the web's** (2026-12-26): in dark a card (`surface`) is darker than the screen (`bgBase`), with a green hairline (`borderSubtle`). In light it's white on a pale gray. `surfaceHover` is for pressed states, text fields and blocks inside a card, never for a card on the screen.
 - **Amber** is for band names (cards, rows, the show header), a #1 rank, "Night 2 of 3", an upcoming show's month and your own initial. A rating isn't amber, except your venue rating's tile on a show (it sits beside your green show rating).
 - **Green (`brand`)** is for actions, links and a screen's headline numbers. Set labels are `textMuted`.
-- **Setlist marks:** `cover` for covers and jam charts, `seen` for "Seen N×". Only there. Text on a green tint is `brandText`.
+- **Setlist marks:** `cover` for covers and jam charts, `seen` for "Seen N×". Only there. Text on a green tint is `brandText`, or `brandOnTint` where dark has always used `brand`.
+- **Plain red rows** in a list ("Delete my account") take `.destructiveRow()`. Rows with a value use `LabeledContent`, footers `SectionFooter` and empty states `EmptyState`, which bring a readable gray in light.
 
 ## Type and spacing
 

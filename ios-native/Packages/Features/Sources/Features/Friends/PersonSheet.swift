@@ -58,6 +58,7 @@ struct PersonSheet: View {
                     Section {
                         if isFriend {
                             Button("Remove friend", role: .destructive) { confirmRemove = true }
+                                .destructiveRow()
                                 .disabled(busy)
                         } else if store.hasSentRequest(to: person.uid) {
                             Label("Request sent", systemImage: "paperplane").foregroundStyle(Color.textSecondary)
@@ -79,6 +80,7 @@ struct PersonSheet: View {
                             .disabled(busy)
                     } else {
                         Button("Block \(name)", role: .destructive) { confirmBlock = true }
+                            .destructiveRow()
                             .disabled(busy)
                     }
                 } footer: {

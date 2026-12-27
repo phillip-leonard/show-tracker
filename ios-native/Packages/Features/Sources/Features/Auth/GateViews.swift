@@ -70,11 +70,13 @@ public struct SuspendedView: View {
                 .foregroundStyle(Color.textSecondary)
             Button("Sign out") { Task { await session.signOut() } }
                 .buttonStyle(.bordered)
+                .tint(.brandOnTint)
                 .frame(minHeight: 44)
             // Deletion stays reachable (Guideline 5.1.1(v); Stage 2). A
             // suspended account can't sign in again, so it works only while
             // this session lasts; after that it goes through support.
             Button("Delete my account", role: .destructive) { showDelete = true }
+                .destructiveRow()
                 .frame(minHeight: 44)
             Text("You can delete this account now, while you're still signed in. After you sign out, email [\(Terms.supportEmail)](mailto:\(Terms.supportEmail)) to delete it or to get a copy of your data.")
                 .font(.brand(.footnote))
