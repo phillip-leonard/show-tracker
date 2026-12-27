@@ -4,6 +4,25 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.86] — 2026-12-26
+
+Ships in **iOS 3.13.102** (Capacitor). The native app gets the same button in
+its own PR.
+
+**"Find these for me" for the shows that aren't on your map.**
+
+- Shows added from setlist.fm before 5.60.78 were saved without their state, so
+  the map couldn't tell which Oakland or Portland they were in. The list under
+  the map can now look them up: setlist.fm for the show it came from, or
+  Ticketmaster for the venue.
+- You see each place and where it came from first. Nothing is saved until you
+  choose "Save".
+- **Still never a guess.** setlist.fm counts only when it has the show in the
+  same city, and Ticketmaster only when every venue by that exact name in a city
+  of that name is in one state. The rest stay on the list to pick by hand.
+- New: `find-show-states`, which only reads. Signed in, 60 requests a day each,
+  and its Ticketmaster calls count in `venue-info`'s 1,000 a day.
+
 ## [5.60.85] — 2026-12-26
 
 Ships in **iOS 3.13.101** (Capacitor). The native app is unchanged; it already
