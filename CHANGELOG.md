@@ -4,6 +4,21 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.91] — 2026-12-27
+
+Ships in **iOS 3.13.107** (Capacitor). The native app doesn't change.
+
+**Admin: how many people still use the old iPhone app.**
+
+- Admin → Tools → App versions shows the signed-in accounts that used the
+  Capacitor (3.x) app in the last 7 and 30 days, and when anyone last used it,
+  signed in or not. Counts only, no names.
+- The server records it from requests the old app already makes, so it counts
+  versions already on people's phones. Counting starts when this deploys.
+- The record is the account and the time of its last use. It goes when the
+  account is deleted.
+- The App Check log names the Capacitor app correctly on an iPad.
+
 ## [5.60.90] — 2026-12-26
 
 Ships in **iOS 3.13.106** (Capacitor) and **native 4.2.24**. Nothing changes on

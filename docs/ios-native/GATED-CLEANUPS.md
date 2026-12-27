@@ -2,7 +2,7 @@
 
 Each item below is safe to do only once every iOS build still in use contains the change that made it unnecessary. `minSupportedIosVersion` in `config/app` (Admin → App versions, `lib/appVersion.js`) is how old builds are retired: below it, the app shows a screen that can't be dismissed, with an App Store link. It only reaches builds that read `config/app`, which means **3.13.10 and later**. Builds older than that never see it and keep running until people update on their own.
 
-To do one: raise `minSupportedIosVersion` to at least the version in the "Safe from" column, wait until the admin version report shows nobody below it, then make the change in its own PR. Rule changes deploy from `main`.
+To do one: raise `minSupportedIosVersion` to at least the version in the "Safe from" column, wait until Admin → Tools → App versions shows nobody on the old app (3.x, counted since 5.60.91, `netlify/functions/lib/oldAppUse.js`; for one 3.x version against another, use App Store Connect → Analytics by App Version), then make the change in its own PR. Rule changes deploy from `main`.
 
 **Before raising it to a native (4.x) version**, which sends every Capacitor user to the native app: send the one-off "sign in once more" email to Apple and email/password accounts first (Admin → Announcements, `netlify/functions/admin-native-signin-notice.js`, 5.60.63). Their sessions don't carry over (Q-01).
 

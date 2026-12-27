@@ -92,6 +92,8 @@ const OWNED_DOCUMENTS = [
   { collection: 'emailSends', fields: ['uid'] },
   { collection: 'anniversarySends', fields: ['uid'] },
   { collection: 'morningAfterSends', fields: ['uid'] },
+  // When the account last used the Capacitor app (5.60.91, lib/oldAppUse.js).
+  { collection: 'oldAppUse', fields: ['uid'] },
 
   // Password reset tokens (5.60.0): server-only, one doc per link sent,
   // keyed by the token's hash and stamped with the account's uid.
