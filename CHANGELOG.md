@@ -4,6 +4,20 @@ All notable changes to mysetlists.net are documented here.
 
 ---
 
+## [5.60.85] — 2026-12-26
+
+Ships in **iOS 3.13.101** (Capacitor). The native app is unchanged; it already
+showed these times as saved.
+
+**An upcoming show at 7:00 PM no longer says 7:00 AM.**
+
+- An upcoming show's page dropped the "PM" from a time typed or scanned in the
+  native app. It now reads AM and PM. 24-hour times from Ticketmaster still
+  show as before.
+- A time that could be morning or evening ("7:00"), or isn't a clock time
+  ("Doors at 7"), is shown as typed instead of guessed or hidden.
+- Only the display was wrong. The saved times were right and haven't changed.
+
 ## [5.60.84] — 2026-12-26
 
 Ships in **iOS 3.13.100** (Capacitor). The native app is unchanged; its
