@@ -681,3 +681,14 @@ Phillip's call: ship a light mode, with **Dark as the default**. It matches the 
 - **Always dark:** the photo and video viewer. **As they are in either mode:** pages from the website, and posters and share cards, which the server draws.
 - **Left to Apple:** placeholders, disabled buttons, and the red in menus, alerts and confirmation dialogs.
 - **Screenshots** are in [`screenshots/light-mode/`](screenshots/light-mode/).
+
+## Venues on the show map, and finding missing states (2026-12-26, native 4.2.22)
+
+Phillip asked to zoom in to the actual venues, and why 83 shows weren't on the map.
+
+- **A city becomes its venues as you zoom in** (`ShowMap.citiesUpClose`), once the map's shorter side covers 60 km or less. No tap needed, any number of venues, and more than one city at once. Before this only a tapped city had pins, and ten at most.
+- **Venues too close together are one numbered circle** until there's room. A venue without a sure place stays in its city's circle, so the numbers always add up, and it's still in the list.
+- **Where a venue is comes from Apple Maps**, when name and city both match and it's within 80 km of the city. `venue-info` isn't asked: it allows 40 lookups a day, and one city can have more venues than that. Answers are kept until the app closes. After a failure it waits 15 seconds, because Apple refuses about 50 searches a minute.
+- **Picking a city closes in on its venues** once they're found, unless you've moved the map since.
+- **"Find these for me"** is in the list of shows that aren't on the map (`StateFinder`, `find-show-states`, web 5.60.86). It shows each place and who said so, and saves nothing until you choose Save. Still never a guess: what isn't certain stays on the list.
+- **Screenshots** are in [`screenshots/venue-pins/`](screenshots/venue-pins/).

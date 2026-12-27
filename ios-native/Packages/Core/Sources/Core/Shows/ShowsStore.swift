@@ -347,6 +347,17 @@ public final class ShowsStore {
         }
     }
 
+    /// Which place these shows' cities are, one group per venue. It only asks.
+    public func findStates(_ groups: [[String]]) async throws -> [StateFinder.Answer] {
+        struct Body: Encodable, Sendable { var groups: [[String]] }
+        struct Reply: Decodable, Sendable { var results: [StateFinder.Answer] }
+        guard let api else { throw APIError.offline }
+        do { return try await api.post("find-show-states", Body(groups: groups), as: Reply.self).results } catch {
+            Self.log(error, stage: "find-show-states")
+            throw error
+        }
+    }
+
     nonisolated static func placeFields(_ option: ShowMap.Option) -> [String: String] {
         var fields = ["country": option.countryName]
         if let state = option.state { fields["state"] = state }

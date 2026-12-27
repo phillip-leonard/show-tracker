@@ -19,7 +19,7 @@ enum VenuePlaces {
         return .decide(answer: answer, search: await search(name: name, city: city, state: state))
     }
 
-    private static func search(name: String, city: String, state: String?) async -> VenueSearch {
+    static func search(name: String, city: String, state: String?) async -> VenueSearch {
         guard !name.isEmpty, !city.isEmpty else { return .none }
         for query in VenueDetails.searches(name: name, city: city, state: state) {
             let request = MKLocalSearch.Request()
