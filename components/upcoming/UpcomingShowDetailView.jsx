@@ -13,22 +13,13 @@ import {
 } from 'lucide-react';
 import { Card, Button, Modal, Badge } from '@/components/ui';
 import ShowVenueInfo from '@/components/venues/ShowVenueInfo';
-import { goingFriends, isUpcomingPast, todayIso } from '@/lib/upcomingShows';
+import { formatUpcomingTime, goingFriends, isUpcomingPast, todayIso } from '@/lib/upcomingShows';
 
 function formatLongDate(date) {
   if (!date) return '';
   return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
   });
-}
-
-function formatTime(time) {
-  if (!time) return null;
-  const [h, m] = time.split(':').map(Number);
-  if (Number.isNaN(h)) return null;
-  const d = new Date();
-  d.setHours(h, m || 0, 0, 0);
-  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 const STATUS_LABEL = { accepted: 'Going', pending: 'Invited', declined: 'Declined' };
@@ -66,7 +57,7 @@ export default function UpcomingShowDetailView({
     return () => { cancelled = true; };
   }, [show.id, taggedKey, loadTagStatuses]);
 
-  const time = formatTime(show.time);
+  const time = formatUpcomingTime(show.time);
 
   const handleDelete = async () => {
     setDeleting(true);
